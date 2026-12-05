@@ -1,0 +1,72 @@
+# File status codes from GnuCOBOL 3.2.0 (-std=ibm),
+# recorded by `python -m cobol2rust.filestatus`; do not edit.
+== indexed random
+open-input | 35 |
+open-io | 35 |
+close | 42 |
+open-output | 00 |
+open-output | 41 |
+write K002A002D002 | 00 |
+write K001A001D001 | 00 |
+write K001A009D009 | 22 |
+write K003A001D003 | 22 |
+read K001 | 47 |
+rewrite K001A001XXXX | 49 |
+close | 00 |
+open-input | 00 |
+write K004A004D004 | 48 |
+rewrite K001A001XXXX | 49 |
+read K002 | 00 | K002A002D002
+close | 00 |
+open-io | 00 |
+read K009 | 23 |
+read K001 | 00 | K001A001D001
+read-alt A002 | 00 | K002A002D002
+read-alt A009 | 23 |
+rewrite K009A009XXXX | 21 |
+rewrite K001A001XXXX | 00 |
+rewrite K001A002XXXX | 22 |
+rewrite K001A005YYYY | 00 |
+read-alt A005 | 00 | K001A005YYYY
+write K000A000D000 | 00 |
+close | 00 |
+open-io | 00 |
+read K000 | 00 | K000A000D000
+read K001 | 00 | K001A005YYYY
+close | 00 |
+close | 42 |
+== indexed sequential
+open-output | 00 |
+write K002A002D002 | 00 |
+write K001A001D001 | 21 |
+write K003A003D003 | 00 |
+write K003A004D004 | 21 |
+write K005A005D005 | 00 |
+close | 00 |
+open-input | 00 |
+next | 00 | K002A002D002
+next | 00 | K003A003D003
+next | 00 | K005A005D005
+next | 10 |
+next | 46 |
+close | 00 |
+open-input | 00 |
+close | 00 |
+== sequential sequential
+open-input | 35 |
+open-output | 00 |
+write AAAABBBBCCCC | 00 |
+write DDDDEEEEFFFF | 00 |
+close | 00 |
+open-input | 00 |
+next | 00 | AAAABBBBCCCC
+next | 00 | DDDDEEEEFFFF
+next | 10 |
+next | 46 |
+close | 00 |
+== sequential sequential initial=AAAABBBBCCCCDDDD
+open-input | 00 |
+next | 00 | AAAABBBBCCCC
+next | 00 | DDDDBBBBCCCC
+next | 10 |
+close | 00 |

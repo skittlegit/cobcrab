@@ -1,0 +1,22 @@
+[package]
+name = "cbact04c"
+version = "0.1.0"
+description = "AWS CardDemo's CBACT04C interest calculator in Rust, checked against the GnuCOBOL build of the original"
+edition.workspace = true
+# A translation of CardDemo's CBACT04C.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[[bin]]
+name = "cbact04c"
+path = "src/main.rs"
+
+[[bin]]
+name = "cbact04c-data"
+path = "src/bin/data.rs"

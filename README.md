@@ -19,8 +19,8 @@ a codebase, cobol2rust is built to:
    GnuCOBOL: differential tests, shadow runs on real data, coverage, speed.
 5. **Report** per program: ready, blocked (and why), or cut.
 
-Step 1 and step 3's foundation exist today; [STATUS.md](STATUS.md) tracks
-the rest.
+Step 1, the pilot port, and step 3's foundation exist today;
+[STATUS.md](STATUS.md) tracks the rest.
 
 ## `assess`
 
@@ -39,6 +39,22 @@ For every program cobc can compile, "unused" comes from cobc's own
 cross-reference, and the scanner is checked against it.
 [docs/assess/carddemo.md](docs/assess/carddemo.md) is the report on AWS
 CardDemo. [docs/tasks/R3.md](docs/tasks/R3.md) summarises what it found.
+
+## The pilot: CBACT04C
+
+`rust/cbact04c` is CardDemo's interest calculator ported paragraph by
+paragraph. It does exactly what the GnuCOBOL build of the original does,
+defects included. `python -m cobol2rust.pilot check` runs both on CardDemo's
+data, 10 scenarios that each reach one path (missing records, missing
+files, overflow, EBCDIC collation) and 1,000 random estates. It compares
+stdout, exit code and both output files byte for byte: 1,011 of 1,011
+equal.
+
+The check is sensitive. Rounding the interest, padding a description with
+spaces or "fixing" the program's defect each changes most scenarios. The
+defect is that the last account in the file is never updated, because the
+branch meant to do it (CBACT04C.cbl:219) cannot run.
+[docs/tasks/R4.md](docs/tasks/R4.md) has the findings and limits.
 
 ## `cobol-decimal`
 
@@ -82,3 +98,5 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 ## Licence
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
+`rust/cbact04c` is a translation of a CardDemo program and so is a derivative
+work under Apache-2.0; its `LICENSE` and `NOTICE` come from CardDemo.

@@ -515,6 +515,12 @@ impl Field {
     }
 
     /// True for a stored negative sign, including negative zero.
+    /// Does the field compare equal to zero (`IF item = 0`)? A negative
+    /// zero does.
+    pub fn is_zero(&self) -> bool {
+        self.units().is_zero()
+    }
+
     pub fn is_negative(&self) -> bool {
         match self.pic.usage {
             Usage::Comp => self.units().is_negative(),

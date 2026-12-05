@@ -12,11 +12,14 @@
 //!   a discriminator field (e.g. `EXPORT-REC-TYPE` 'C' selects the customer
 //!   view). Without one, every view is live.
 //! - [`line_sequential`]: GnuCOBOL's LINE SEQUENTIAL reading rules.
+//! - [`files`]: indexed (KSDS) and fixed sequential files with the file
+//!   status codes GnuCOBOL sets.
 //! - [`from_ebcdic`] / [`to_ebcdic`]: cp037 conversion of the text and zoned
 //!   bytes of the live fields only; binary and packed bytes are left alone,
 //!   which a whole-file code page conversion would corrupt.
 
 pub mod ebcdic;
+pub mod files;
 
 pub use cobol_decimal;
 use cobol_decimal::{Field, FieldError, Pic, Usage};
