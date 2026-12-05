@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};
-use cobol_record::{Kind, Layout, RecordError, Spec};
+use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
 
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
@@ -95,6 +95,19 @@ impl CardXrefRecord {
         &self.bytes
     }
 
+    /// The record area itself, e.g. for a READ into it.
+    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
+    }
+
+    /// `INITIALIZE CARD-XREF-RECORD`: numeric items to zero, the others
+    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    pub fn initialize(&mut self) {
+        cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[3]);
+    }
+
     /// `CARD-XREF-RECORD` group (`CVACT03Y.cpy:4`).
     pub fn card_xref_record(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[0])
@@ -125,6 +138,24 @@ impl CardXrefRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[2], value)
     }
 
+    /// `XREF-CUST-ID` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn xref_cust_id_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[2])
+    }
+
+    /// `MOVE source TO XREF-CUST-ID`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_xref_cust_id(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[2], source)
+    }
+
+    /// Put `XREF-CUST-ID`'s bytes back as a MOVE left them.
+    pub fn set_xref_cust_id_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[2], value)
+    }
+
     /// `XREF-ACCT-ID` PIC 9(11) (`CVACT03Y.cpy:7`).
     pub fn xref_acct_id(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[3])
@@ -133,5 +164,23 @@ impl CardXrefRecord {
     /// `MOVE value TO XREF-ACCT-ID`.
     pub fn set_xref_acct_id(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[3], value)
+    }
+
+    /// `XREF-ACCT-ID` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn xref_acct_id_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[3])
+    }
+
+    /// `MOVE source TO XREF-ACCT-ID`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_xref_acct_id(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[3], source)
+    }
+
+    /// Put `XREF-ACCT-ID`'s bytes back as a MOVE left them.
+    pub fn set_xref_acct_id_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[3], value)
     }
 }

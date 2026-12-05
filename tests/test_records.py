@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -52,6 +53,28 @@ def test_rust_module_has_specs_accessors_and_tables():
     assert '"SAMPLE.cpy:16"' not in code  # lines are numbers, not strings
     assert "line: 16" in code
     assert "fn filler" not in code
+
+
+def test_initialize_skips_filler_and_redefines_views():
+    code = records.rust_module(sample(), sign="ebcdic", selectors=SELECTORS)
+    fields = sample().fields()
+    body = code.split("pub fn initialize(&mut self) {")[1].split("\n    }")[0]
+    named = {fields[int(i)].name for i in re.findall(r"SPECS\[(\d+)\]", body)}
+    assert "pub fn as_bytes_mut(&mut self) -> &mut [u8]" in code
+    # REC-STAMP-R and REC-ITEM are views: INITIALIZE sets only the items
+    # they redefine.
+    assert named == {"REC-TYPE", "REC-STAMP", "REC-SEQ", "REC-BODY"}
+
+
+def test_zoned_items_move_as_stored():
+    """MOVEs between DISPLAY items copy whatever bytes the source holds."""
+
+    code = records.rust_module(sample(), sign="ebcdic", selectors=SELECTORS)
+    assert "pub fn item_total_stored(&self) -> Stored" in code
+    assert "pub fn move_item_total(&mut self, source: &mut Stored)" in code
+    assert "pub fn set_item_total_stored(&mut self, value: &Stored)" in code
+    assert "fn item_price_stored" not in code  # COMP-3: read as a number
+    assert "fn rec_seq_stored" not in code  # COMP
 
 
 def test_selector_must_name_real_items():

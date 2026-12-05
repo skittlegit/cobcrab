@@ -1,0 +1,15 @@
+[package]
+name = "cbtrn02c"
+version = "0.1.0"
+description = "AWS CardDemo's CBTRN02C daily transaction posting in Rust, ported on its cobcrab scaffold"
+edition.workspace = true
+# A translation of CardDemo's CBTRN02C.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+
+[dev-dependencies]
+serde_json = "1"
+

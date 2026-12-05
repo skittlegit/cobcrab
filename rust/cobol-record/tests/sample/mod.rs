@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};
-use cobol_record::{Kind, Layout, RecordError, Selector, Spec};
+use cobol_record::{Kind, Layout, RecordError, Selector, Spec, Stored};
 
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
@@ -260,6 +260,20 @@ impl SampleRecord {
         &self.bytes
     }
 
+    /// The record area itself, e.g. for a READ into it.
+    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
+    }
+
+    /// `INITIALIZE SAMPLE-RECORD`: numeric items to zero, the others
+    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    pub fn initialize(&mut self) {
+        cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[8]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[9]);
+    }
+
     /// `SAMPLE-RECORD` group (`SAMPLE.cpy:2`).
     pub fn sample_record(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[0])
@@ -310,6 +324,24 @@ impl SampleRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[4], value)
     }
 
+    /// `REC-YEAR` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn rec_year_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[4])
+    }
+
+    /// `MOVE source TO REC-YEAR`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_rec_year(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[4], source)
+    }
+
+    /// Put `REC-YEAR`'s bytes back as a MOVE left them.
+    pub fn set_rec_year_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[4], value)
+    }
+
     /// `REC-MONTH` PIC 9(2) (`SAMPLE.cpy:10`).
     pub fn rec_month(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[6])
@@ -318,6 +350,24 @@ impl SampleRecord {
     /// `MOVE value TO REC-MONTH`.
     pub fn set_rec_month(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[6], value)
+    }
+
+    /// `REC-MONTH` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn rec_month_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[6])
+    }
+
+    /// `MOVE source TO REC-MONTH`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_rec_month(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[6], source)
+    }
+
+    /// Put `REC-MONTH`'s bytes back as a MOVE left them.
+    pub fn set_rec_month_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[6], value)
     }
 
     /// `REC-SEQ` PIC 9(9) COMP (`SAMPLE.cpy:12`).
@@ -378,6 +428,24 @@ impl SampleRecord {
     /// `MOVE value TO ITEM-TOTAL`.
     pub fn set_item_total(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[13], value)
+    }
+
+    /// `ITEM-TOTAL` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn item_total_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[13])
+    }
+
+    /// `MOVE source TO ITEM-TOTAL`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_item_total(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[13], source)
+    }
+
+    /// Put `ITEM-TOTAL`'s bytes back as a MOVE left them.
+    pub fn set_item_total_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[13], value)
     }
 
     const ITEM_TAGS: [usize; 3] = [14, 17, 20];

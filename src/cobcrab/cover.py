@@ -25,9 +25,16 @@ new scenario is a parent from the corpus with one to four mutations:
   one fewer;
 - **drop**: an input file missing or empty; **truncate**: its last record
   cut short;
-- **parm**: a shorter PARM.
+- **parm**: a shorter PARM;
+- **boundary**: put a comparison of the program on its boundary
+  (``ProgramSpec.comparisons``): a field equal to the literal it is
+  compared with, one unit or one byte below or above it, or negative zero;
+  a field equal to (or just off) the field of the record the program
+  compares it with, found by following the joins from the driving record.
 
-A scenario is kept if it reaches a statement no kept scenario reached.
+A scenario is kept if it reaches a statement no kept scenario reached, or
+lands a comparison on a boundary no kept scenario landed while running
+that comparison: statement coverage alone cannot tell ``<`` from ``<=``.
 Runs are deterministic, so the kept set is the same for the same seed.
 """
 
@@ -40,17 +47,19 @@ import subprocess
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from . import oracle
 from .copybook import Field
-from .program import FileSpec, KeyJoin, ProgramSpec
+from .program import Comparison, FileSpec, KeyJoin, Operand, ProgramSpec
 from .scenarios import (
     SEED,
     Scenario,
     Values,
     _data_layout,
     _items,
+    negative_zero,
 )
 
 BUDGET = 600  # mutated runs per program, at most
@@ -227,6 +236,15 @@ class Mutator:
             dd: _items(lay) for dd, lay in self.layouts.items() if lay is not None
         }
         self.joins: list[KeyJoin] = [j for j in spec.joins if j.dd in self.inputs]
+        self.comparisons: list[Comparison] = [
+            c
+            for c in spec.comparisons
+            if c.field.dd in self.inputs
+            and (c.other is None or c.other.dd in self.inputs)
+        ]
+        self.sign = sign
+        # Boundaries the last ``mutate`` put a comparison on: (where, op, how).
+        self.landed: set[tuple[str, str, str]] = set()
 
     # scenarios <-> records
 
@@ -273,9 +291,12 @@ class Mutator:
     def mutate(self, parent: Scenario, name: str) -> Scenario:
         case = self.split(parent)
         case.rows = {dd: list(rows) for dd, rows in case.rows.items()}
+        self.landed = set()
         ops = [self._field, self._field, self._clone, self._add, self._delete]
         if self.joins:
             ops += [self._join, self._join, self._join_all, self._join_every]
+        if self.comparisons:
+            ops += [self._boundary, self._boundary]
         ops.append(self._drop)
         if any(f.key is None for f in self.inputs.values()):
             ops.append(self._truncate)
@@ -431,6 +452,88 @@ class Mutator:
         rows.insert(0, new)
         chosen[j.dd] = new
 
+    def _boundary(self, case: _Case) -> None:
+        """Put one comparison on (or just off) its boundary."""
+
+        c = self.rng.choice(self.comparisons)
+        a = c.field
+        if c.other is None:
+            assert c.literal is not None
+            how, value = self.rng.choice(self._near_literal(a, c.literal))
+            rows = case.rows.setdefault(a.dd, [])
+            if not rows:
+                rows.append(self._fresh(a.dd))
+            i = self.rng.randrange(len(rows))
+            rows[i] = _put(rows[i], a, value)
+            self.landed.add((c.where, c.op, how))
+            return
+        b = c.other
+        driving = {dd for dd, f in self.inputs.items() if f.access == "sequential"}
+        if b.dd in driving and a.dd not in driving:
+            a, b = b, a  # follow the lookups from the record read in sequence
+        rows = case.rows.setdefault(a.dd, [])
+        if not rows:
+            rows.append(self._fresh(a.dd))
+        i = self.rng.randrange(len(rows))
+        chosen = {a.dd: rows[i]}
+        if b.dd != a.dd:
+            for j in self.joins:
+                self._link(case, j, chosen)
+        if b.dd not in chosen:
+            have = case.rows.setdefault(b.dd, [])
+            if not have:
+                have.append(self._fresh(b.dd))
+            chosen[b.dd] = self.rng.choice(have)
+        target = chosen[b.dd]
+        value = chosen[a.dd][a.offset : a.offset + a.length]
+        value = value[: b.length].ljust(b.length, b" ")
+        hows = [("equal", value)]
+        if not (a.whole and a.field.pic) and not (b.whole and b.field.pic):
+            hows += [("below", _nudge(value, -1)), ("above", _nudge(value, 1))]
+        how, value = self.rng.choice(hows)
+        rows = case.rows[b.dd]
+        k = next(k for k, r in enumerate(rows) if r is target)
+        rows[k] = _put(target, b, value)
+        self.landed.add((c.where, c.op, how))
+
+    def _near_literal(self, x: Operand, literal: str) -> list[tuple[str, bytes]]:
+        """The literal as ``x`` holds it, and the values just off it."""
+
+        f = x.field
+        if x.whole and f.pic is not None:
+            try:
+                units = int(Decimal(literal).scaleb(f.pic.scale))
+            except (InvalidOperation, ValueError):
+                return [("equal", literal.encode("latin-1")[: x.length])]
+            near = [
+                ("equal", self.values.encode(f, units)),
+                ("below", self.values.encode(f, units - 1)),
+                ("above", self.values.encode(f, units + 1)),
+            ]
+            zero = negative_zero(f, self.sign) if units == 0 else None
+            return near + ([("negative zero", zero)] if zero else [])
+        value = literal.encode("latin-1")[: x.length].ljust(x.length, b" ")
+        return [
+            ("equal", value),
+            ("below", _nudge(value, -1)),
+            ("above", _nudge(value, 1)),
+        ]
+
+
+def _put(row: bytes, x: Operand, value: bytes) -> bytes:
+    if x.offset + x.length > len(row):
+        return row
+    return row[: x.offset] + value[: x.length] + row[x.offset + x.length :]
+
+
+def _nudge(value: bytes, step: int) -> bytes:
+    """One collating position below or above: the last byte moved by one."""
+
+    if not value:
+        return value
+    last = max(0, min(255, value[-1] + step))
+    return value[:-1] + bytes([last])
+
 
 # --------------------------------------------------------------------------
 # explore
@@ -446,10 +549,12 @@ class Explored:
     report: Report
     base_report: Report  # what the base scenarios alone reached
     outcomes: dict[str, oracle.Outcome] = field(default_factory=dict)  # traced
+    # Comparison boundaries landed while the comparison ran: (where, op, how).
+    boundaries: list[tuple[str, str, str]] = field(default_factory=list)
 
 
 def _lines(features: set[tuple]) -> Lines:
-    return {x for x in features if isinstance(x[0], str)}
+    return {x for x in features if len(x) == 2 and isinstance(x[1], int)}
 
 
 def explore(
@@ -491,21 +596,43 @@ def explore(
         added: list[Scenario] = []
         runs = 0
         while runs < budget and corpus:
-            batch = []
+            batch, landed = [], []
             for _ in range(jobs):
                 recent = corpus[-8:] if rng.random() < 0.5 else corpus
                 batch.append(mutator.mutate(rng.choice(recent), "candidate"))
+                landed.append(mutator.landed)
             runs += len(batch)
-            for case, got in zip(batch, pool.map(run, batch), strict=True):
+            for case, lands, got in zip(
+                batch, landed, pool.map(run, batch), strict=True
+            ):
                 if got is None:
                     timed_out += 1
-                elif got[1] - seen:
+                    continue
+                features = got[1] | {
+                    ("boundary", where, op, how)
+                    for where, op, how in lands
+                    if _at(where) in got[1]
+                }
+                if features - seen:
                     case.name = f"cover-{len(added):03d}"
                     added.append(case)
                     corpus.append(case)
                     outcomes[case.name] = got[0]
-                    seen |= got[1]
+                    seen |= features
     covered = _lines(seen)
+    boundaries = sorted(x[1:] for x in seen if x[0] == "boundary")
     return Explored(
-        added, covered, runs, timed_out, report(spec, covered), base_report, outcomes
+        added,
+        covered,
+        runs,
+        timed_out,
+        report(spec, covered),
+        base_report,
+        outcomes,
+        boundaries,
     )
+
+
+def _at(where: str) -> tuple[str, int]:
+    file, line = where.rsplit(":", 1)
+    return file, int(line)

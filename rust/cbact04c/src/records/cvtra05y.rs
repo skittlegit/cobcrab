@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};
-use cobol_record::{Kind, Layout, RecordError, Spec};
+use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
 
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
@@ -175,6 +175,29 @@ impl TranRecord {
         &self.bytes
     }
 
+    /// The record area itself, e.g. for a READ into it.
+    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
+    }
+
+    /// `INITIALIZE TRAN-RECORD`: numeric items to zero, the others
+    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    pub fn initialize(&mut self) {
+        cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[3]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[4]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[6]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[7]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[8]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[9]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[10]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[11]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[12]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[13]);
+    }
+
     /// `TRAN-RECORD` group (`CVTRA05Y.cpy:4`).
     pub fn tran_record(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[0])
@@ -215,6 +238,24 @@ impl TranRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[3], value)
     }
 
+    /// `TRAN-CAT-CD` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn tran_cat_cd_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[3])
+    }
+
+    /// `MOVE source TO TRAN-CAT-CD`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_tran_cat_cd(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[3], source)
+    }
+
+    /// Put `TRAN-CAT-CD`'s bytes back as a MOVE left them.
+    pub fn set_tran_cat_cd_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[3], value)
+    }
+
     /// `TRAN-SOURCE` PIC X(10) (`CVTRA05Y.cpy:8`).
     pub fn tran_source(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[4])
@@ -245,6 +286,24 @@ impl TranRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[6], value)
     }
 
+    /// `TRAN-AMT` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn tran_amt_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[6])
+    }
+
+    /// `MOVE source TO TRAN-AMT`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_tran_amt(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[6], source)
+    }
+
+    /// Put `TRAN-AMT`'s bytes back as a MOVE left them.
+    pub fn set_tran_amt_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[6], value)
+    }
+
     /// `TRAN-MERCHANT-ID` PIC 9(9) (`CVTRA05Y.cpy:11`).
     pub fn tran_merchant_id(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[7])
@@ -253,6 +312,24 @@ impl TranRecord {
     /// `MOVE value TO TRAN-MERCHANT-ID`.
     pub fn set_tran_merchant_id(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[7], value)
+    }
+
+    /// `TRAN-MERCHANT-ID` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn tran_merchant_id_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[7])
+    }
+
+    /// `MOVE source TO TRAN-MERCHANT-ID`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_tran_merchant_id(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[7], source)
+    }
+
+    /// Put `TRAN-MERCHANT-ID`'s bytes back as a MOVE left them.
+    pub fn set_tran_merchant_id_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[7], value)
     }
 
     /// `TRAN-MERCHANT-NAME` PIC X(50) (`CVTRA05Y.cpy:12`).

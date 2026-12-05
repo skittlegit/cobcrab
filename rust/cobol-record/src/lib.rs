@@ -294,6 +294,59 @@ pub fn set_numeric(record: &mut [u8], spec: &Spec, value: &Field) {
     record[spec.range()].copy_from_slice(&field.to_bytes());
 }
 
+/// A numeric DISPLAY item as stored, whatever its bytes hold, with its
+/// picture: what a MOVE to another DISPLAY item takes. cobc copies such
+/// bytes without reading them as a number, so a port must too
+/// ([`cobol_decimal::move_display`]); reading them as a number
+/// ([`numeric`]) refuses what libcob would have to guess at.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stored {
+    pub bytes: Vec<u8>,
+    pub pic: Pic,
+}
+
+fn zoned_pic(spec: &Spec) -> Pic {
+    match spec.kind {
+        Kind::Numeric(pic) if pic.usage == Usage::Display => pic,
+        _ => unreachable!("{} is not a numeric DISPLAY item", spec.name),
+    }
+}
+
+/// A numeric DISPLAY item's bytes, for a MOVE.
+pub fn stored(record: &[u8], spec: &Spec) -> Stored {
+    Stored {
+        bytes: record[spec.range()].to_vec(),
+        pic: zoned_pic(spec),
+    }
+}
+
+/// `MOVE source TO item` between numeric DISPLAY items, as cobc does it;
+/// `source.bytes` is left as libcob leaves the source.
+pub fn move_stored(record: &mut [u8], spec: &Spec, source: &mut Stored) {
+    let to = zoned_pic(spec);
+    let moved = cobol_decimal::move_display(&mut source.bytes, source.pic, to);
+    record[spec.range()].copy_from_slice(&moved);
+}
+
+/// Put a numeric DISPLAY item's bytes back (a MOVE's source as it left it).
+pub fn set_stored(record: &mut [u8], spec: &Spec, value: &Stored) {
+    assert_eq!(value.pic, zoned_pic(spec), "{}: another picture", spec.name);
+    record[spec.range()].copy_from_slice(&value.bytes);
+}
+
+/// `INITIALIZE` of one elementary item: zero if numeric, else spaces.
+/// (Generated `initialize` methods call it for every item INITIALIZE sets:
+/// not FILLER and not in a REDEFINES view.)
+pub fn initialize(record: &mut [u8], spec: &Spec) {
+    match spec.kind {
+        Kind::Numeric(pic) => {
+            record[spec.range()].copy_from_slice(&Field::new(pic).to_bytes());
+        }
+        Kind::Alnum => record[spec.range()].fill(b' '),
+        Kind::Group => unreachable!("{} is a group", spec.name),
+    }
+}
+
 /// Bytes of a group or alphanumeric item.
 pub fn bytes<'a>(record: &'a [u8], spec: &Spec) -> &'a [u8] {
     &record[spec.range()]

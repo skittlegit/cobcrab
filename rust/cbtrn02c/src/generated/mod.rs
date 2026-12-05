@@ -1,0 +1,6 @@
+//! Generated from `cbl/CBTRN02C.cbl` by `cobcrab.scaffold`; do not
+//! edit. Regenerate with `python -m cobcrab.scaffold new`.
+
+pub mod files;
+pub mod records;
+pub mod storage;

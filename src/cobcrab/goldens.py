@@ -2,15 +2,19 @@
 
 Each case is a MOVE or a COMPUTE into one target field. Its operands are
 fields with their own PIC and VALUE, never bare literals, so ``cobc`` cannot
-fold the expression at compile time. Cases are rendered in batches into one
-fixed-format program each, compiled and run with GnuCOBOL
-(``cobc.run``, ``-std=ibm``). The recorded display form, storage
-bytes (``FUNCTION HEX-OF``), and size-error flag become the expected values
-the Rust tests replay.
+fold the expression at compile time. A ``raw-move`` case MOVEs between two
+DISPLAY items whose source holds any bytes (a REDEFINES of ``PIC X``, its
+VALUE in hex): spaces, letters, NULs, as real files do; it records the
+target's bytes and the source's as the MOVE leaves them.
 
-    python -m cobcrab.goldens --n 4000 --seed 1 \
+Cases are rendered in batches into one fixed-format program each,
+compiled and run with GnuCOBOL (``cobc.run``, ``-std=ibm``). The recorded
+display form, storage bytes (``FUNCTION HEX-OF``), and size-error flag
+become the expected values the Rust tests replay.
+
+    python -m cobcrab.goldens --n 4000 --seed 1 --raw 1000 \
         --out rust/cobol-decimal/tests/goldens.jsonl
-    python -m cobcrab.goldens --n 4000 --seed 4 --sign ebcdic \
+    python -m cobcrab.goldens --n 4000 --seed 4 --sign ebcdic --raw 1000 \
         --out rust/cobol-decimal/tests/goldens-ebcdic.jsonl
 
 ``--sign ebcdic`` compiles with ``-fsign=EBCDIC``: signed DISPLAY fields then
@@ -84,7 +88,7 @@ class Case(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     case_id: str
-    kind: Literal["move", "compute"]
+    kind: Literal["move", "compute", "raw-move"]
     operands: list[Operand]
     expr: Expr
     target: Pic
@@ -100,6 +104,7 @@ class Expected(BaseModel):
     display: str
     hex: str
     size_error: bool
+    source_hex: str = ""  # raw-move: the source's bytes after the MOVE
 
 
 class Golden(Case):
@@ -197,6 +202,51 @@ def generate(n: int, seed: int, sign: Sign = "ascii") -> list[Case]:
     return cases
 
 
+# Bytes a DISPLAY item can hold in a real file: digits most of all, then
+# spaces, NULs, the overpunch letters of both conventions, other text.
+_RAW_BYTES = b"0123456789" * 6 + b"  \x00{ABCI}JKRpqy-+XZa."
+
+
+def generate_raw(n: int, seed: int, sign: Sign = "ascii", first: int = 0) -> list[Case]:
+    """``n`` raw-move cases, numbered from ``first``, from their own random
+    stream (so adding them leaves the other cases of a seed unchanged)."""
+
+    rng = random.Random(f"raw-{seed}")
+    cases: list[Case] = []
+    for index in range(first, first + n):
+        source = Pic(
+            int_digits=rng.randint(1, 12),
+            scale=rng.randint(0, 4),
+            signed=rng.random() < 0.6,
+            usage="display",
+        )
+        if rng.random() < 0.4:
+            target = source
+        else:
+            target = Pic(
+                int_digits=rng.randint(1, 12),
+                scale=rng.randint(0, 4),
+                signed=rng.random() < 0.6,
+                usage="display",
+            )
+        size = source.int_digits + source.scale
+        raw = bytes(rng.choice(_RAW_BYTES) for _ in range(size))
+        cases.append(
+            Case(
+                case_id=f"C{index:05d}",
+                kind="raw-move",
+                operands=[Operand(pic=source, value=raw.hex().upper())],
+                expr=["v", 0],
+                target=target,
+                initial="0",
+                rounded=False,
+                on_size_error=False,
+                sign=sign,
+            )
+        )
+    return cases
+
+
 # --------------------------------------------------------------------------
 # rendering and parsing
 # --------------------------------------------------------------------------
@@ -242,6 +292,28 @@ def render(cases: list[Case]) -> str:
         target = _target_name(case)
         data.append(f"       01 {target} PIC {case.target.clause()}")
         data.append(f"           VALUE {case.initial}.")
+        if case.kind == "raw-move":
+            source = _operand_name(case, 0)
+            raw = case.operands[0]
+            size = raw.pic.int_digits + raw.pic.scale
+            data.append(f"       01 {source}X PIC X({size})")
+            data.append(f"           VALUE X'{raw.value}'.")
+            data.append(f"       01 {source} REDEFINES {source}X")
+            data.append(f"           PIC {raw.pic.clause()}.")
+            procedure += _wrap(["MOVE", source, "TO", target])
+            procedure += _wrap(
+                [
+                    "DISPLAY",
+                    f'"{case.case_id}|"',
+                    "FUNCTION",
+                    f"HEX-OF({target})",
+                    '"|"',
+                    "FUNCTION",
+                    f"HEX-OF({source})",
+                    '"|R"',
+                ]
+            )
+            continue
         for position, operand in enumerate(case.operands):
             data.append(
                 f"       01 {_operand_name(case, position)} PIC {operand.pic.clause()}"
@@ -291,14 +363,19 @@ def render(cases: list[Case]) -> str:
 
 def parse(stdout: str, cases: list[Case]) -> list[Golden]:
     shown: dict[str, tuple[str, str]] = {}
+    raw: dict[str, tuple[str, str]] = {}
     size_errors: set[str] = set()
     for line in stdout.splitlines():
         if line.startswith("S") and "|" not in line:
             size_errors.add("C" + line[1:].strip())
             continue
         parts = line.split("|")
-        if len(parts) == 3:
+        if len(parts) == 4 and parts[3].strip() == "R":
+            raw[parts[0]] = (parts[1], parts[2])
+        elif len(parts) == 3:
             shown[parts[0]] = (parts[1], parts[2].strip())
+    for case_id, (target_hex, _) in raw.items():
+        shown[case_id] = ("", target_hex)
     missing = [case.case_id for case in cases if case.case_id not in shown]
     if missing:
         raise ValueError(f"no output for {len(missing)} case(s): {missing[:5]}")
@@ -309,18 +386,22 @@ def parse(stdout: str, cases: list[Case]) -> list[Golden]:
                 display=shown[case.case_id][0],
                 hex=shown[case.case_id][1],
                 size_error=case.case_id in size_errors,
+                source_hex=raw.get(case.case_id, ("", ""))[1],
             ),
         )
         for case in cases
     ]
 
 
-def record(n: int, seed: int, batch: int = 200, sign: Sign = "ascii") -> list[Golden]:
-    """Generate ``n`` cases and record their GnuCOBOL results."""
+def record(
+    n: int, seed: int, batch: int = 200, sign: Sign = "ascii", raw: int = 0
+) -> list[Golden]:
+    """Generate ``n`` cases (and ``raw`` raw-move ones after them) and
+    record their GnuCOBOL results."""
 
-    cases = generate(n, seed, sign)
+    cases = generate(n, seed, sign) + generate_raw(raw, seed, sign, first=n)
     recorded: list[Golden] = []
-    for start in range(0, n, batch):
+    for start in range(0, len(cases), batch):
         chunk = cases[start : start + batch]
         result = cobc.run(render(chunk), flags=SIGN_FLAGS[sign])
         if not result.ok:
@@ -338,9 +419,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--batch", type=int, default=200)
     parser.add_argument("--sign", choices=sorted(SIGN_FLAGS), default="ascii")
+    parser.add_argument("--raw", type=int, default=0, help="raw-move cases")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    recorded = record(args.n, args.seed, args.batch, args.sign)
+    recorded = record(args.n, args.seed, args.batch, args.sign, args.raw)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as handle:
         for golden in recorded:

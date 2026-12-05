@@ -50,6 +50,21 @@ def packed(value: int, length: int, signed: bool) -> bytes:
     return bytes.fromhex(text + nibble)
 
 
+def negative_zero(f: Field, sign: str) -> bytes | None:
+    """Zero with a negative sign, as a signed zoned or packed item can hold
+    it (``IF item >= 0`` holds for it); None for other items."""
+
+    if f.pic is None or not f.pic.signed:
+        return None
+    if f.pic.usage == "comp-3":
+        return bytes.fromhex("0" * (2 * f.length - 1) + "D")
+    if f.pic.usage != "display":
+        return None
+    digits = f.pic.int_digits + f.pic.scale
+    last = "}" if sign == "ebcdic" else chr(0x30 + 0x40)
+    return ("0" * (digits - 1) + last).encode("latin-1")
+
+
 def binary(value: int, length: int, signed: bool) -> bytes:
     if not signed:
         value = abs(value)

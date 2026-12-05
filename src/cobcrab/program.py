@@ -124,6 +124,29 @@ class KeyJoin:
     parts: tuple[KeyPart, ...]
 
 
+@dataclass(frozen=True)
+class Operand:
+    """Bytes of an input file's record that a condition compares."""
+
+    dd: str
+    offset: int  # in the file's record
+    length: int
+    field: Field  # the item named (``whole`` False: reference-modified)
+    whole: bool = True
+
+
+@dataclass
+class Comparison:
+    """A relational condition on data an input file supplies: a field
+    against a field of the same or another file, or against a literal."""
+
+    where: str  # the statement's file:line
+    op: str  # as written, e.g. ">=" or "NOT ="
+    field: Operand
+    other: Operand | None = None
+    literal: str | None = None  # "0", "Y", " " (SPACES), ...
+
+
 @dataclass
 class ProgramSpec:
     name: str
@@ -147,6 +170,7 @@ class ProgramSpec:
     statements: list[tuple[str, int]] = field(default_factory=list)
     dead: list[str] = field(default_factory=list)  # paragraphs nothing reaches
     joins: list[KeyJoin] = field(default_factory=list)
+    comparisons: list[Comparison] = field(default_factory=list)
 
     @property
     def reachable(self) -> list[ParagraphSpec]:
@@ -341,7 +365,8 @@ _Holder = tuple[str, "FileSpec | None", Field]  # record, the file it holds, fie
 def _holders(records: list[Record], files: list[FileSpec]) -> dict[str, list[_Holder]]:
     """Every field by name, with the file whose records its record holds:
     the FD's own records, and the records it is read into or written from
-    (of the FD's length)."""
+    (no longer than the FD's record: a READ INTO a shorter one moves the
+    record's first bytes to the same offsets)."""
 
     holds: dict[str, FileSpec] = {}
     for f in files:
@@ -349,7 +374,7 @@ def _holders(records: list[Record], files: list[FileSpec]) -> dict[str, list[_Ho
             if r.layout is None:
                 continue
             if (r.section == "FILE" and r.fd == f.select) or (
-                r.name in f.views and r.layout.length == f.record_len
+                r.name in f.views and r.layout.length <= (f.record_len or 0)
             ):
                 holds.setdefault(r.name, f)
     out: dict[str, list[_Holder]] = {}
@@ -498,6 +523,147 @@ def _joins(
     return out
 
 
+_RELATIONS = {">", "<", "=", "GREATER", "LESS", "EQUAL"}
+_FIGURATIVE = {"ZERO": "0", "ZEROS": "0", "ZEROES": "0", "SPACE": " ", "SPACES": " "}
+_CONDITION_STARTS = {"IF", "UNTIL", "WHEN", "AND", "OR", "NOT", "("}
+
+
+def _comparisons(
+    procedure: list[Token], records: list[Record], files: list[FileSpec]
+) -> list[Comparison]:
+    """Every relational condition (in IF, UNTIL, WHEN) comparing bytes an
+    input file supplies (a field of its FD record or of a record it is
+    read into) with another such field or a literal. Conditions on
+    computed values or on storage no file fills are not listed."""
+
+    holders = _holders(records, files)
+    statements = _statements(procedure)
+    n = len(procedure)
+
+    def text(i: int) -> str:
+        return procedure[i].text if 0 <= i < n and not procedure[i].literal else ""
+
+    def operand(name: str, qualifier: str | None, mod) -> Operand | None:
+        found = [
+            h
+            for h in holders.get(name, [])
+            if h[1] is not None and (qualifier is None or h[0] == qualifier)
+        ]
+        places = {(h[1].dd, h[2].offset) for h in found}  # type: ignore[union-attr]
+        if len(places) != 1:
+            return None
+        _, f, x = found[0]
+        assert f is not None
+        offset, length = x.offset, x.length
+        if mod is not None:
+            start, size = mod
+            offset += start - 1
+            length = size if size is not None else x.length - start + 1
+            if start < 1 or length < 1 or start - 1 + length > x.length:
+                return None
+        if offset + length > (f.record_len or 0):
+            return None
+        return Operand(f.dd, offset, length, x, whole=mod is None)
+
+    def refmod(i: int) -> tuple[tuple[int, int | None] | None, int] | None:
+        """``( a : b )`` at i: the start and length, and the index after."""
+
+        if text(i) != "(":
+            return None, i
+        if not (re.fullmatch(r"\d+", text(i + 1)) and text(i + 2) == ":"):
+            return None
+        if re.fullmatch(r"\d+", text(i + 3)) and text(i + 4) == ")":
+            return (int(text(i + 1)), int(text(i + 3))), i + 5
+        if text(i + 3) == ")":
+            return (int(text(i + 1)), None), i + 4
+        return None
+
+    def forward(i: int):
+        """The operand starting at i: (operand or None, literal or None, end)."""
+
+        if i >= n:
+            return None
+        t = procedure[i]
+        if t.literal:
+            return None, t.value, i + 1
+        if re.fullmatch(r"[+-]?\d+(\.\d+)?", t.text):
+            return None, t.text, i + 1
+        if t.text in _FIGURATIVE:
+            return None, _FIGURATIVE[t.text], i + 1
+        if t.text in _NOT_NAMES or not _NAME.fullmatch(t.text):
+            return None
+        k, qualifier = i + 1, None
+        if text(k) in {"OF", "IN"}:
+            qualifier, k = text(k + 1), k + 2
+        got = refmod(k)
+        if got is None:
+            return None
+        mod, k = got
+        return operand(t.text, qualifier, mod), None, k
+
+    def backward(i: int):
+        """The operand ending at i: (operand or None, its first index)."""
+
+        mod = None
+        if text(i) == ")":
+            k = i
+            while k > 0 and text(k) != "(":
+                k -= 1
+            got = refmod(k)
+            if got is None or got[0] is None or got[1] != i + 1:
+                return None
+            mod, i = got[0], k - 1
+        t = procedure[i] if 0 <= i < n else None
+        if t is None or t.literal or not _NAME.fullmatch(t.text):
+            return None
+        if t.text in _NOT_NAMES:
+            return None
+        name, qualifier, first = t.text, None, i
+        if text(i - 1) in {"OF", "IN"} and _NAME.fullmatch(text(i - 2)):
+            name, qualifier, first = text(i - 2), t.text, i - 2
+        return operand(name, qualifier, mod), first
+
+    out: list[Comparison] = []
+    i = 0
+    while i < n:
+        if text(i) not in _RELATIONS:
+            i += 1
+            continue
+        start, end = i, i + 1  # the relational operator's tokens
+        if text(i) in {">", "<"} and text(i + 1) == "=":
+            end = i + 2
+        elif text(i) in {"GREATER", "LESS"}:
+            end += text(end) == "THAN"
+            if text(end) == "OR" and text(end + 1) == "EQUAL":
+                end += 2
+                end += text(end) == "TO"
+        elif text(i) == "EQUAL":
+            end += text(end) == "TO"
+        if text(start - 1) == "NOT":
+            start -= 1
+        left_end = start - 1 - (text(start - 1) == "IS")
+        left = backward(left_end)
+        right = forward(end)
+        i = end
+        if left is None or right is None:
+            continue
+        a, first = left
+        if text(first - 1) not in _CONDITION_STARTS:
+            continue  # not a condition (COMPUTE X = ...)
+        b, literal, _ = right
+        if a is None or (b is None and literal is None):
+            continue
+        t = procedure[first]
+        at = max(
+            (s for s in statements if s[0] == t.file and s[1] <= t.line),
+            default=(t.file, t.line),
+        )
+        op = " ".join(text(k) for k in range(start, end)).replace("> =", ">=")
+        op = op.replace("< =", "<=")
+        out.append(Comparison(f"{at[0]}:{at[1]}", op, a, b, literal))
+    return out
+
+
 def spec(
     program: Program,
     callers: list[str] | None = None,
@@ -570,6 +736,7 @@ def spec(
         statements=_statements(procedure),
         dead=[p.name for p in assess.dead_paragraphs(program.paragraphs)],
         joins=_joins(procedure, records, files),
+        comparisons=_comparisons(procedure, records, files),
     )
 
 

@@ -1139,6 +1139,122 @@ pub fn compute(target: &mut Field, expr: &Expr, mode: Store) -> Result<(), SizeE
     }
 }
 
+/// `MOVE source TO target` between two numeric DISPLAY items, on their
+/// storage bytes, whatever those hold: digits, spaces, letters, NULs.
+/// GnuCOBOL 3.2 under `-std=ibm` does it in one of two ways:
+///
+/// - identical pictures (digits, scale, sign): cobc compiles the MOVE to
+///   `cob_move_ibm`, a byte copy;
+/// - otherwise `cob_move_display_to_display`: the source's sign is read and
+///   its overpunch undone, the digit positions the two items share (aligned
+///   on the decimal point) are copied byte for byte, a space or NUL becoming
+///   `0` and every other position `0`, then the sign is punched into the
+///   target, and back into the source.
+///
+/// Returns the target's bytes. `source` is left as libcob leaves it: that
+/// last step rewrites a signed source's sign byte (a plain `5` becomes `E`
+/// under `-fsign=EBCDIC`, a space `{`).
+///
+/// Only the MOVE is lenient: reading such bytes as a number
+/// ([`Field::from_bytes`]) still refuses anything libcob would have to
+/// guess at.
+pub fn move_display(source: &mut [u8], from: Pic, to: Pic) -> Vec<u8> {
+    assert!(
+        from.usage == Usage::Display && to.usage == Usage::Display,
+        "move_display moves DISPLAY items"
+    );
+    assert_eq!(source.len(), from.byte_len(), "source length");
+    let same = (from.int_digits, from.scale, from.signed) == (to.int_digits, to.scale, to.signed);
+    if same {
+        return source.to_vec();
+    }
+    let style = from.sign_style;
+    let last = source.len() - 1;
+    let sign = if from.signed {
+        get_sign(&mut source[last], style)
+    } else {
+        0
+    };
+    // store_common_region (libcob/move.c), with unverified data.
+    let mut target = vec![b'0'; to.byte_len()];
+    let (lf1, lf2) = (-(from.scale as i64), -(to.scale as i64));
+    let lcf = lf1.max(lf2);
+    let (hf1, hf2) = (source.len() as i64 + lf1, target.len() as i64 + lf2);
+    let gcf = hf1.min(hf2);
+    if gcf > lcf {
+        let (src, dst) = ((hf1 - gcf) as usize, (hf2 - gcf) as usize);
+        for i in 0..(gcf - lcf) as usize {
+            let byte = source[src + i];
+            if byte != b' ' && byte != 0 {
+                target[dst + i] = byte;
+            }
+        }
+    }
+    if from.signed {
+        put_sign(&mut source[last], sign, style);
+    }
+    if to.signed {
+        let at = target.len() - 1;
+        put_sign(&mut target[at], sign, to.sign_style);
+    }
+    target
+}
+
+/// `cob_real_get_sign` for a trailing overpunched sign: 1, -1, or (only
+/// from `put_sign`'s point of view) 0; undoes the overpunch in place.
+fn get_sign(p: &mut u8, style: SignStyle) -> i32 {
+    if p.is_ascii_digit() || *p == b' ' {
+        return 1;
+    }
+    match style {
+        SignStyle::Ebcdic => match SignStyle::Ebcdic.decode(*p) {
+            Some((digit, negative)) => {
+                *p = b'0' + digit;
+                if negative {
+                    -1
+                } else {
+                    1
+                }
+            }
+            None => {
+                // "What to do here outside of 0 - 9?"
+                *p = if *p & 0x0F > 9 {
+                    b'0'
+                } else {
+                    b'0' + (*p & 0x0F)
+                };
+                1
+            }
+        },
+        SignStyle::Ascii => {
+            if (b'p'..=b'y').contains(p) {
+                *p &= !0x40;
+                -1
+            } else {
+                *p = b'0';
+                1
+            }
+        }
+    }
+}
+
+/// `cob_real_put_sign` for a trailing overpunched sign.
+fn put_sign(p: &mut u8, sign: i32, style: SignStyle) {
+    match style {
+        SignStyle::Ebcdic => {
+            let negative = sign == -1;
+            *p = match (*p, negative) {
+                (b'0'..=b'9', _) => SignStyle::Ebcdic.encode(*p - b'0', negative),
+                (b'}' | b'J'..=b'R', true) | (b'{' | b'A'..=b'I', false) => *p,
+                (_, true) => b'}',
+                (_, false) => b'{',
+            };
+        }
+        SignStyle::Ascii if sign == -1 => *p |= 0x40,
+        SignStyle::Ascii => {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

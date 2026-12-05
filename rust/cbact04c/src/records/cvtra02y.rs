@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};
-use cobol_record::{Kind, Layout, RecordError, Spec};
+use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
 
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
@@ -111,6 +111,20 @@ impl DisGroupRecord {
         &self.bytes
     }
 
+    /// The record area itself, e.g. for a READ into it.
+    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
+    }
+
+    /// `INITIALIZE DIS-GROUP-RECORD`: numeric items to zero, the others
+    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    pub fn initialize(&mut self) {
+        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[3]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[4]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+    }
+
     /// `DIS-GROUP-RECORD` group (`CVTRA02Y.cpy:4`).
     pub fn dis_group_record(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[0])
@@ -161,6 +175,24 @@ impl DisGroupRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[4], value)
     }
 
+    /// `DIS-TRAN-CAT-CD` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn dis_tran_cat_cd_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[4])
+    }
+
+    /// `MOVE source TO DIS-TRAN-CAT-CD`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_dis_tran_cat_cd(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[4], source)
+    }
+
+    /// Put `DIS-TRAN-CAT-CD`'s bytes back as a MOVE left them.
+    pub fn set_dis_tran_cat_cd_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[4], value)
+    }
+
     /// `DIS-INT-RATE` PIC S9(4)V9(2) (`CVTRA02Y.cpy:9`).
     pub fn dis_int_rate(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[5])
@@ -169,5 +201,23 @@ impl DisGroupRecord {
     /// `MOVE value TO DIS-INT-RATE`.
     pub fn set_dis_int_rate(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[5], value)
+    }
+
+    /// `DIS-INT-RATE` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn dis_int_rate_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[5])
+    }
+
+    /// `MOVE source TO DIS-INT-RATE`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_dis_int_rate(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[5], source)
+    }
+
+    /// Put `DIS-INT-RATE`'s bytes back as a MOVE left them.
+    pub fn set_dis_int_rate_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[5], value)
     }
 }

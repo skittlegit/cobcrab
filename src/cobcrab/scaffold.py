@@ -765,6 +765,12 @@ def brief_md(
         "- Numbers go through `cobol_record::cobol_decimal` (`Field`, `compute`,",
         "  `Store`), never floats. MOVE and arithmetic truncate high-order digits",
         "  unless the source says ROUNDED or ON SIZE ERROR.",
+        "- A MOVE between numeric DISPLAY items copies bytes, whatever they hold:",
+        "  `target.move_x(&mut source.y_stored())` (and put a signed source back",
+        "  with `set_y_stored` when the pictures differ). Reading a value",
+        "  (`x()`, a `Field`) is for arithmetic and comparisons only.",
+        "- INITIALIZE of a record is its `initialize()`; READ into an FD area",
+        "  is `file.read(record.as_bytes_mut())`.",
         "- Files go through `cobol_record::files`; status codes are GnuCOBOL's.",
         "- DISPLAY writes through `self.display`; FUNCTION CURRENT-DATE is",
         "  `self.clock.now()`; CALL 'CEE3ABD' is `Err(Stop::Abend(code))`.",
@@ -1009,6 +1015,23 @@ def coverage_md(spec: ProgramSpec, recorded: Recorded) -> str:
         f"- Statements run: {r.covered} of {r.statements} "
         f"(the generated goldens alone: {e.base_report.covered}).",
     ]
+    if spec.comparisons:
+        landed: dict[tuple[str, str], list[str]] = {}
+        for where, op, how in e.boundaries:
+            landed.setdefault((where, op), []).append(how)
+        out += [
+            "",
+            "## Comparisons on input data",
+            "",
+            "Branch coverage cannot tell `<` from `<=`; these goldens put each",
+            "comparison of input fields on its boundary (equal, one below, one",
+            "above, negative zero) while it runs:",
+            "",
+        ]
+        for c in spec.comparisons:
+            other = c.other.field.name if c.other else repr(c.literal)
+            hows = ", ".join(landed.get((c.where, c.op), [])) or "**none**"
+            out.append(f"- {c.where}: `{c.field.field.name} {c.op} {other}`: {hows}")
     if r.unentered:
         out += ["", "## Paragraphs no golden enters", ""]
         out += [f"- {u}" for u in r.unentered]

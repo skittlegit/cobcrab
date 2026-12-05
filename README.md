@@ -109,11 +109,21 @@ defect R4 found, quietly "fixed") fails on the held-out scenarios. The
 scenarios R6 generated from layouts alone miss that mistake, and so does
 CardDemo's own data. [docs/tasks/R7.md](docs/tasks/R7.md) has the details.
 
+The second port, CBTRN02C (`rust/cbtrn02c`), was written on its scaffold
+with no generated file edited, and passes every check too. Writing it found
+five gaps in the framework, each fixed there. One: goldens could not tell
+`<` from `<=`, so the explorer now puts every comparison on input data on
+its boundary. Another: a MOVE of bytes that are not digits, which cobc
+copies and the port refused. [docs/tasks/R8.md](docs/tasks/R8.md) has the
+details.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
 COMPUTE match GnuCOBOL 3.2.0 (`-std=ibm`) exactly. It was tested on 44,000
-recorded cases: display form, storage bytes and size errors.
+recorded cases: display form, storage bytes and size errors. A MOVE between
+DISPLAY items also matches on bytes that are not digits (`move_display`,
+2,000 more cases).
 
 ```rust
 use cobol_decimal::{compute, Expr, Field, Pic, Store, Usage};
@@ -151,6 +161,7 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 ## Licence
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
-`rust/cbact04c` is a translation of a CardDemo program and so is a derivative
-work under Apache-2.0; its `LICENSE` and `NOTICE` come from CardDemo. A
+`rust/cbact04c` and `rust/cbtrn02c` are translations of CardDemo programs and
+so are derivative works under Apache-2.0; their `LICENSE` and `NOTICE` come
+from CardDemo. A
 scaffold generated from CardDemo gets the same.

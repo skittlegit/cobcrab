@@ -5,7 +5,7 @@
 #![allow(dead_code)]
 
 use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};
-use cobol_record::{Kind, Layout, RecordError, Spec};
+use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
 
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
@@ -167,6 +167,28 @@ impl AccountRecord {
         &self.bytes
     }
 
+    /// The record area itself, e.g. for a READ into it.
+    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
+        &mut self.bytes
+    }
+
+    /// `INITIALIZE ACCOUNT-RECORD`: numeric items to zero, the others
+    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    pub fn initialize(&mut self) {
+        cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[3]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[4]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[6]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[7]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[8]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[9]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[10]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[11]);
+        cobol_record::initialize(&mut self.bytes, &SPECS[12]);
+    }
+
     /// `ACCOUNT-RECORD` group (`CVACT01Y.cpy:4`).
     pub fn account_record(&self) -> &[u8] {
         cobol_record::bytes(&self.bytes, &SPECS[0])
@@ -185,6 +207,24 @@ impl AccountRecord {
     /// `MOVE value TO ACCT-ID`.
     pub fn set_acct_id(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[1], value)
+    }
+
+    /// `ACCT-ID` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_id_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[1])
+    }
+
+    /// `MOVE source TO ACCT-ID`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_id(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[1], source)
+    }
+
+    /// Put `ACCT-ID`'s bytes back as a MOVE left them.
+    pub fn set_acct_id_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[1], value)
     }
 
     /// `ACCT-ACTIVE-STATUS` PIC X(1) (`CVACT01Y.cpy:6`).
@@ -207,6 +247,24 @@ impl AccountRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[3], value)
     }
 
+    /// `ACCT-CURR-BAL` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_curr_bal_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[3])
+    }
+
+    /// `MOVE source TO ACCT-CURR-BAL`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_curr_bal(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[3], source)
+    }
+
+    /// Put `ACCT-CURR-BAL`'s bytes back as a MOVE left them.
+    pub fn set_acct_curr_bal_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[3], value)
+    }
+
     /// `ACCT-CREDIT-LIMIT` PIC S9(10)V9(2) (`CVACT01Y.cpy:8`).
     pub fn acct_credit_limit(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[4])
@@ -217,6 +275,24 @@ impl AccountRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[4], value)
     }
 
+    /// `ACCT-CREDIT-LIMIT` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_credit_limit_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[4])
+    }
+
+    /// `MOVE source TO ACCT-CREDIT-LIMIT`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_credit_limit(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[4], source)
+    }
+
+    /// Put `ACCT-CREDIT-LIMIT`'s bytes back as a MOVE left them.
+    pub fn set_acct_credit_limit_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[4], value)
+    }
+
     /// `ACCT-CASH-CREDIT-LIMIT` PIC S9(10)V9(2) (`CVACT01Y.cpy:9`).
     pub fn acct_cash_credit_limit(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[5])
@@ -225,6 +301,24 @@ impl AccountRecord {
     /// `MOVE value TO ACCT-CASH-CREDIT-LIMIT`.
     pub fn set_acct_cash_credit_limit(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[5], value)
+    }
+
+    /// `ACCT-CASH-CREDIT-LIMIT` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_cash_credit_limit_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[5])
+    }
+
+    /// `MOVE source TO ACCT-CASH-CREDIT-LIMIT`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_cash_credit_limit(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[5], source)
+    }
+
+    /// Put `ACCT-CASH-CREDIT-LIMIT`'s bytes back as a MOVE left them.
+    pub fn set_acct_cash_credit_limit_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[5], value)
     }
 
     /// `ACCT-OPEN-DATE` PIC X(10) (`CVACT01Y.cpy:10`).
@@ -267,6 +361,24 @@ impl AccountRecord {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[9], value)
     }
 
+    /// `ACCT-CURR-CYC-CREDIT` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_curr_cyc_credit_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[9])
+    }
+
+    /// `MOVE source TO ACCT-CURR-CYC-CREDIT`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_curr_cyc_credit(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[9], source)
+    }
+
+    /// Put `ACCT-CURR-CYC-CREDIT`'s bytes back as a MOVE left them.
+    pub fn set_acct_curr_cyc_credit_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[9], value)
+    }
+
     /// `ACCT-CURR-CYC-DEBIT` PIC S9(10)V9(2) (`CVACT01Y.cpy:14`).
     pub fn acct_curr_cyc_debit(&self) -> Result<Field, RecordError> {
         cobol_record::numeric(&self.bytes, &SPECS[10])
@@ -275,6 +387,24 @@ impl AccountRecord {
     /// `MOVE value TO ACCT-CURR-CYC-DEBIT`.
     pub fn set_acct_curr_cyc_debit(&mut self, value: &Field) {
         cobol_record::set_numeric(&mut self.bytes, &SPECS[10], value)
+    }
+
+    /// `ACCT-CURR-CYC-DEBIT` as stored, whatever its bytes hold: the source of a
+    /// MOVE to another DISPLAY item (`move_...`).
+    pub fn acct_curr_cyc_debit_stored(&self) -> Stored {
+        cobol_record::stored(&self.bytes, &SPECS[10])
+    }
+
+    /// `MOVE source TO ACCT-CURR-CYC-DEBIT`, byte for byte as cobc does it between
+    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+    /// source's sign byte rewritten), to put back with `set_..._stored`.
+    pub fn move_acct_curr_cyc_debit(&mut self, source: &mut Stored) {
+        cobol_record::move_stored(&mut self.bytes, &SPECS[10], source)
+    }
+
+    /// Put `ACCT-CURR-CYC-DEBIT`'s bytes back as a MOVE left them.
+    pub fn set_acct_curr_cyc_debit_stored(&mut self, value: &Stored) {
+        cobol_record::set_stored(&mut self.bytes, &SPECS[10], value)
     }
 
     /// `ACCT-ADDR-ZIP` PIC X(10) (`CVACT01Y.cpy:15`).

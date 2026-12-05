@@ -1,5 +1,5 @@
 [workspace]
-members = ["cobol-decimal", "cobol-record", "cbact04c"]
+members = ["cobol-decimal", "cobol-record", "cbact04c", "cbtrn02c"]
 resolver = "2"
 
 [workspace.package]

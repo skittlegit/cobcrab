@@ -11,19 +11,19 @@ IBM Enterprise COBOL on z/OS.
 
 | State | Programs |
 | --- | ---: |
-| ready | 1 |
+| ready | 2 |
 | failing | 0 |
-| to translate | 5 |
+| to translate | 4 |
 | blocked | 37 |
 | cut | 1 |
 
 | Program | State | Detail |
 | --- | --- | --- |
 | CBACT04C | ready | every check passes |
+| CBTRN02C | ready | every check passes |
 | CBACT02C | to translate | goldens reach 6/6 paragraphs, 48/63 statements |
 | CBACT03C | to translate | goldens reach 6/6 paragraphs, 49/64 statements |
 | CBCUS01C | to translate | goldens reach 6/6 paragraphs, 49/64 statements |
-| CBTRN02C | to translate | goldens reach 27/27 paragraphs, 267/339 statements |
 | CBTRN03C | to translate | goldens reach 27/27 paragraphs, 259/314 statements |
 | CBACT01C | blocked | CALL COBDATFT: no stub or port; variable-length records (cbl/CBACT01C.cbl:80) |
 | CBEXPORT | blocked | compile: cbl/CBEXPORT.cbl:68: error: 'EXPORT-SEQUENCE-NUM' is not defined |
@@ -70,7 +70,18 @@ IBM Enterprise COBOL on z/OS.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 40 new scenarios |
+| held out | yes | equal on 42 new scenarios |
 | shadow | yes | equal on the estate's data (TCATBALF 50, XREFFILE 50, ACCTFILE 50, DISCGRP 51 records) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.012 s against cobc's 0.039 s (0.31x, budget 1.5x); peak 3.1 MiB against 6.5 (budget 64); 41 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.018 s against cobc's 0.044 s (0.41x, budget 1.5x); peak 3.1 MiB against 6.5 (budget 64); 43 runs, GnuCOBOL 3.2 on x86 |
+
+## CBTRN02C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 53 new scenarios |
+| shadow | yes | equal on the estate's data (DALYTRAN 300, XREFFILE 50, ACCTFILE 50, TCATBALF 50 records) |
+| coverage | yes | 27/27 paragraphs, 267/339 statements |
+| budget | yes | CPU 0.028 s against cobc's 0.046 s (0.61x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 54 runs, GnuCOBOL 3.2 on x86 |

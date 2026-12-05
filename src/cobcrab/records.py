@@ -163,10 +163,43 @@ def _imports(fields: list[Field], selectors: bool, sign: str) -> list[str]:
     if numeric:
         lines.append("use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};")
     names = ["Kind", "Layout", "RecordError"] + (["Selector"] if selectors else [])
-    lines.append(f"use cobol_record::{{{', '.join(names + ['Spec'])}}};")
+    names.append("Spec")
+    if any(_zoned(f) for f in fields):
+        names.append("Stored")
+    lines.append(f"use cobol_record::{{{', '.join(names)}}};")
     if numeric:
         lines += ["", f"const SIGN: SignStyle = {SIGN_STYLE[sign]};"]
     return lines
+
+
+def _zoned(f: Field) -> bool:
+    return f.kind == "numeric" and f.pic is not None and f.pic.usage == "display"
+
+
+def _redefining(item) -> set[str]:
+    names = {item.name} if item.redefines else set()
+    for child in item.children:
+        names |= _redefining(child)
+    return names
+
+
+def _initialize(layout: Layout, fields: list[Field]) -> list[str]:
+    """``INITIALIZE`` of the whole record: every elementary item but FILLER
+    and those in a REDEFINES view, numeric to zero, the rest to spaces."""
+
+    views = _redefining(layout.root)
+    out = [
+        "",
+        f"    /// `INITIALIZE {layout.name}`: numeric items to zero, the others",
+        "    /// to spaces; FILLER and REDEFINES views keep their bytes.",
+        "    pub fn initialize(&mut self) {",
+    ]
+    for index, f in enumerate(fields):
+        if f.kind != "group" and not _is_filler(f) and not views & set(f.views):
+            out.append(
+                f"        cobol_record::initialize(&mut self.bytes, &SPECS[{index}]);"
+            )
+    return out + ["    }"]
 
 
 def rust_module(
@@ -256,7 +289,13 @@ def rust_module(
         "    pub fn as_bytes(&self) -> &[u8] {",
         "        &self.bytes",
         "    }",
+        "",
+        "    /// The record area itself, e.g. for a READ into it.",
+        "    pub fn as_bytes_mut(&mut self) -> &mut [u8] {",
+        "        &mut self.bytes",
+        "    }",
     ]
+    out += _initialize(layout, fields)
 
     groups: dict[str, list[tuple[int, Field]]] = defaultdict(list)
     for index, f in enumerate(fields):
@@ -333,6 +372,30 @@ def _accessors(
             f"    pub fn set_{method}(&mut self{params}, value: &[u8]) {{",
             *pre,
             f"        cobol_record::set_bytes(&mut self.bytes, {index}, value)",
+            "    }",
+        ]
+    if _zoned(first):
+        lines += [
+            "",
+            f"    /// `{base}` as stored, whatever its bytes hold: the source of a",
+            "    /// MOVE to another DISPLAY item (`move_...`).",
+            f"    pub fn {method}_stored(&self{params}) -> Stored {{",
+            *pre,
+            f"        cobol_record::stored(&self.bytes, {index})",
+            "    }",
+            "",
+            f"    /// `MOVE source TO {base}`, byte for byte as cobc does it between",
+            "    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed",
+            "    /// source's sign byte rewritten), to put back with `set_..._stored`.",
+            f"    pub fn move_{method}(&mut self{params}, source: &mut Stored) {{",
+            *pre,
+            f"        cobol_record::move_stored(&mut self.bytes, {index}, source)",
+            "    }",
+            "",
+            f"    /// Put `{base}`'s bytes back as a MOVE left them.",
+            f"    pub fn set_{method}_stored(&mut self{params}, value: &Stored) {{",
+            *pre,
+            f"        cobol_record::set_stored(&mut self.bytes, {index}, value)",
             "    }",
         ]
     return lines

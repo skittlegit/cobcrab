@@ -1,4 +1,5 @@
-"""R7: coverage of the original, coverage-guided scenarios, and the gate."""
+"""R7: coverage of the original, coverage-guided scenarios, and the gate.
+R8: comparison boundaries, and a second port through the gate."""
 
 from __future__ import annotations
 
@@ -105,6 +106,88 @@ def test_join_every_makes_every_lookup_hit():
 
 
 @needs_corpus
+def test_the_model_lists_comparisons_on_input_data():
+    spec = program.load(scaffold.CARDDEMO, "CBTRN02C")
+    found = {
+        (c.where, c.field.field.base, c.field.dd, c.field.offset, c.op): c
+        for c in spec.comparisons
+    }
+    at = ("cbl/CBTRN02C.cbl:414", "ACCT-EXPIRAION-DATE", "ACCTFILE", 58, ">=")
+    expiry = found[at]
+    other = expiry.other
+    assert other is not None
+    # DALYTRAN-ORIG-TS (1:10): reference modification narrows the operand.
+    assert (other.dd, other.offset, other.length, other.whole) == (
+        "DALYTRAN",
+        278,
+        10,
+        False,
+    )
+    amount = found[("cbl/CBTRN02C.cbl:548", "DALYTRAN-AMT", "DALYTRAN", 132, ">=")]
+    assert amount.literal == "0"
+    # The credit limit is compared with WS-TEMP-BAL, a computed value: out
+    # of reach of input data, so not listed. Status checks are not either.
+    assert len(spec.comparisons) == 2
+    # CBTRN03C's date range: both ends, from a parameter record read INTO a
+    # record shorter than the file's.
+    spec = program.load(scaffold.CARDDEMO, "CBTRN03C")
+    assert [(c.op, c.other.dd, c.other.offset) for c in spec.comparisons] == [
+        (">=", "DATEPARM", 0),
+        ("<=", "DATEPARM", 11),
+    ]
+
+
+@needs_corpus
+def test_boundary_puts_a_joined_record_on_the_comparison():
+    import random
+
+    spec = program.load(scaffold.CARDDEMO, "CBTRN02C")
+    m = cover.Mutator(spec, "ebcdic", random.Random(3))
+    base = scenarios.scenarios(spec, "ebcdic")[5]
+    for _ in range(200):
+        case = m.split(base)
+        m.landed = set()
+        m._boundary(case)
+        if ("cbl/CBTRN02C.cbl:414", ">=", "equal") in m.landed:
+            break
+    else:
+        raise AssertionError("never landed the expiry comparison")
+    rows = m.split(m.join(case, "x")).rows
+    cards = {r[0:16]: r[25:36] for r in rows["XREFFILE"]}  # card -> account
+    expiry = {r[0:11]: r[58:68] for r in rows["ACCTFILE"]}
+    landed = [
+        t
+        for t in rows["DALYTRAN"]
+        if expiry.get(cards.get(t[262:278], b"")) == t[278:288]
+    ]
+    assert landed  # a transaction made on its account's expiry day
+
+
+def test_negative_zero_is_encoded_for_signed_zoned_and_packed_items():
+    from cobcrab.copybook import parse
+
+    layout = parse(
+        "\n".join(
+            " " * 7 + line
+            for line in [
+                "01 R.",
+                "   05 A PIC S9(3)V99.",
+                "   05 B PIC S9(3) COMP-3.",
+                "   05 C PIC 9(3).",
+                "   05 D PIC S9(4) COMP.",
+            ]
+        ),
+        source="R.cpy",
+    )
+    a, b, c, d = [f for f in layout.fields() if f.kind != "group"]
+    assert scenarios.negative_zero(a, "ebcdic") == b"0000}"
+    assert scenarios.negative_zero(a, "ascii") == b"0000p"
+    assert scenarios.negative_zero(b, "ebcdic") == b"\x00\x0d"
+    assert scenarios.negative_zero(c, "ebcdic") is None
+    assert scenarios.negative_zero(d, "ebcdic") is None
+
+
+@needs_corpus
 def test_ebcdic_data_converts_as_r2_does():
     layout = pilot.layout("CVTRA01Y")  # TRAN-CAT-BAL-RECORD: zoned, signed
     record = bytearray(b"\x40" * 50)
@@ -187,6 +270,43 @@ def test_the_gate_rejects_a_port_that_fixes_a_defect(mutant, tmp_path):
     ]
     assert "ACCTFILE record" in checks["held out"].detail
     assert checks["shadow"].passed
+
+
+@needs_everything
+def test_the_r8_port_passes_the_gate(tmp_path):
+    """CBTRN02C, ported on its scaffold with no generated file edited."""
+
+    spec = program.load(scaffold.CARDDEMO, "CBTRN02C")
+    v = gate.gate(
+        spec, scaffold.CARDDEMO, scaffold.ROOT / "rust" / "cbtrn02c", tmp_path
+    )
+    assert v.ready, [(c.name, c.detail) for c in v.checks]
+
+
+# The R8 port with a mistake statement coverage cannot see: a transaction
+# made on the account's expiry day itself rejected (`<=` for `<`).
+EXPIRY_DAY_REJECTED = ("if expiry < origin {", "if expiry <= origin {")
+
+
+@needs_everything
+def test_boundary_goldens_catch_an_off_by_one_comparison(tmp_path):
+    rust = tmp_path / "rust"
+    shutil.copytree(
+        scaffold.ROOT / "rust", rust, ignore=shutil.ignore_patterns("target")
+    )
+    lib = rust / "cbtrn02c" / "src" / "lib.rs"
+    old, new = EXPIRY_DAY_REJECTED
+    text = lib.read_text()
+    assert text.count(old) == 1
+    lib.write_text(text.replace(old, new))
+    tested = gate._cargo(
+        rust / "cbtrn02c", tmp_path / "target", "test", "--quiet", "--test", "goldens"
+    )
+    assert tested.returncode != 0
+    assert "scenarios differ" in tested.stdout + tested.stderr
+    # Every golden that catches it puts that comparison on its boundary.
+    coverage = (scaffold.ROOT / "rust" / "cbtrn02c" / "COVERAGE.md").read_text()
+    assert "cbl/CBTRN02C.cbl:414: `ACCT-EXPIRAION-DATE >= DALYTRAN-ORIG-TS`" in coverage
 
 
 @needs_everything

@@ -1,7 +1,8 @@
 //! Replay every case recorded from GnuCOBOL 3.2.0 (`cobcrab.goldens`) and
-//! require the same display form, storage bytes and size-error outcome.
+//! require the same display form, storage bytes and size-error outcome
+//! (for a raw-move case: the target's and the source's bytes).
 
-use cobol_decimal::{compute, Expr, Field, Pic, SignStyle, Store, Usage};
+use cobol_decimal::{compute, move_display, Expr, Field, Pic, SignStyle, Store, Usage};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -36,6 +37,8 @@ struct Expected {
     display: String,
     hex: String,
     size_error: bool,
+    #[serde(default)]
+    source_hex: String,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +77,13 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
 
+fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).expect("hex"))
+        .collect()
+}
+
 /// Replay one JSONL file of golden cases; return (cases checked, failures).
 fn replay(text: &str) -> (usize, Vec<String>) {
     let mut checked = 0;
@@ -85,6 +95,18 @@ fn replay(text: &str) -> (usize, Vec<String>) {
             "ebcdic" => SignStyle::Ebcdic,
             other => panic!("unknown sign style {other}"),
         };
+        if case.kind == "raw-move" {
+            let mut source = unhex(&case.operands[0].value);
+            let from = case.operands[0].pic.pic(sign);
+            let target = move_display(&mut source, from, case.target.pic(sign));
+            let got = (hex(&target), hex(&source));
+            let want = (case.expect.hex.clone(), case.expect.source_hex.clone());
+            if got != want {
+                failures.push(format!("{}: want {:?}, got {:?}", case.case_id, want, got));
+            }
+            checked += 1;
+            continue;
+        }
         let fields: Vec<Field> = case
             .operands
             .iter()

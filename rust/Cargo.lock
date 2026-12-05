@@ -17,6 +17,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cbtrn02c"
+version = "0.1.0"
+dependencies = [
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
 name = "cobol-decimal"
 version = "0.1.0"
 dependencies = [

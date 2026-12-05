@@ -1,0 +1,34 @@
+//! One module per record, from `cobcrab.records`.
+
+pub mod abcode;
+pub mod account_record;
+pub mod acctfile_status;
+pub mod appl_result;
+pub mod card_xref_record;
+pub mod cobol_ts;
+pub mod dalyrejs_status;
+pub mod dalytran_record;
+pub mod dalytran_status;
+pub mod db2_format_ts;
+pub mod end_of_file;
+pub mod fd_acctfile_rec;
+pub mod fd_rejs_record;
+pub mod fd_tran_cat_bal_record;
+pub mod fd_tran_record;
+pub mod fd_tranfile_rec;
+pub mod fd_xreffile_rec;
+pub mod filler_160;
+pub mod io_status;
+pub mod io_status_04;
+pub mod reject_record;
+pub mod tcatbalf_status;
+pub mod timing;
+pub mod tran_cat_bal_record;
+pub mod tran_record;
+pub mod tranfile_status;
+pub mod two_bytes_alpha;
+pub mod two_bytes_binary;
+pub mod ws_counters;
+pub mod ws_flags;
+pub mod ws_validation_trailer;
+pub mod xreffile_status;
