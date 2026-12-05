@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from cobol2rust import records
-from cobol2rust.copybook import parse
+from cobcrab import records
+from cobcrab.copybook import parse
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_CPY = ROOT / "tests" / "data" / "SAMPLE.cpy"
@@ -35,7 +35,7 @@ def test_rust_names():
 
 def test_generated_sample_module_is_up_to_date():
     # The committed module is what the Rust tests compile against; regenerate
-    # it with `python -m cobol2rust.records sample` after changing the generator.
+    # it with `python -m cobcrab.records sample` after changing the generator.
     generated = records.rust_module(sample(), sign="ebcdic", selectors=SELECTORS)
     assert SAMPLE_RS.read_text(encoding="utf-8") == generated
 

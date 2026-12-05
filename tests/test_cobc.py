@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from cobol2rust import cobc
+from cobcrab import cobc
 
 needs_cobc = pytest.mark.skipif(
     not (os.environ.get("COBC") or shutil.which("cobc")), reason="cobc not found"

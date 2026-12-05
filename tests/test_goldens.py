@@ -8,8 +8,8 @@ from decimal import Decimal
 
 import pytest
 
-from cobol2rust import goldens
-from cobol2rust.goldens import Case, Operand, Pic
+from cobcrab import goldens
+from cobcrab.goldens import Case, Operand, Pic
 
 needs_cobc = pytest.mark.skipif(
     not (os.environ.get("COBC") or shutil.which("cobc")), reason="cobc not found"

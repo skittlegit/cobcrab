@@ -14,11 +14,3 @@ rust/target/
 
 # Fetched corpora (never vendored)
 data/corpora/
-
-# Leftovers from the unrelated master branch when both share one checkout
-.model_cache/
-.pytest_tmp_cleanup/
-/site/
-/web/
-/src/cobol_archaeologist/
-/data/regulations/chunks/

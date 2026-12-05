@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cobol2rust import estate
-from cobol2rust.assess import dead_paragraphs, next_sentence_hazards, programs_run
-from cobol2rust.estate import SourceFile, Step
+from cobcrab import estate
+from cobcrab.assess import dead_paragraphs, next_sentence_hazards, programs_run
+from cobcrab.estate import SourceFile, Step
 
 ESTATE = Path(__file__).parent / "data" / "estate"
 

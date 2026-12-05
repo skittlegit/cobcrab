@@ -1,4 +1,4 @@
-# cobol2rust
+# cobcrab
 
 A framework for moving a COBOL estate to Rust when AI agents do the
 translating.
@@ -7,7 +7,7 @@ Companies will use AI to translate COBOL whatever anyone builds. The hard
 parts are deciding what is worth translating, knowing whether Rust is
 actually better for *their* code, and proving that what the agent wrote
 behaves like the original, down to the last digit, sign and byte. Pointed at
-a codebase, cobol2rust is built to:
+a codebase, cobcrab is built to:
 
 1. **Assess** it: what can be cut (dead programs, paragraphs, copybooks,
    fields), how each program can be converted, and what is missing first.
@@ -23,7 +23,7 @@ Steps 1 to 3 exist today; [STATUS.md](STATUS.md) tracks the rest.
 
 ## `assess`
 
-`python -m cobol2rust.assess --root <estate>` reads the estate's COBOL
+`python -m cobcrab.assess --root <estate>` reads the estate's COBOL
 programs, copybooks, JCL, procs, IDCAMS control statements and CICS CSD. It
 then writes a report:
 - what can be cut;
@@ -43,7 +43,7 @@ CardDemo. [docs/tasks/R3.md](docs/tasks/R3.md) summarises what it found.
 
 `rust/cbact04c` is CardDemo's interest calculator ported paragraph by
 paragraph. It does exactly what the GnuCOBOL build of the original does,
-defects included. `python -m cobol2rust.pilot check` runs both on CardDemo's
+defects included. `python -m cobcrab.pilot check` runs both on CardDemo's
 data, 10 scenarios that each reach one path (missing records, missing
 files, overflow, EBCDIC collation) and 1,000 random estates. It compares
 stdout, exit code and both output files byte for byte: 1,011 of 1,011
@@ -55,7 +55,7 @@ defect is that the last account in the file is never updated, because the
 branch meant to do it (CBACT04C.cbl:219) cannot run.
 [docs/tasks/R4.md](docs/tasks/R4.md) has the findings and limits.
 
-`python -m cobol2rust.measure` then asks whether the port is any better. It
+`python -m cobcrab.measure` then asks whether the port is any better. It
 runs both builds on estates up to 10,000× CardDemo's size, with outputs
 required to be byte-equal. On large runs the port is within 3–12% of
 GnuCOBOL's CPU time, which is a draw. It starts 6× faster on small jobs
@@ -66,7 +66,7 @@ measuring them found and fixed two performance bugs in the port.
 
 ## `scaffold`
 
-`python -m cobol2rust.scaffold new <estate> <PROGRAM> --out <dir>` writes a
+`python -m cobcrab.scaffold new <estate> <PROGRAM> --out <dir>` writes a
 Rust crate for one batch program, for an agent to fill in:
 - typed records for everything it declares, starting from the bytes the
   GnuCOBOL build starts them with (probed under cobc, not computed);
@@ -110,7 +110,7 @@ random COMPUTEs. [docs/tasks/R1.md](docs/tasks/R1.md) lists why.
 
 ## `cobol-record` and the record generator
 
-`python -m cobol2rust.records` turns copybooks into Rust record types: typed
+`python -m cobcrab.records` turns copybooks into Rust record types: typed
 getters, MOVE-semantics setters, REDEFINES views and EBCDIC conversion that
 leaves binary and packed bytes alone. On all 22 CardDemo data files, the
 generated types read 26,465 of 26,468 items exactly as cobc does. The 3

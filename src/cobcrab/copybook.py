@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Literal
 
-from cobol2rust.goldens import Pic
+from cobcrab.goldens import Pic
 
 Kind = Literal["group", "alnum", "numeric"]
 

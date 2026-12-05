@@ -1,4 +1,4 @@
-//! Replay every case recorded from GnuCOBOL 3.2.0 (`cobol2rust.goldens`) and
+//! Replay every case recorded from GnuCOBOL 3.2.0 (`cobcrab.goldens`) and
 //! require the same display form, storage bytes and size-error outcome.
 
 use cobol_decimal::{compute, Expr, Field, Pic, SignStyle, Store, Usage};

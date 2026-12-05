@@ -2,7 +2,7 @@
 //!
 //! A record is its storage image as GnuCOBOL holds it in memory: a byte
 //! array, with text and zoned digits in ASCII/Latin-1 and binary and packed
-//! fields as raw bytes. Generated record types (`cobol2rust.records`) wrap
+//! fields as raw bytes. Generated record types (`cobcrab.records`) wrap
 //! such an image and describe their layout with a table of [`Spec`]s, which
 //! this crate uses for field access, file conversion and checking.
 //!

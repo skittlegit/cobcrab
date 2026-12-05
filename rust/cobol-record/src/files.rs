@@ -2,7 +2,7 @@
 //! record sequential files, with the file status codes GnuCOBOL sets.
 //!
 //! The status codes are not taken from the standard. They are recorded from
-//! cobc (`cobol2rust.filestatus`) and replayed by this crate's tests; where
+//! cobc (`cobcrab.filestatus`) and replayed by this crate's tests; where
 //! GnuCOBOL's BDB handler differs from the standard or from IBM VSAM, the
 //! GnuCOBOL code is the one returned here and the difference is noted.
 //!

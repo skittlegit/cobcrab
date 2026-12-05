@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from cobol2rust import cobc, measure, pilot
+from cobcrab import cobc, measure, pilot
 
 
 def _have_cobc() -> bool:

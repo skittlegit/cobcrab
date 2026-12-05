@@ -1,5 +1,5 @@
 # File status codes from GnuCOBOL 3.2.0 (-std=ibm),
-# recorded by `python -m cobol2rust.filestatus`; do not edit.
+# recorded by `python -m cobcrab.filestatus`; do not edit.
 == indexed random
 open-input | 35 |
 open-io | 35 |

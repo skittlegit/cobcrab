@@ -2,12 +2,12 @@
 # Run a command inside WSL, where GnuCOBOL 3.2.0 and the Rust toolchain live,
 # from the repository root, with the project venv and cargo on PATH.
 #
-#   wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.goldens --out ...
+#   wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.goldens --out ...
 #   wsl -d Ubuntu -- bash scripts/wsl.sh cargo test --manifest-path rust/Cargo.toml
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VENV="${HOME}/.cache/cobol2rust/venv"
+VENV="${HOME}/.cache/cobcrab/venv"
 STAMP="${VENV}/.installed-from"
 
 UV="${HOME}/.local/bin/uv"
@@ -22,6 +22,6 @@ if [ "$(cat "${STAMP}" 2>/dev/null || true)" != "${WANT}" ]; then
 fi
 
 export PATH="${VENV}/bin:${HOME}/.cargo/bin:${PATH}"
-export CARGO_TARGET_DIR="${HOME}/.cache/cobol2rust/target"
+export CARGO_TARGET_DIR="${HOME}/.cache/cobcrab/target"
 cd "${REPO}"
 exec "$@"

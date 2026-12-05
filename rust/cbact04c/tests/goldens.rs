@@ -1,7 +1,7 @@
 //! Replays `goldens.jsonl`: generated scenarios with the outputs the
 //! GnuCOBOL build of the original CBACT04C produced for them, recorded by
-//! `python -m cobol2rust.pilot goldens`. CardDemo's own data is not among
-//! them (it is fetched, never vendored); `cobol2rust.pilot check` runs it.
+//! `python -m cobcrab.pilot goldens`. CardDemo's own data is not among
+//! them (it is fetched, never vendored); `cobcrab.pilot check` runs it.
 
 use cbact04c::{exit_code, Cbact04c, Clock, Files};
 use serde_json::Value;

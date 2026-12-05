@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from cobol2rust import cobc, pilot
+from cobcrab import cobc, pilot
 
 
 def _have_cobc() -> bool:
@@ -86,7 +86,7 @@ def test_generated_record_modules_are_current():
     for name, code in pilot.record_modules().items():
         committed = (pilot.CRATE / "src" / "records" / name).read_text(encoding="utf-8")
         assert committed == code, (
-            f"regenerate: python -m cobol2rust.pilot records ({name})"
+            f"regenerate: python -m cobcrab.pilot records ({name})"
         )
 
 
@@ -172,5 +172,5 @@ def test_transaction_descriptions_end_in_low_values(results):
 def test_goldens_are_current(tools, tmp_path):
     committed = pilot.GOLDENS.read_text(encoding="utf-8")
     assert pilot.goldens(tools, tmp_path) == committed, (
-        "re-record: python -m cobol2rust.pilot goldens"
+        "re-record: python -m cobcrab.pilot goldens"
     )

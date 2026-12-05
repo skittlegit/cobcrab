@@ -1,5 +1,5 @@
 //! CBACT04C's interest arithmetic in a loop, without any file I/O, for
-//! timing `cobol-decimal` against GnuCOBOL (`cobol2rust.measure`). The
+//! timing `cobol-decimal` against GnuCOBOL (`cobcrab.measure`). The
 //! COBOL twin is `ARITH` in that module; both print BAL and TOTAL, which
 //! must agree before a time counts.
 //!

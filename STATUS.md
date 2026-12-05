@@ -1,7 +1,5 @@
 # Status
 
-Branch `main`: a standalone project (no shared history with `master`).
-
 ## The product
 
 A framework a company points at its COBOL estate. Agents do the

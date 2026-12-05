@@ -7,7 +7,7 @@ every operation (and the record a successful READ returned) to
 scripts against ``IndexedFile`` and ``SequentialFile`` and must get the same
 lines, so the codes come from the toolchain, not from the standard.
 
-    python -m cobol2rust.filestatus      # re-record the fixture
+    python -m cobcrab.filestatus      # re-record the fixture
 """
 
 from __future__ import annotations
@@ -200,7 +200,7 @@ def run(script: Script) -> list[str]:
 def fixture() -> str:
     out = [
         f"# File status codes from GnuCOBOL {cobc.version()} (-std={cobc.STD}),",
-        "# recorded by `python -m cobol2rust.filestatus`; do not edit.",
+        "# recorded by `python -m cobcrab.filestatus`; do not edit.",
     ]
     for script in SCRIPTS:
         out.append(script.header)

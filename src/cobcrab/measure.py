@@ -18,8 +18,8 @@ see the arithmetic apart from the files.
 The baseline is GnuCOBOL 3.2 on x86-64 Linux (WSL2), not IBM Enterprise
 COBOL on z/OS; nothing here measures mainframe cost.
 
-    python -m cobol2rust.measure                          # all scales
-    python -m cobol2rust.measure --scales 1 100 --reps 3
+    python -m cobcrab.measure                          # all scales
+    python -m cobcrab.measure --scales 1 100 --reps 3
 """
 
 from __future__ import annotations

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from cobol2rust import assess, cobc, records
-from cobol2rust.copybook import parse
+from cobcrab import assess, cobc, records
+from cobcrab.copybook import parse
 
 ESTATE = Path(__file__).parent / "data" / "estate"
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,7 +158,7 @@ def carddemo() -> assess.Assessment:
 def test_committed_carddemo_report_is_current(carddemo):
     committed = (ROOT / "docs" / "assess" / "carddemo.md").read_text(encoding="utf-8")
     assert assess.report(carddemo) == committed, (
-        "regenerate: python -m cobol2rust.assess carddemo"
+        "regenerate: python -m cobcrab.assess carddemo"
     )
 
 

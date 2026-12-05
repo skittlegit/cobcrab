@@ -8,9 +8,9 @@ fixed-format program each, compiled and run with GnuCOBOL
 bytes (``FUNCTION HEX-OF``), and size-error flag become the expected values
 the Rust tests replay.
 
-    python -m cobol2rust.goldens --n 4000 --seed 1 \
+    python -m cobcrab.goldens --n 4000 --seed 1 \
         --out rust/cobol-decimal/tests/goldens.jsonl
-    python -m cobol2rust.goldens --n 4000 --seed 4 --sign ebcdic \
+    python -m cobcrab.goldens --n 4000 --seed 4 --sign ebcdic \
         --out rust/cobol-decimal/tests/goldens-ebcdic.jsonl
 
 ``--sign ebcdic`` compiles with ``-fsign=EBCDIC``: signed DISPLAY fields then
@@ -31,7 +31,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from cobol2rust import cobc
+from cobcrab import cobc
 
 Usage = Literal["display", "comp-3", "comp"]
 Sign = Literal["ascii", "ebcdic"]

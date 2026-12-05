@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from cobol2rust import cobc, filestatus
+from cobcrab import cobc, filestatus
 
 
 def _have_cobc() -> bool:
@@ -24,6 +24,4 @@ def test_programs_fit_fixed_format():
 @pytest.mark.skipif(not _have_cobc(), reason="cobc not installed")
 def test_fixture_matches_a_fresh_recording():
     committed = filestatus.FIXTURE.read_text(encoding="utf-8")
-    assert filestatus.fixture() == committed, (
-        "re-record: python -m cobol2rust.filestatus"
-    )
+    assert filestatus.fixture() == committed, "re-record: python -m cobcrab.filestatus"

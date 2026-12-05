@@ -1,5 +1,5 @@
 //! Replays `file_status.txt`, recorded from GnuCOBOL by
-//! `python -m cobol2rust.filestatus`, against `cobol_record::files`.
+//! `python -m cobcrab.filestatus`, against `cobol_record::files`.
 
 use cobol_record::files::{Access, IndexedFile, Key, OpenMode, SequentialFile, Status};
 use std::path::PathBuf;

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cobol2rust.copybook import Unsupported, parse
+from cobcrab.copybook import Unsupported, parse
 
 SAMPLE = (Path(__file__).parent / "data" / "SAMPLE.cpy").read_text(encoding="utf-8")
 

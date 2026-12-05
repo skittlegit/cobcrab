@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from cobol2rust import cobc, estate, oracle, pilot, program, scaffold
+from cobcrab import cobc, estate, oracle, pilot, program, scaffold
 
 FIXTURE = Path(__file__).parent / "data" / "estate"
 HAVE_CORPUS = (scaffold.CARDDEMO / "cbl" / "CBACT04C.cbl").is_file()

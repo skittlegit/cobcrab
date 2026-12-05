@@ -13,7 +13,7 @@
 //!
 //! The port is faithful: it does what the GnuCOBOL 3.2 build of the
 //! original does (`-std=ibm -fsign=EBCDIC`), byte for byte, defects
-//! included. `cobol2rust.pilot` checks that against the real program.
+//! included. `cobcrab.pilot` checks that against the real program.
 //! Each paragraph is a method named after it, with the original's lines.
 //!
 //! Behaviour a reader would not guess from the COBOL alone:
