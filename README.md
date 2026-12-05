@@ -1,11 +1,25 @@
 # cobol2rust
 
-Scaffolds and mechanical gates for moving COBOL batch programs to Rust.
+A framework for moving a COBOL estate to Rust when AI agents do the
+translating.
 
-Banks will use AI to translate COBOL whatever anyone builds. The hard part is
-knowing whether a translation behaves like the original, down to the last
-digit, sign and byte. This project treats GnuCOBOL as the behaviour oracle
-and checks Rust ports against it mechanically.
+Companies will use AI to translate COBOL whatever anyone builds. The hard
+parts are deciding what is worth translating, knowing whether Rust is
+actually better for *their* code, and proving that what the agent wrote
+behaves like the original, down to the last digit, sign and byte. Pointed at
+a codebase, cobol2rust is built to:
+
+1. **Assess** it: what can be cut (dead programs, paragraphs, copybooks,
+   fields), how each program can be converted, and what is missing first.
+2. **Pilot** a small, representative part: port it, verify it, and measure
+   whether Rust beats the existing build.
+3. **Scaffold** each program for an agent: record types, exact COBOL
+   arithmetic, stubs carrying the COBOL source, recorded fixtures, a brief.
+4. **Gate** the agent's output mechanically against the original under
+   GnuCOBOL: differential tests, shadow runs on real data, coverage, speed.
+5. **Report** per program: ready, blocked (and why), or cut.
+
+Step 3's foundation exists today; [STATUS.md](STATUS.md) tracks the rest.
 
 ## `cobol-decimal`
 

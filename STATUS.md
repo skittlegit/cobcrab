@@ -1,19 +1,49 @@
 # Status
 
 Branch `main`: a standalone project (no shared history with `master`).
+
+## The product
+
+A framework a company points at its COBOL estate. Agents do the
+translating; the framework decides what to translate, hands each agent a
+scaffold, and proves the result behaves like the original:
+
+1. **Assess**: inventory the estate. Say what can be cut (dead programs,
+   paragraphs, copybooks, fields), how each program can be converted, and
+   what is missing before it can be (copybooks, test data, runtime support).
+2. **Pilot**: port a small, representative part, verify it against the
+   original, and measure whether Rust is actually better for this estate.
+3. **Scaffold**: per program, a Rust crate with record types, exact COBOL
+   arithmetic, stubs carrying the COBOL source, recorded fixtures and an
+   agent brief.
+4. **Gate**: mechanical checks on whatever the agent wrote: builds,
+   differential tests against the original under GnuCOBOL, shadow runs on
+   real data, coverage, performance budget.
+5. **Report**: per program ready, blocked (and why), or cut; the measured
+   gains, with the baseline stated.
+
+## Tasks
+
 Tasks run in this order; each depends on the ones before it unless noted.
 
-| ID | Task | State | Result |
-| --- | --- | --- | --- |
-| R1 | `cobol-decimal`: COBOL numeric fields in Rust | done | Matches GnuCOBOL 3.2.0 on 44,000/44,000 recorded MOVE/COMPUTE cases (20,000 held out). [R1](docs/tasks/R1.md) |
-| R2 | Copybook records: Rust structs that round-trip CardDemo data files byte for byte | todo | |
-| R3 | Faithful port of CBACT04C (interest calculator), checked against cobc output | todo | |
-| R4 | Measure the port: speed, memory, size against the GnuCOBOL build | todo | |
-| R5 | Regulation oracle: executable clause checks from the RBI clause values | todo | |
-| R6 | Migration framework generator: scaffold per program, gates, shadow runner, cutover report | todo | |
-| R7 | Slice translation: one finding's slice as a typed Rust function | todo | |
-| R8 | Unit types (`Days`, `WorkingDays`, `Inr`, `RatePct`) that reject unit mix-ups at compile time | todo | |
-| R9 | Kani: prove a translated slice equals the regulation oracle for all inputs | todo | |
-| R10 | Translation benchmark: does a translator carry drift over or silently fix it? | todo | |
-| R11 | WASM demo of the oracle and crate | todo | |
-| R12 | COBOL interpreter with CICS stubs (cross-checked against cobc first) | todo | |
+| ID | Task | Step | State | Result |
+| --- | --- | --- | --- | --- |
+| R1 | `cobol-decimal`: COBOL numeric fields in Rust | 3 | done | Matches GnuCOBOL 3.2.0 on 44,000/44,000 recorded MOVE/COMPUTE cases (20,000 held out). [R1](docs/tasks/R1.md) |
+| R2 | Copybook records: Rust record types that round-trip CardDemo data files byte for byte | 3 | todo | |
+| R3 | `assess`: inventory, cut list, conversion routes and gaps for an estate, run on CardDemo | 1 | todo | |
+| R4 | Pilot port of CBACT04C (interest calculator), checked against cobc output | 2 | todo | |
+| R5 | Pilot measurement: speed, memory, size of the port against the GnuCOBOL build | 2 | todo | |
+| R6 | `scaffold`: generate the per-program crate and agent brief (generalises R4) | 3 | todo | |
+| R7 | `gate`: differential fixtures, shadow runner, coverage, perf budget, cutover report | 4–5 | todo | |
+| R8 | End to end on a second program with no hand edits to the scaffold or gates | 1–5 | todo | |
+| R9 | Estate run: every CardDemo batch program through assess → scaffold → translate → gate | 1–5 | todo | |
+
+## Later (optional, not on the critical path)
+
+| ID | Task | State |
+| --- | --- | --- |
+| X1 | CICS online programs: interpreter or service stubs, cross-checked against cobc first | todo |
+| X2 | Unit types (`Days`, `Money`, `RatePct`) in scaffolds, rejecting unit mix-ups at compile time | todo |
+| X3 | Kani proofs that a translated slice equals a reference for all inputs | todo |
+| X4 | Translation benchmark: does an agent carry bugs over or silently change behaviour? | todo |
+| X5 | WASM demo of the crate and an assessment report | todo |
