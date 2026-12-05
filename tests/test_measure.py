@@ -27,6 +27,11 @@ needs_everything = pytest.mark.skipif(
     ),
     reason="needs the CardDemo corpus, cobc and cargo",
 )
+# The pilot's key layouts come from CBACT04C's source (R6's program model).
+needs_corpus = pytest.mark.skipif(
+    not (pilot.CORPUS / "cbl" / "CBACT04C.cbl").is_file(),
+    reason="CardDemo corpus missing (scripts/fetch_corpora.sh)",
+)
 needs_cc = pytest.mark.skipif(
     os.name != "posix" or not shutil.which("cc"), reason="needs POSIX and cc"
 )
@@ -51,6 +56,7 @@ def test_scaled_estate_is_deterministic_and_linear():
     assert len(measure.scaled_estate(3).accounts) == 3 * measure.BASE_ACCOUNTS
 
 
+@needs_corpus
 def test_scaled_estate_loads_like_repro_and_collates_the_same_in_ebcdic():
     scenario = measure.scenario(2)
     pilot.check_inputs(scenario)

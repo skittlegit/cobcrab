@@ -57,6 +57,7 @@ def test_the_program_model_reads_cbact04c_as_r4_did():
     assert spec.takes_parm and spec.calls == ["CEE3ABD"] and not spec.blockers
 
 
+@needs_corpus
 def test_inputs_must_load_like_repro():
     scenario = pilot.special_scenarios()[1]
     pilot.check_inputs(scenario)
