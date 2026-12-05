@@ -31,9 +31,7 @@ scaffold, with no goldens and its blockers in the brief.
 from __future__ import annotations
 
 import argparse
-import json
 import os
-import random
 import re
 import shutil
 import subprocess
@@ -42,16 +40,13 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import cobc, estate, oracle, program, records
-from .copybook import Field, Item, Layout
+from . import cobc, cover, estate, oracle, program, records, scenarios
 from .program import FileSpec, ProgramSpec, Record
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "rust" / "cobol-record"
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
 CARDDEMO_NOTICE = ROOT / "rust" / "cbact04c"  # its LICENSE and NOTICE
-SCENARIOS = 24  # random scenarios besides the special ones
-SEED = 6
 
 _KEYWORDS = records._RUST_KEYWORDS
 
@@ -784,7 +779,14 @@ def brief_md(
         out += ["No. There are no goldens until these are resolved:", ""]
         out += [f"- {b}" for b in spec.blockers]
     else:
-        out.append("Yes: `tests/goldens.jsonl` holds its recorded runs.")
+        out.append(
+            "Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md`"
+            " says which paragraphs and statements of the original they run;"
+            " no golden checks the statements it lists, so translate those with"
+            " extra care. Passing the goldens is not the end: `cobcrab.gate`"
+            " also runs the port on scenarios it has never seen and on the"
+            " estate's own data."
+        )
     if probe_error:
         out += ["", f"The start-of-run bytes were not probed: {probe_error}."]
     if mismatches:
@@ -969,272 +971,64 @@ def generate(
 
 
 # --------------------------------------------------------------------------
-# scenarios
-# --------------------------------------------------------------------------
-
-_ID_WORDS = re.compile(
-    r"(^|-)(ID|NUM|NO|KEY|CD|CODE|TYPE|CAT|ACCT|CARD|CUST|GROUP|SEQ)(-|$)"
-)
-_TEXT = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789     "
-
-
-def zoned(value: int, digits: int, signed: bool, sign: str) -> bytes:
-    text = f"{abs(value):0{digits}d}"[-digits:] if digits else ""
-    if not signed or not text:
-        return text.encode()
-    last = int(text[-1])
-    if sign == "ebcdic":
-        ch = ("{ABCDEFGHI" if value >= 0 else "}JKLMNOPQR")[last]
-    else:  # GnuCOBOL's ASCII convention: negative sets 0x40 over the digit
-        ch = chr(0x30 + last + (0x40 if value < 0 else 0))
-    return (text[:-1] + ch).encode("latin-1")
-
-
-def packed(value: int, length: int, signed: bool) -> bytes:
-    digits = 2 * length - 1
-    text = f"{abs(value):0{digits}d}"[-digits:]
-    nibble = ("C" if value >= 0 else "D") if signed else "F"
-    return bytes.fromhex(text + nibble)
-
-
-def binary(value: int, length: int, signed: bool) -> bytes:
-    if not signed:
-        value = abs(value)
-    return value.to_bytes(length, "big", signed=signed)
-
-
-def _items(layout: Layout) -> dict[str, Item]:
-    found: dict[str, Item] = {}
-    stack = [layout.root]
-    while stack:
-        item = stack.pop()
-        found.setdefault(item.name, item)
-        stack.extend(item.children)
-    return found
-
-
-def _literal(token: str) -> str | None:
-    if token[:1] in "'\"" and token[-1:] == token[:1] and len(token) >= 2:
-        return token[1:-1]
-    if re.fullmatch(r"[+-]?\d+", token):
-        return token
-    return None
-
-
-class Values:
-    """Field values for generated records.
-
-    Identifiers (fields named ``...-ID``, ``-CD``, ``-NUM`` and the like)
-    come from small pools per kind and length, seeded with the program's own
-    literals that fit, and prefer values already used in the scenario: files
-    are filled driving files first, so a lookup file mostly holds the keys
-    the driving records ask for. Items with 88 levels mostly take one of
-    their condition values; everything else is random digits and text."""
-
-    def __init__(self, rng: random.Random, sign: str, literals: list[str] = ()):
-        self.rng = rng
-        self.sign = sign
-        self.literals = list(literals)
-        self.pools: dict[tuple, list] = {}
-        self.used: dict[tuple, list] = {}
-
-    def _pool(self, key: tuple, make) -> object:
-        if key not in self.pools:
-            pool = [make() for _ in range(3)]
-            if key[0] == "x":
-                n = key[1]
-                pool += [
-                    lit.ljust(n).encode("latin-1")
-                    for lit in self.literals
-                    if 2 <= len(lit) <= n
-                ]
-            self.pools[key] = pool
-        used = self.used.setdefault(key, [])
-        if used and self.rng.random() < 0.75:
-            value = self.rng.choice(used)
-        else:
-            value = self.rng.choice(self.pools[key])
-            used.append(value)
-        return value
-
-    def number(self, f: Field) -> int:
-        assert f.pic is not None
-        digits = f.pic.int_digits + f.pic.scale
-        if digits == 0:
-            return 0
-        if _ID_WORDS.search(f.base):
-            return self._pool(  # type: ignore[return-value]
-                ("n", digits), lambda: self.rng.randint(1, 10 ** min(digits, 6) - 1)
-            )
-        if self.rng.random() < 0.2:
-            return 0
-        value = self.rng.randint(0, 10 ** self.rng.randint(1, digits) - 1)
-        if f.pic.signed and self.rng.random() < 0.3:
-            value = -value
-        return value
-
-    def text(self, f: Field) -> bytes:
-        n = f.length
-        if _ID_WORDS.search(f.base):
-            return self._pool(  # type: ignore[return-value]
-                ("x", n),
-                lambda: "".join(
-                    self.rng.choice("0123456789") for _ in range(n)
-                ).encode(),
-            )
-        if "DATE" in f.base and n == 10:
-            y, m, d = (
-                self.rng.randint(2018, 2026),
-                self.rng.randint(1, 12),
-                self.rng.randint(1, 28),
-            )
-            return f"{y:04d}-{m:02d}-{d:02d}".encode()
-        used = self.rng.randint(0, n)
-        body = "".join(self.rng.choice(_TEXT) for _ in range(used))
-        return body.ljust(n).encode()
-
-    def field(self, f: Field, item: Item | None) -> bytes:
-        if item is not None and item.conditions and self.rng.random() < 0.7:
-            values = [
-                v
-                for vs in item.conditions.values()
-                for v in map(_literal, vs)
-                if v is not None
-            ]
-            if values:
-                v = self.rng.choice(values)
-                if f.pic is None:
-                    return v.encode("latin-1")[: f.length].ljust(f.length)
-                return self.encode(f, int(v))
-        if f.pic is None:
-            return self.text(f)
-        return self.encode(f, self.number(f))
-
-    def encode(self, f: Field, value: int) -> bytes:
-        assert f.pic is not None
-        digits = f.pic.int_digits + f.pic.scale
-        sign = -1 if value < 0 else 1
-        value = sign * (abs(value) % 10**digits) if digits else 0
-        if f.pic.usage == "comp-3":
-            return packed(value, f.length, f.pic.signed)
-        if f.pic.usage == "comp":
-            return binary(value, f.length, f.pic.signed)
-        return zoned(value, digits, f.pic.signed, self.sign)
-
-    def record(self, layout: Layout, length: int) -> bytes:
-        data = bytearray(b" " * length)
-        filled = [False] * length
-        items = _items(layout)
-        for f in layout.fields():
-            if f.kind == "group" or f.base == "FILLER":
-                continue
-            span = range(f.offset, min(f.offset + f.length, length))
-            if any(filled[i] for i in span):
-                continue  # a REDEFINES view of bytes already filled
-            value = self.field(f, items.get(f.base))
-            data[span.start : span.stop] = value[: len(span)]
-            for i in span:
-                filled[i] = True
-        return bytes(data)
-
-
-def _data_layout(spec: ProgramSpec, f: FileSpec) -> Layout | None:
-    """The layout a file's data is read with: a WORKING-STORAGE record it
-    is read into (or written from) of its length, else its FD's longest."""
-
-    for name in f.views:
-        r = spec.record(name)
-        if r and r.layout and r.layout.length == f.record_len:
-            return r.layout
-    fd = [
-        r.layout
-        for r in spec.records
-        if r.section == "FILE" and r.fd == f.select and r.layout
-    ]
-    return max(fd, key=lambda lay: lay.length, default=None)
-
-
-def _file_data(spec: ProgramSpec, f: FileSpec, values: Values, count: int) -> bytes:
-    layout = _data_layout(spec, f)
-    assert f.record_len is not None
-    rows: dict[bytes, bytes] = {}
-    alternates: set[bytes] = set()
-    # A file without a key still has records that name themselves: its
-    # first field is unique, so (say) no transaction id is posted twice.
-    first = next(
-        (x for x in layout.fields() if x.kind != "group" and x.base != "FILLER"),
-        None,
-    ) if layout else None  # fmt: skip
-    seen: set[bytes] = set()
-    for _ in range(count * 4):
-        if len(rows) >= count:
-            break
-        row = (
-            values.record(layout, f.record_len)
-            if layout
-            else bytes(values.rng.choice(_TEXT.encode()) for _ in range(f.record_len))
-        )
-        if f.key is None:
-            own = row[first.offset : first.offset + first.length] if first else b""
-            if own and own in seen:
-                continue
-            seen.add(own)
-            rows[len(rows).to_bytes(4, "big")] = row
-            continue
-        key = row[f.key.offset : f.key.offset + f.key.length]
-        alts = [row[k.offset : k.offset + k.length] for k in f.alternates]
-        if key in rows or any(a in alternates for a in alts):
-            continue
-        rows[key] = row
-        alternates.update(alts)
-    return b"".join(rows[k] for k in sorted(rows))
-
-
-@dataclass
-class Scenario:
-    name: str
-    files: dict[str, bytes]
-    parm: str = ""
-    now: str = oracle.NOW
-
-
-def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = SEED):
-    """Every input empty; each input missing in turn; then random ones.
-    Files read in sequence drive the run and are filled first; files read
-    by key are lookups and get more records, mostly with the keys used."""
-
-    inputs = sorted(
-        (f for f in oracle.inputs(spec) if f.record_len),
-        key=lambda f: f.access != "sequential",
-    )
-    parm = spec.parm or ""
-    rng = random.Random(f"{spec.name}-{seed}")
-
-    def fill(driving: int) -> dict[str, bytes]:
-        values = Values(rng, sign, spec.literals)
-        sizes = {
-            f.dd: driving if f.access == "sequential" else 3 * driving for f in inputs
-        }
-        files = {f.dd: _file_data(spec, f, values, sizes[f.dd]) for f in inputs}
-        return {f.dd: files[f.dd] for f in spec.files if f.dd in files}
-
-    out = [Scenario("empty", {f.dd: b"" for f in inputs}, parm)]
-    for missing in inputs:
-        files = fill(3)
-        del files[missing.dd]
-        out.append(Scenario(f"missing-{missing.dd}", files, parm))
-    for n in range(count):
-        out.append(Scenario(f"random-{n:03d}", fill(rng.randint(1, 8)), parm))
-    return out
-
-
-# --------------------------------------------------------------------------
 # goldens
 # --------------------------------------------------------------------------
 
 
-def _latin1(data: bytes | None) -> str | None:
-    return None if data is None else data.decode("latin-1")
+@dataclass
+class Recorded:
+    goldens: int
+    skipped: list[str]  # timed out under cobc
+    explored: cover.Explored
+    trace_differs: list[str]  # the traced build did something else: a bug
+
+
+def _differs(a: oracle.Outcome, g: oracle.Golden) -> bool:
+    return (a.stdout, a.exit_code & 0xFF, a.outputs) != (
+        g.stdout,
+        g.exit_code,
+        g.outputs,
+    )
+
+
+def coverage_md(spec: ProgramSpec, recorded: Recorded) -> str:
+    e = recorded.explored
+    r = e.report
+    out = [
+        f"# What the goldens cover in {spec.name}",
+        "",
+        "Measured on the original under GnuCOBOL (`cobc -ftraceall`), over the",
+        f"{recorded.goldens} goldens: {recorded.goldens - len(e.added)} generated "
+        f"from the layouts and {len(e.added)} added by",
+        f"exploring ({e.runs} mutated runs; a run is added when it takes a path",
+        "no earlier one took). The port is checked only where a golden goes.",
+        "",
+        f"- Paragraphs entered: {r.entered} of the {r.paragraphs} reachable ones"
+        + (f" ({len(r.dead)} dead: {', '.join(r.dead)})" if r.dead else "")
+        + ".",
+        f"- Statements run: {r.covered} of {r.statements} "
+        f"(the generated goldens alone: {e.base_report.covered}).",
+    ]
+    if r.unentered:
+        out += ["", "## Paragraphs no golden enters", ""]
+        out += [f"- {u}" for u in r.unentered]
+    if r.missed:
+        out += [
+            "",
+            "## Statements no golden runs",
+            "",
+            "No golden checks these, so translate them with extra care. Most",
+            "are branches for I/O failures (an OPEN or a READ that fails",
+            "other than at end of file or on a missing key), which no input",
+            "file can cause under cobc.",
+            "",
+        ]
+        for file, line in r.missed:
+            p = spec.paragraph_at(file, line)
+            text = p.text[line - p.start][6:72].strip() if p else ""
+            where = f" ({p.name})" if p else ""
+            out.append(f"- {file}:{line}{where}: `{text}`")
+    return "\n".join(out) + "\n"
 
 
 def record_goldens(
@@ -1243,37 +1037,25 @@ def record_goldens(
     out: Path,
     work: Path,
     sign: str = "ebcdic",
-    count: int = SCENARIOS,
-) -> tuple[int, list[str]]:
-    """Run every scenario under the oracle; write ``tests/goldens.jsonl``."""
+    count: int = scenarios.SCENARIOS,
+    budget: int = cover.BUDGET,
+) -> Recorded:
+    """Generate scenarios, explore for more, record what the original does
+    on each: ``tests/goldens.jsonl`` and ``COVERAGE.md``."""
 
+    base = scenarios.scenarios(spec, sign, count)
+    explored = cover.explore(spec, root, work / "explore", base, sign, budget)
     build = oracle.build(spec, root, work / "build", sign=sign)
-    lines, skipped = [], []
-    for scenario in scenarios(spec, sign, count):
-        try:
-            ran = oracle.run(
-                build,
-                scenario.files,
-                work / "runs" / scenario.name,
-                parm=scenario.parm,
-                now=scenario.now,
-                timeout=30,
-            )
-        except subprocess.TimeoutExpired:
-            skipped.append(scenario.name)
-            continue
-        case = {
-            "name": scenario.name,
-            "parm": scenario.parm,
-            "now": scenario.now,
-            "files": {dd: _latin1(d) for dd, d in scenario.files.items()},
-            "stdout": _latin1(ran.stdout),
-            "exit_code": ran.exit_code & 0xFF,
-            "outputs": {dd: _latin1(d) for dd, d in ran.outputs.items()},
-        }
-        lines.append(json.dumps(case, sort_keys=True))
-    _write(out / "tests" / "goldens.jsonl", "\n".join(lines) + "\n" if lines else "")
-    return len(lines), skipped
+    goldens, skipped = oracle.record(build, base + explored.added, work / "runs")
+    oracle.write_goldens(out / "tests" / "goldens.jsonl", goldens)
+    differs = [
+        g.name
+        for g in goldens
+        if g.name in explored.outcomes and _differs(explored.outcomes[g.name], g)
+    ]
+    recorded = Recorded(len(goldens), skipped, explored, differs)
+    _write(out / "COVERAGE.md", coverage_md(spec, recorded))
+    return recorded
 
 
 # --------------------------------------------------------------------------
@@ -1299,6 +1081,7 @@ class Row:
     goldens: int | None  # None: the oracle cannot run it
     blockers: list[str]
     skipped: list[str]
+    recorded: Recorded | None = None
 
 
 def cargo_build(crate: Path, target: Path) -> tuple[bool, str]:
@@ -1312,16 +1095,18 @@ def cargo_build(crate: Path, target: Path) -> tuple[bool, str]:
     return done.returncode == 0, done.stderr[-3000:]
 
 
-def check(root: Path, work: Path, sign: str = "ebcdic", count: int = SCENARIOS):
+def check(
+    root: Path, work: Path, sign: str = "ebcdic", count: int = scenarios.SCENARIOS
+):
     scanned = estate.load(root)
     rows = []
     for name in batch_programs(scanned):
         spec = program.of(scanned, name)
         out = work / "crates" / crate_name(name)
         made = generate(spec, root, out, sign, work=work / "probe" / name)
-        goldens, skipped = None, []
+        recorded = None
         if not spec.blockers:
-            goldens, skipped = record_goldens(
+            recorded = record_goldens(
                 spec, root, out, work / "oracle" / name, sign, count
             )
         built, log = cargo_build(out, work / "target")
@@ -1336,9 +1121,10 @@ def check(root: Path, work: Path, sign: str = "ebcdic", count: int = SCENARIOS):
                 made.probe_error,
                 made.mismatches,
                 built,
-                goldens,
+                recorded.goldens if recorded else None,
                 spec.blockers,
-                skipped,
+                recorded.skipped if recorded else [],
+                recorded,
             )
         )
     return rows
@@ -1346,17 +1132,23 @@ def check(root: Path, work: Path, sign: str = "ebcdic", count: int = SCENARIOS):
 
 def report(rows: list[Row]) -> str:
     out = [
-        "| Program | Paragraphs | Records (raw) | Probe | Builds | Goldens |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Program | Paragraphs | Records (raw) | Probe | Builds | Goldens "
+        "| Paragraphs entered | Statements run |",
+        "| --- | ---: | --- | --- | --- | ---: | ---: | ---: |",
     ]
     for r in rows:
         probe_state = (
             "failed" if r.probe_error else "mismatch" if r.mismatches else "ok"
         )
         goldens = "blocked" if r.goldens is None else str(r.goldens)
+        entered = ran = ""
+        if r.recorded:
+            c, b = r.recorded.explored.report, r.recorded.explored.base_report
+            entered = f"{c.entered}/{c.paragraphs}"
+            ran = f"{b.covered} → {c.covered} of {c.statements}"
         out.append(
             f"| {r.name} | {r.paragraphs} | {r.records} ({r.raw}) | {probe_state} | "
-            f"{'yes' if r.built else 'no'} | {goldens} |"
+            f"{'yes' if r.built else 'no'} | {goldens} | {entered} | {ran} |"
         )
     return "\n".join(out)
 
@@ -1403,8 +1195,12 @@ def main(argv: list[str] | None = None) -> int:
             if spec.blockers:
                 print("blocked: " + "; ".join(spec.blockers))
             return 0
-        count, skipped = record_goldens(spec, root, args.out, work, args.sign)
-        print(f"{count} goldens" + (f", timed out: {skipped}" if skipped else ""))
+        done = record_goldens(spec, root, args.out, work, args.sign)
+        print(
+            f"{done.goldens} goldens ({len(done.explored.added)} found exploring); "
+            f"{done.explored.report.line()}"
+            + (f"; timed out: {done.skipped}" if done.skipped else "")
+        )
         return 0
 
 

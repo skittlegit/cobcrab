@@ -19,6 +19,7 @@ code out. ``COB_CURRENT_DATE`` fixes FUNCTION CURRENT-DATE.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from .program import FileSpec, ProgramSpec
 
 NOW = "2022/07/19 01:02:03.00"  # the fraction makes cobc's hundredths 00
 SIGN_FLAGS = {"ebcdic": ("-fsign=EBCDIC",), "ascii": ()}
+TRACE_FORMAT = "%L|%S"  # each traced line: its number, then what ran
 
 _STUBS = {
     "CEE3ABD": """\
@@ -327,11 +329,19 @@ def run(
     parm: str | None = None,
     now: str = NOW,
     timeout: int = 60,
+    trace: Path | None = None,
 ) -> Outcome:
-    """Run on ``files`` (DD name to bytes; indexed ones in key order)."""
+    """Run on ``files`` (DD name to bytes; indexed ones in key order).
+
+    ``trace``: where a build compiled with ``-ftraceall`` writes the line
+    of every statement it runs (``TRACE_FORMAT``)."""
 
     run_dir.mkdir(parents=True)
     env = environment(now)
+    if trace is not None:
+        env.update(
+            COB_SET_TRACE="Y", COB_TRACE_FILE=str(trace), COB_TRACE_FORMAT=TRACE_FORMAT
+        )
     for f in b.spec.files:
         env.pop(f.dd, None)
     indexed = {f.dd for f in loaded(b.spec)}
@@ -359,3 +369,97 @@ def run(
         else:
             result[f.dd] = _read(run_dir / f.dd)
     return Outcome(ran.stdout, ran.returncode, result)
+
+
+# --------------------------------------------------------------------------
+# goldens: a scenario and what the original did on it
+# --------------------------------------------------------------------------
+
+
+def _latin1(data: bytes | None) -> str | None:
+    return None if data is None else data.decode("latin-1")
+
+
+def _bytes(text: str | None) -> bytes | None:
+    return None if text is None else text.encode("latin-1")
+
+
+@dataclass
+class Golden:
+    name: str
+    parm: str
+    now: str
+    files: dict[str, bytes]  # inputs, DD name to bytes
+    stdout: bytes
+    exit_code: int  # as the shell sees it, 0-255
+    outputs: dict[str, bytes | None]  # None: the run left no such file
+
+    def to_json(self) -> str:
+        """One line of a crate's ``tests/goldens.jsonl`` (bytes as latin-1)."""
+
+        return json.dumps(
+            {
+                "name": self.name,
+                "parm": self.parm,
+                "now": self.now,
+                "files": {dd: _latin1(d) for dd, d in self.files.items()},
+                "stdout": _latin1(self.stdout),
+                "exit_code": self.exit_code,
+                "outputs": {dd: _latin1(d) for dd, d in self.outputs.items()},
+            },
+            sort_keys=True,
+        )
+
+    @classmethod
+    def from_json(cls, line: str) -> Golden:
+        case = json.loads(line)
+        return cls(
+            case["name"],
+            case["parm"],
+            case["now"],
+            {dd: _bytes(d) or b"" for dd, d in case["files"].items()},
+            _bytes(case["stdout"]) or b"",
+            case["exit_code"],
+            {dd: _bytes(d) for dd, d in case["outputs"].items()},
+        )
+
+
+def read_goldens(path: Path) -> list[Golden]:
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    return [Golden.from_json(line) for line in text.splitlines() if line.strip()]
+
+
+def write_goldens(path: Path, goldens: list[Golden]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = "".join(g.to_json() + "\n" for g in goldens)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def record(
+    b: Build, cases, work: Path, timeout: int = 30
+) -> tuple[list[Golden], list[str]]:
+    """Run each scenario (``name``, ``files``, ``parm``, ``now``); a run
+    that does not finish in ``timeout`` seconds is left out and named."""
+
+    goldens, skipped = [], []
+    for case in cases:
+        try:
+            ran = run(
+                b, case.files, work / case.name, parm=case.parm, now=case.now,
+                timeout=timeout,
+            )  # fmt: skip
+        except subprocess.TimeoutExpired:
+            skipped.append(case.name)
+            continue
+        goldens.append(
+            Golden(
+                case.name,
+                case.parm,
+                case.now,
+                dict(case.files),
+                ran.stdout,
+                ran.exit_code & 0xFF,
+                ran.outputs,
+            )  # fmt: skip
+        )
+    return goldens, skipped

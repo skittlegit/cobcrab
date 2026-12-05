@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab import cobc, estate, oracle, pilot, program, scaffold
+from cobcrab import cobc, estate, oracle, pilot, program, scaffold, scenarios
 
 FIXTURE = Path(__file__).parent / "data" / "estate"
 HAVE_CORPUS = (scaffold.CARDDEMO / "cbl" / "CBACT04C.cbl").is_file()
@@ -56,13 +56,13 @@ def test_paragraph_methods():
 
 
 def test_field_encodings():
-    assert scaffold.zoned(123, 3, True, "ebcdic") == b"12C"
-    assert scaffold.zoned(-5, 3, True, "ebcdic") == b"00N"
-    assert scaffold.zoned(-5, 3, True, "ascii") == b"00u"
-    assert scaffold.zoned(7, 3, False, "ebcdic") == b"007"
-    assert scaffold.packed(-123, 3, True) == bytes.fromhex("00123D")
-    assert scaffold.packed(5, 2, False) == bytes.fromhex("005F")
-    assert scaffold.binary(-2, 2, True) == b"\xff\xfe"
+    assert scenarios.zoned(123, 3, True, "ebcdic") == b"12C"
+    assert scenarios.zoned(-5, 3, True, "ebcdic") == b"00N"
+    assert scenarios.zoned(-5, 3, True, "ascii") == b"00u"
+    assert scenarios.zoned(7, 3, False, "ebcdic") == b"007"
+    assert scenarios.packed(-123, 3, True) == bytes.fromhex("00123D")
+    assert scenarios.packed(5, 2, False) == bytes.fromhex("005F")
+    assert scenarios.binary(-2, 2, True) == b"\xff\xfe"
 
 
 def test_the_program_model_reads_linkage_views_and_the_jcl_parm():
@@ -134,8 +134,8 @@ def test_a_scaffold_without_cobc(tmp_path, monkeypatch):
 @needs_corpus
 def test_scenarios_hold_whole_records_keys_in_order():
     spec = program.load(scaffold.CARDDEMO, "CBTRN02C")
-    cases = scaffold.scenarios(spec, "ebcdic")
-    assert len(cases) == 1 + len(oracle.inputs(spec)) + scaffold.SCENARIOS
+    cases = scenarios.scenarios(spec, "ebcdic")
+    assert len(cases) == 1 + len(oracle.inputs(spec)) + scenarios.SCENARIOS
     for case in cases:
         for f in oracle.inputs(spec):
             data = case.files.get(f.dd)
@@ -187,6 +187,16 @@ def test_every_batch_program_gets_a_scaffold_that_builds(checked):
     assert set(recorded) == RUNNABLE
     assert min(recorded.values()) >= 25
     assert all(not r.skipped for r in rows.values())
+    for name in RUNNABLE:
+        done = rows[name].recorded
+        assert done is not None and done.trace_differs == [], name
+        # R7: the goldens enter every reachable paragraph of the original.
+        assert done.explored.report.complete, (name, done.explored.report.unentered)
+    work, _ = checked
+    coverage = (work / "crates" / "cbact04c" / "COVERAGE.md").read_text()
+    # The ELSE branch R4 found unreachable is listed as run by no golden.
+    (line,) = [x for x in coverage.splitlines() if "cbl/CBACT04C.cbl:220 " in x]
+    assert "PERFORM 1050-UPDATE-ACCOUNT" in line
 
 
 @needs_everything

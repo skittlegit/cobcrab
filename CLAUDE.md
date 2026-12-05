@@ -14,8 +14,9 @@ original under GnuCOBOL. `STATUS.md` has the five steps and the task order.
 | --- | --- |
 | `STATUS.md` | Every task, its state, and its result. Source of truth for project state. |
 | `docs/tasks/<ID>.md` | One file per task: goal, approach, done-when, result. |
-| `src/cobcrab/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `program.py` (one program's records, files, paragraphs, PARM, blockers), `oracle.py` (any batch program run under cobc: stubs, PARM driver, KSDS loader and unloader), `scaffold.py` (per-program crate, probed start-of-run storage, brief, generated scenarios and goldens), `pilot.py` (CBACT04C scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
+| `src/cobcrab/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `program.py` (one program's records, files, paragraphs, PARM, blockers), `oracle.py` (any batch program run under cobc: stubs, PARM driver, KSDS loader and unloader), `scenarios.py` (input files generated from the layouts), `cover.py` (what the goldens run in the original under `cobc -ftraceall`; coverage-guided scenarios), `scaffold.py` (per-program crate, probed start-of-run storage, brief, goldens, COVERAGE.md), `gate.py` (the checks a port must pass, shadow runs on estate data, the cutover report), `pilot.py` (CBACT04C scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
 | `docs/assess/` | Generated assessment reports (`carddemo.md`); a test checks it is current. |
+| `docs/gate/` | Generated cutover reports (`carddemo.md`; needs cobc and cargo, so no test checks it is current). |
 | `tests/data/estate/` | A small fixture estate for the assessment tests; its line numbers are asserted. |
 | `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC, the runtime every port uses), `cbact04c/` (the pilot port; Apache-2.0 as a CardDemo derivative; its goldens replay cobc runs). |
 | `scripts/wsl.sh` | Runs any command in WSL with the venv and cargo on PATH. |
@@ -68,7 +69,9 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.filestatus        # re-re
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.measure           # R5 measurement, about 4 minutes
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold new carddemo CBTRN02C --out <dir>
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold goldens carddemo CBTRN02C --out <dir>
-wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold check carddemo   # every batch program, about 30 s
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold check carddemo   # every batch program, about a minute
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBACT04C --crate rust/cbact04c
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate report carddemo     # rewrites docs/gate/carddemo.md
 bash scripts/fetch_corpora.sh
 ```
 

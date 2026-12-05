@@ -27,7 +27,7 @@ from functools import partial
 from pathlib import Path
 
 from . import assess, estate
-from .copybook import Layout, Unsupported, parse_entries
+from .copybook import Field, Layout, Unsupported, parse_entries
 from .estate import Program, Token
 
 # Programs the oracle provides a stub for (see ``oracle``).
@@ -100,6 +100,30 @@ class ParagraphSpec:
     text: list[str]  # the source lines start..end
 
 
+@dataclass(frozen=True)
+class KeyPart:
+    """Bytes of a keyed file's record that a MOVE fills before a READ.
+
+    The value is a literal, or the bytes of a field of another file's
+    record (the program reads that file into the record the field is in).
+    """
+
+    offset: int  # in the keyed file's record
+    target: Field
+    literal: str | None = None
+    source_dd: str | None = None
+    source_offset: int | None = None  # in the source file's record
+
+
+@dataclass
+class KeyJoin:
+    """The key a READ (or START) looks up, as the MOVEs before it build it."""
+
+    dd: str
+    where: str  # the READ's file:line
+    parts: tuple[KeyPart, ...]
+
+
 @dataclass
 class ProgramSpec:
     name: str
@@ -119,6 +143,20 @@ class ProgramSpec:
         default_factory=list
     )  # kind, why, where
     literals: list[str] = field(default_factory=list)  # identifier-like ones
+    # Every statement's file and line: what a coverage trace can reach.
+    statements: list[tuple[str, int]] = field(default_factory=list)
+    dead: list[str] = field(default_factory=list)  # paragraphs nothing reaches
+    joins: list[KeyJoin] = field(default_factory=list)
+
+    @property
+    def reachable(self) -> list[ParagraphSpec]:
+        return [p for p in self.paragraphs if p.name not in self.dead]
+
+    def paragraph_at(self, file: str, line: int) -> ParagraphSpec | None:
+        for p in self.paragraphs:
+            if p.file == file and p.start <= line <= p.end:
+                return p
+        return None
 
     def record(self, name: str) -> Record | None:
         return next((r for r in self.records if r.name == name), None)
@@ -286,6 +324,180 @@ def _paragraphs(program: Program, procedure_line: int) -> list[ParagraphSpec]:
     return out
 
 
+def _statements(procedure: list[Token]) -> list[tuple[str, int]]:
+    """The lines statements start on (cobc's trace reports each one)."""
+
+    return sorted(
+        {(t.file, t.line) for t in procedure if not t.literal and t.text in _VERBS}
+    )
+
+
+_VERBS = estate._VERBS
+_NAME = re.compile(r"[A-Z0-9][A-Z0-9-]*")
+_NOT_NAMES = _VERBS | {"TO", "OF", "IN", "ELSE", "WHEN", "THEN", "NOT", "AT", "END"}
+_Holder = tuple[str, "FileSpec | None", Field]  # record, the file it holds, field
+
+
+def _holders(records: list[Record], files: list[FileSpec]) -> dict[str, list[_Holder]]:
+    """Every field by name, with the file whose records its record holds:
+    the FD's own records, and the records it is read into or written from
+    (of the FD's length)."""
+
+    holds: dict[str, FileSpec] = {}
+    for f in files:
+        for r in records:
+            if r.layout is None:
+                continue
+            if (r.section == "FILE" and r.fd == f.select) or (
+                r.name in f.views and r.layout.length == f.record_len
+            ):
+                holds.setdefault(r.name, f)
+    out: dict[str, list[_Holder]] = {}
+    for r in records:
+        if r.layout is None:
+            continue
+        for x in r.layout.fields():
+            if not x.subscripts:
+                out.setdefault(x.base, []).append((r.name, holds.get(r.name), x))
+    return out
+
+
+def _same_bytes(a: Field, b: Field) -> bool:
+    """Whether MOVE a TO b copies a's bytes unchanged."""
+
+    if a.length != b.length:
+        return False
+    if a.pic is None or b.pic is None:
+        other = a.pic or b.pic
+        return other is None or (
+            other.usage == "display" and not other.signed and not other.scale
+        )
+    pa, pb = a.pic, b.pic
+    return (pa.int_digits, pa.scale, pa.signed, pa.usage) == (
+        pb.int_digits,
+        pb.scale,
+        pb.signed,
+        pb.usage,
+    )
+
+
+def _joins(
+    procedure: list[Token], records: list[Record], files: list[FileSpec]
+) -> list[KeyJoin]:
+    """For each keyed READ or START: the key the MOVEs before it build.
+
+    A MOVE into a key field of a keyed file's FD record is remembered (the
+    last one per field, in source order) until that file is read; a MOVE
+    whose value cannot be followed (computed, converted, from storage no
+    file fills) forgets the field. Source order stands in for run order,
+    which is what an IF/ELSE fallback READ needs: the fields the fallback
+    does not set keep the values moved before the first READ. A value
+    moved through other storage first is followed back to its file."""
+
+    holders = _holders(records, files)
+    contains = {
+        r.name: {x.base for x in r.layout.fields()} for r in records if r.layout
+    }
+    keyed = {f.select: f for f in files if f.key is not None}
+    fd_records = {r.name for r in records if r.section == "FILE"}
+
+    def lookup(name: str, qualifier: str | None) -> _Holder | None:
+        found = [
+            h
+            for h in holders.get(name, [])
+            if qualifier is None or h[0] == qualifier or qualifier in contains[h[0]]
+        ]
+        places = {(h[1].dd if h[1] else None, h[2].offset) for h in found}
+        return found[0] if len(places) == 1 else None
+
+    def ref(j: int) -> tuple[str, str | None, int] | None:
+        if j >= len(procedure):
+            return None
+        t = procedure[j]
+        if t.literal or t.text in _NOT_NAMES or not _NAME.fullmatch(t.text):
+            return None
+        k, qualifier = j + 1, None
+        if k + 1 < len(procedure) and procedure[k].text in {"OF", "IN"}:
+            qualifier, k = procedure[k + 1].text, k + 2
+        if k < len(procedure) and procedure[k].text == "(":
+            return None  # subscripted or reference-modified
+        return t.text, qualifier, k
+
+    def in_key(f: FileSpec, x: Field) -> bool:
+        return any(
+            k.offset <= x.offset and x.offset + x.length <= k.offset + k.length
+            for k in [f.key, *f.alternates]
+            if k is not None
+        )
+
+    pending: dict[str, dict[int, KeyPart]] = {}
+    moved: dict[str, _Holder] = {}  # a field to where its value came from
+    out: list[KeyJoin] = []
+    i = 0
+    while i < len(procedure):
+        t = procedure[i]
+        if t.literal or t.text not in {"MOVE", "READ", "START"}:
+            i += 1
+            continue
+        if t.text in {"READ", "START"}:
+            target = procedure[i + 1].text if i + 1 < len(procedure) else ""
+            f = keyed.get(target)
+            if f is not None and pending.get(f.select):
+                parts = sorted(pending[f.select].values(), key=lambda p: p.offset)
+                out.append(KeyJoin(f.dd, f"{t.file}:{t.line}", tuple(parts)))
+            i += 1
+            continue
+        # MOVE source TO target ...
+        literal: str | None = None
+        source: _Holder | None = None
+        j = i + 1
+        if j < len(procedure) and procedure[j].literal:
+            literal, j = procedure[j].value, j + 1
+        elif j < len(procedure) and re.fullmatch(r"\d+", procedure[j].text):
+            literal, j = procedure[j].text, j + 1
+        elif (r := ref(j)) is not None:
+            source, j = moved.get(r[0]) or lookup(r[0], r[1]), r[2]
+        else:
+            i += 1
+            continue
+        if j >= len(procedure) or procedure[j].text != "TO":
+            i += 1
+            continue
+        j += 1
+        while (r := ref(j)) is not None:
+            j = r[2]
+            if source is not None and source[1] is not None:
+                moved[r[0]] = source
+            else:
+                moved.pop(r[0], None)
+            for record, f, x in holders.get(r[0], []):
+                if record not in fd_records or f is None:
+                    continue
+                if f.select not in keyed or not in_key(f, x):
+                    continue
+                if x.offset >= (f.record_len or 0):
+                    continue
+                parts = pending.setdefault(f.select, {})
+                if literal is not None:
+                    parts[x.offset] = KeyPart(x.offset, x, literal=literal)
+                elif (
+                    source is not None
+                    and source[1] is not None
+                    and source[1].select != f.select
+                    and _same_bytes(source[2], x)
+                ):
+                    parts[x.offset] = KeyPart(
+                        x.offset,
+                        x,
+                        source_dd=source[1].dd,
+                        source_offset=source[2].offset,
+                    )
+                else:
+                    parts.pop(x.offset, None)
+        i = j
+    return out
+
+
 def spec(
     program: Program,
     callers: list[str] | None = None,
@@ -355,6 +567,9 @@ def spec(
         literals=sorted(
             lit for lit in program.literals if re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", lit)
         ),
+        statements=_statements(procedure),
+        dead=[p.name for p in assess.dead_paragraphs(program.paragraphs)],
+        joins=_joins(procedure, records, files),
     )
 
 

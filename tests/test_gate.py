@@ -1,0 +1,212 @@
+"""R7: coverage of the original, coverage-guided scenarios, and the gate."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from cobcrab import cobc, cover, gate, oracle, pilot, program, scaffold, scenarios
+from cobcrab.oracle import Golden, Outcome
+
+FIXTURE = Path(__file__).parent / "data" / "estate"
+HAVE_CORPUS = (scaffold.CARDDEMO / "cbl" / "CBACT04C.cbl").is_file()
+
+
+def _have_cobc() -> bool:
+    try:
+        cobc.find_cobc()
+    except cobc.CobcMissing:
+        return False
+    return True
+
+
+needs_corpus = pytest.mark.skipif(
+    not HAVE_CORPUS, reason="CardDemo corpus missing (scripts/fetch_corpora.sh)"
+)
+needs_everything = pytest.mark.skipif(
+    not (HAVE_CORPUS and _have_cobc() and shutil.which("cargo")),
+    reason="needs the CardDemo corpus, cobc and cargo",
+)
+
+
+def test_a_trace_names_statements_by_estate_file_and_line(tmp_path):
+    (tmp_path / "cbl").mkdir()
+    main = (tmp_path / "cbl" / "MAIN.cbl").resolve()
+    text = "\n".join(
+        [
+            "Source: '/elsewhere/PARMDRV.cbl'",  # the driver: not the estate's
+            "Program-Id:  PARMDRV",
+            "    14|           CALL",
+            f"Source: '{main}'",
+            "Program-Id:  MAIN",
+            "     7|Paragraph: A-PARA",
+            "     8|           IF",
+            "     9|           PERFORM",
+            "     8|           IF",
+        ]
+    )
+    lines = cover.parse_trace(text, tmp_path)
+    assert lines == [("cbl/MAIN.cbl", n) for n in (7, 8, 9, 8)]
+    seen = cover.paths(lines)
+    assert ("cbl/MAIN.cbl", 8) in seen
+    assert (("cbl/MAIN.cbl", 8), ("cbl/MAIN.cbl", 9)) in seen  # a branch taken
+    assert ("runs", ("cbl/MAIN.cbl", 8), 2) in seen  # how often, bucketed
+
+
+def test_the_model_lists_statements_and_dead_paragraphs():
+    spec = program.load(FIXTURE, "MAINPGM")
+    assert spec.dead == ["8000-DEAD", "9000-ALSO-DEAD"]
+    assert ("cbl/MAINPGM.cbl", 42) in spec.statements
+    assert all(f == "cbl/MAINPGM.cbl" for f, _ in spec.statements)
+    want = cover.target(spec)
+    dead = [p for p in spec.paragraphs if p.name in spec.dead]
+    assert not any(p.start <= n <= p.end for _, n in want for p in dead)
+
+
+@needs_corpus
+def test_the_model_follows_the_moves_that_build_each_key():
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    joins = {j.where: j for j in spec.joins}
+    by_group = joins["cbl/CBACT04C.cbl:416"]
+    assert by_group.dd == "DISCGRP"
+    assert [(p.target.base, p.source_dd, p.source_offset) for p in by_group.parts] == [
+        ("FD-DIS-ACCT-GROUP-ID", "ACCTFILE", 112),  # ACCT-GROUP-ID
+        ("FD-DIS-TRAN-TYPE-CD", "TCATBALF", 11),
+        ("FD-DIS-TRAN-CAT-CD", "TCATBALF", 13),
+    ]
+    fallback = joins["cbl/CBACT04C.cbl:444"]
+    assert fallback.parts[0].literal == "DEFAULT"
+    # CBTRN01C moves the card number into storage first, then into the key.
+    spec = program.load(scaffold.CARDDEMO, "CBTRN01C")
+    (xref,) = [j for j in spec.joins if j.dd == "XREFFILE"]
+    assert [(p.source_dd, p.source_offset) for p in xref.parts] == [("DALYTRAN", 262)]
+
+
+@needs_corpus
+def test_join_every_makes_every_lookup_hit():
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    import random
+
+    m = cover.Mutator(spec, "ebcdic", random.Random(1))
+    base = next(
+        s for s in scenarios.scenarios(spec, "ebcdic") if s.name == "random-003"
+    )
+    case = m.split(base)
+    m._join_every(case)
+    joined = m.join(case, "joined")
+    rows = m.split(joined).rows
+    accounts = {r[:11] for r in rows["ACCTFILE"]}
+    groups = {r[:16] for r in rows["DISCGRP"]}
+    for balance in rows["TCATBALF"]:
+        assert balance[:11] in accounts
+        assert b"DEFAULT   " + balance[11:17] in groups
+
+
+@needs_corpus
+def test_ebcdic_data_converts_as_r2_does():
+    layout = pilot.layout("CVTRA01Y")  # TRAN-CAT-BAL-RECORD: zoned, signed
+    record = bytearray(b"\x40" * 50)
+    record[0:11] = "00000000001".encode("cp037")
+    record[17:28] = b"\xf0" * 10 + b"\xd5"  # -...5 overpunched: 'N'
+    converted = gate.from_ebcdic(bytes(record), 50, layout)
+    assert converted[0:11] == b"00000000001"
+    assert converted[17:28] == b"0000000000N"
+    assert converted[30:] == b" " * 20
+
+
+@needs_corpus
+def test_differences_name_the_record_and_field():
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    record = b"1" * 350
+    want = Golden("x", "", oracle.NOW, {}, b"A\nB\n", 0, {"TRANSACT": record * 2})
+    changed = record[:16] + b"02" + record[18:]
+    got = Outcome(b"A\nC\n", 4, {"TRANSACT": record + changed})
+    found = gate.differences(spec, want, got)
+    assert found[0] == "exit code: cobc 0, port 4"
+    assert found[1] == "stdout line 2: cobc b'B', port b'C'"
+    # Named from TRAN-RECORD, the record the program writes TRANSACT from.
+    assert found[2].startswith("TRANSACT record 2 TRAN-TYPE-CD (offset 16)")
+
+
+# --------------------------------------------------------------------------
+# with cobc and cargo
+# --------------------------------------------------------------------------
+
+# The R4 port with one plausible translation mistake: the defect R4 found
+# (the last account never updated) quietly "fixed".
+LAST_ACCOUNT_FIXED = (
+    "        self.p9000_tcatbalf_close()?;",
+    "        if self.ws_first_time != b'Y' {\n"
+    "            self.p1050_update_account()?;\n"
+    "        }\n"
+    "        self.p9000_tcatbalf_close()?;",
+)
+
+
+@pytest.fixture(scope="module")
+def mutant(tmp_path_factory) -> Path:
+    rust = tmp_path_factory.mktemp("mutant") / "rust"
+    shutil.copytree(
+        scaffold.ROOT / "rust", rust, ignore=shutil.ignore_patterns("target")
+    )
+    lib = rust / "cbact04c" / "src" / "lib.rs"
+    old, new = LAST_ACCOUNT_FIXED
+    text = lib.read_text()
+    assert text.count(old) == 1
+    lib.write_text(text.replace(old, new))
+    return rust / "cbact04c"
+
+
+@needs_everything
+def test_the_r4_port_passes_the_gate(tmp_path):
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    v = gate.gate(
+        spec, scaffold.CARDDEMO, scaffold.ROOT / "rust" / "cbact04c", tmp_path
+    )
+    checks = {c.name: c for c in v.checks}
+    assert list(checks) == [
+        "builds", "goldens", "held out", "shadow", "coverage", "budget"
+    ]  # fmt: skip
+    assert v.ready, [(c.name, c.detail) for c in v.checks]
+    assert "TCATBALF 50" in checks["shadow"].detail  # CardDemo's own data
+
+
+@needs_everything
+def test_the_gate_rejects_a_port_that_fixes_a_defect(mutant, tmp_path):
+    """Its own goldens are R4's 35 scenarios, which do catch it; the gate's
+    held-out scenarios must too, without them. CardDemo's own data does not:
+    on it, updating the last account changes no byte."""
+
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    v = gate.gate(spec, scaffold.CARDDEMO, mutant, tmp_path)
+    checks = {c.name: c for c in v.checks}
+    assert set(v.failed()) == {"goldens", "held out"}, [
+        (c.name, c.detail) for c in v.checks
+    ]
+    assert "ACCTFILE record" in checks["held out"].detail
+    assert checks["shadow"].passed
+
+
+@needs_everything
+def test_explored_goldens_catch_what_generated_ones_miss(mutant, tmp_path):
+    """R6's goldens, made from layouts alone, never let the last account
+    complete a run, so a port that "fixes" it passes them; R7's explored
+    ones catch it."""
+
+    spec = program.load(scaffold.CARDDEMO, "CBACT04C")
+    base = scenarios.scenarios(spec, "ebcdic")
+    explored = cover.explore(spec, scaffold.CARDDEMO, tmp_path / "explore", base)
+    assert explored.base_report.complete  # every paragraph entered either way
+    build = oracle.build(spec, scaffold.CARDDEMO, tmp_path / "cobc")
+    goldens, _ = oracle.record(build, base + explored.added, tmp_path / "runs")
+    names = {s.name for s in base}
+    target = tmp_path / "target"
+    built = gate._cargo(mutant, target, "build", "--quiet", "--release", "--bins")
+    assert built.returncode == 0, built.stderr
+    binary = target / "release" / "cbact04c"
+    generated = [g for g in goldens if g.name in names]
+    assert gate.differential(binary, spec, generated, tmp_path / "a") == {}
+    caught = gate.differential(binary, spec, goldens, tmp_path / "b")
+    assert caught and set(caught) <= {s.name for s in explored.added}

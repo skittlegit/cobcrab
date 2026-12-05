@@ -19,7 +19,7 @@ a codebase, cobcrab is built to:
    GnuCOBOL: differential tests, shadow runs on real data, coverage, speed.
 5. **Report** per program: ready, blocked (and why), or cut.
 
-Steps 1 to 3 exist today; [STATUS.md](STATUS.md) tracks the rest.
+Steps 1 to 5 exist today; [STATUS.md](STATUS.md) tracks what is next.
 
 ## `assess`
 
@@ -74,16 +74,40 @@ Rust crate for one batch program, for an agent to fill in:
 - one `todo!()` method per paragraph, carrying the COBOL source and lines;
 - a brief with the rules, blockers and hazards.
 
-`... goldens ...` runs generated scenarios through the GnuCOBOL build of the
-original and records stdout, exit code and every output file. The crate's
-tests replay them against the port, byte for byte.
+`... goldens ...` runs scenarios through the GnuCOBOL build of the original
+and records stdout, exit code and every output file. The crate's tests
+replay them against the port, byte for byte. The scenarios start from the
+record layouts; then cobc's statement trace guides more, built the way
+the program builds its keys, until they take every path the explorer can
+find. `COVERAGE.md` in the crate says which paragraphs and statements
+of the original they run.
 
 On CardDemo, all 14 batch programs scaffold and build, and the 7 that run
 under cobc have goldens. The other 7 have their reasons in their briefs;
 for three of them cobc rejects the original. The hand-written CBACT04C
 port passes the generic goldens, and an untranslated scaffold fails them.
-[docs/tasks/R6.md](docs/tasks/R6.md) has the details, including where the
-generated scenarios are still shallow.
+[docs/tasks/R6.md](docs/tasks/R6.md) has the details.
+
+## `gate`
+
+`python -m cobcrab.gate check <estate> <PROGRAM> --crate <dir>` decides
+whether a port is ready, with no reviewer in the loop:
+- it builds, and is rustfmt- and clippy-clean;
+- its goldens pass;
+- it equals the GnuCOBOL build on scenarios it has never seen;
+- it equals the GnuCOBOL build on the estate's own data, found through the
+  JCL;
+- those scenarios enter every reachable paragraph of the original;
+- its CPU time and memory stay within budget.
+
+`python -m cobcrab.gate report <estate>` writes the cutover report: every
+program ready, failing (and on what), to translate, blocked (and why), or
+cut. [docs/gate/carddemo.md](docs/gate/carddemo.md) is CardDemo's.
+
+The CBACT04C port passes every check. A copy with one plausible mistake (the
+defect R4 found, quietly "fixed") fails on the held-out scenarios. The
+scenarios R6 generated from layouts alone miss that mistake, and so does
+CardDemo's own data. [docs/tasks/R7.md](docs/tasks/R7.md) has the details.
 
 ## `cobol-decimal`
 
