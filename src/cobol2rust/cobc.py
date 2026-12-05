@@ -64,9 +64,14 @@ def run(
     files: dict[str, bytes] | None = None,
     env: dict[str, str] | None = None,
     copy_dirs: tuple[Path, ...] = (),
+    flags: tuple[str, ...] = (),
     timeout: float = 30.0,
 ) -> Run:
-    """Compile ``source`` as a standalone program and run it once."""
+    """Compile ``source`` as a standalone program and run it once.
+
+    ``flags`` are extra ``cobc`` options, e.g. ``("-fsign=EBCDIC",)`` for data
+    whose signed DISPLAY fields use the IBM overpunch letters.
+    """
 
     cobc = find_cobc()
     with tempfile.TemporaryDirectory(prefix="cobc_") as name:
@@ -77,7 +82,7 @@ def run(
             target = work / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        command = [cobc, "-x", f"-std={STD}", "-o", _PROGRAM, _SOURCE]
+        command = [cobc, "-x", f"-std={STD}", *flags, "-o", _PROGRAM, _SOURCE]
         for directory in copy_dirs:
             command[1:1] = ["-I", str(directory)]
         built = subprocess.run(

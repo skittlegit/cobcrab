@@ -85,3 +85,25 @@ def test_record_small_batch_against_cobc():
     recorded = goldens.record(40, seed=11, batch=20)
     assert len(recorded) == 40
     assert all(g.expect.display for g in recorded)
+
+
+def test_sign_style_is_recorded_and_defaults_to_ascii():
+    assert {c.sign for c in goldens.generate(20, seed=1)} == {"ascii"}
+    ebcdic = goldens.generate(20, seed=1, sign="ebcdic")
+    assert {c.sign for c in ebcdic} == {"ebcdic"}
+    # Same cases otherwise: the style only changes how cobc compiles them.
+    plain = goldens.generate(20, seed=1)
+    assert [c.model_copy(update={"sign": "ascii"}) for c in ebcdic] == plain
+    assert goldens.SIGN_FLAGS["ebcdic"] == ("-fsign=EBCDIC",)
+
+
+@needs_cobc
+def test_record_under_ebcdic_signs_uses_overpunch_letters():
+    recorded = goldens.record(60, seed=5, batch=60, sign="ebcdic")
+    signed_display = [
+        g for g in recorded if g.target.usage == "display" and g.target.signed
+    ]
+    assert signed_display
+    for golden in signed_display:
+        last = bytes.fromhex(golden.expect.hex)[-1:]
+        assert last in b"{ABCDEFGHI}JKLMNOPQR", golden

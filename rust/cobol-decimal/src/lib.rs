@@ -23,6 +23,10 @@
 //! - **Storing** rounds half away from zero (`ROUNDED`) or truncates, takes
 //!   the sign, and then drops high-order digits, so a negative value can
 //!   leave a negative zero (`0000-`) in a DISPLAY or COMP-3 field.
+//! - **Sign style** ([`SignStyle`]) follows cobc's `-fsign=`: GnuCOBOL's own
+//!   ASCII overpunch, or the IBM letters (`{A-I}`, `}J-R`) that data converted
+//!   from a mainframe carries. Reading data with the wrong style silently
+//!   corrupts values, so it is part of the picture, not a global switch.
 
 use std::fmt;
 use std::str::FromStr;
@@ -45,6 +49,47 @@ pub enum Usage {
     Comp,
 }
 
+/// How the last byte of a signed DISPLAY field carries the sign (cobc's
+/// `-fsign=`). Plain digits always read as positive.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SignStyle {
+    /// GnuCOBOL's default on ASCII machines: negative is `0x70 + digit`
+    /// (`p`..`y`); positive is stored as a plain digit.
+    #[default]
+    Ascii,
+    /// `-fsign=EBCDIC`: the IBM zoned-decimal sign zones as ASCII letters,
+    /// `{` and `A`..`I` for +0..+9, `}` and `J`..`R` for -0..-9. Every store
+    /// into a signed field overpunches, positive values included.
+    Ebcdic,
+}
+
+impl SignStyle {
+    /// Decode the last byte of a signed field: `(digit, negative)`.
+    fn decode(self, byte: u8) -> Option<(u8, bool)> {
+        match (self, byte) {
+            (_, b'0'..=b'9') => Some((byte - b'0', false)),
+            (SignStyle::Ascii, 0x70..=0x79) => Some((byte - 0x70, true)),
+            (SignStyle::Ebcdic, b'{') => Some((0, false)),
+            (SignStyle::Ebcdic, b'A'..=b'I') => Some((byte - b'A' + 1, false)),
+            (SignStyle::Ebcdic, b'}') => Some((0, true)),
+            (SignStyle::Ebcdic, b'J'..=b'R') => Some((byte - b'J' + 1, true)),
+            _ => None,
+        }
+    }
+
+    /// Encode the last digit of a signed field (`cob_real_put_sign`).
+    fn encode(self, digit: u8, negative: bool) -> u8 {
+        match (self, negative, digit) {
+            (SignStyle::Ascii, false, _) => b'0' + digit,
+            (SignStyle::Ascii, true, _) => 0x70 + digit,
+            (SignStyle::Ebcdic, false, 0) => b'{',
+            (SignStyle::Ebcdic, false, _) => b'A' + digit - 1,
+            (SignStyle::Ebcdic, true, 0) => b'}',
+            (SignStyle::Ebcdic, true, _) => b'J' + digit - 1,
+        }
+    }
+}
+
 /// A numeric picture: `[S]9(int_digits)[V9(scale)]` plus a usage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Pic {
@@ -52,6 +97,8 @@ pub struct Pic {
     pub scale: u32,
     pub signed: bool,
     pub usage: Usage,
+    /// Only matters for signed DISPLAY fields.
+    pub sign_style: SignStyle,
 }
 
 impl Pic {
@@ -61,7 +108,13 @@ impl Pic {
             scale,
             signed,
             usage,
+            sign_style: SignStyle::Ascii,
         }
+    }
+
+    /// The same picture compiled with another `-fsign=` style.
+    pub const fn with_sign_style(self, sign_style: SignStyle) -> Self {
+        Pic { sign_style, ..self }
     }
 
     /// Total number of digit positions.
@@ -331,13 +384,6 @@ pub struct Field {
     bytes: Vec<u8>,
 }
 
-fn zoned_digit(byte: u8) -> u8 {
-    match byte {
-        0x70..=0x79 => byte - 0x70,
-        _ => byte & 0x0F,
-    }
-}
-
 impl Field {
     /// A field holding zero.
     pub fn new(pic: Pic) -> Self {
@@ -383,7 +429,12 @@ impl Field {
             Usage::Display => {
                 for (i, &byte) in bytes.iter().enumerate() {
                     let overpunch = i + 1 == bytes.len() && pic.signed;
-                    if !(byte.is_ascii_digit() || overpunch && (0x70..=0x79).contains(&byte)) {
+                    let ok = if overpunch {
+                        pic.sign_style.decode(byte).is_some()
+                    } else {
+                        byte.is_ascii_digit()
+                    };
+                    if !ok {
                         return Err(bad("not a zoned digit"));
                     }
                 }
@@ -408,8 +459,18 @@ impl Field {
     fn digits_and_sign(&self) -> (Vec<u8>, bool) {
         match self.pic.usage {
             Usage::Display => {
-                let digits = self.bytes.iter().map(|&b| zoned_digit(b)).collect();
-                let negative = self.pic.signed && matches!(self.bytes.last(), Some(0x70..=0x79));
+                let mut digits: Vec<u8> = self.bytes.iter().map(|&b| b & 0x0F).collect();
+                let mut negative = false;
+                if self.pic.signed {
+                    let last = digits.len() - 1;
+                    let (digit, minus) = self
+                        .pic
+                        .sign_style
+                        .decode(self.bytes[last])
+                        .expect("fields only hold valid zoned bytes");
+                    digits[last] = digit;
+                    negative = minus;
+                }
                 (digits, negative)
             }
             Usage::Comp3 => {
@@ -474,9 +535,9 @@ impl Field {
         self.bytes = match self.pic.usage {
             Usage::Display => {
                 let mut bytes = text.into_bytes();
-                if negative {
+                if self.pic.signed {
                     let last = bytes.len() - 1;
-                    bytes[last] = 0x70 + (bytes[last] - b'0');
+                    bytes[last] = self.pic.sign_style.encode(bytes[last] - b'0', negative);
                 }
                 bytes
             }
@@ -581,6 +642,14 @@ impl Field {
                     .value;
                 let magnitude = aligned % pow10(self.pic.digits() as i64);
                 self.write(&magnitude, units.is_negative());
+            }
+            (Display, Comp) if source.bytes.iter().all(|b| b & 0x0F == 0) => {
+                // cob_move_display_to_binary skips leading zeros by their low
+                // nibble *before* removing the overpunch, so under
+                // `-fsign=EBCDIC` a lone `P` (-7, 0x50) is skipped and the
+                // MOVE stores zero.
+                self.store(&Decimal::zero(), Store::TRUNCATE)
+                    .expect("zero always fits");
             }
             (Comp, _) | (_, Comp) => {
                 self.store(&source.decimal(), Store::TRUNCATE)
@@ -1005,5 +1074,47 @@ mod tests {
         assert_eq!(d("-0.05").to_string(), "-0.05");
         assert_eq!(d("12").to_string(), "12");
         assert_eq!(d(".5").to_string(), "0.5");
+    }
+
+    #[test]
+    fn ebcdic_sign_style_reads_carddemo_amounts() {
+        // DALYTRAN-AMT, PIC S9(09)V99, from CardDemo's ASCII data files.
+        let pic = Pic::new(9, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        let amount = |bytes: &[u8]| Field::from_bytes(pic, bytes).unwrap();
+        assert_eq!(amount(b"0000008351J").to_string(), "-835.11");
+        assert_eq!(amount(b"0000003250{").to_string(), "325.00");
+        assert_eq!(amount(b"0000004161A").to_string(), "416.11");
+        assert_eq!(amount(b"0000009190}").display(), "00000091900-");
+        // A plain digit (unsigned zone) is positive and kept as it is.
+        assert_eq!(amount(b"00000194000").to_bytes(), b"00000194000");
+        // The same bytes are not valid under GnuCOBOL's ASCII style.
+        assert!(Field::from_bytes(Pic::new(9, 2, true, Usage::Display), b"0000003250{").is_err());
+    }
+
+    #[test]
+    fn ebcdic_lone_p_moved_to_binary_is_lost() {
+        // libcob reads `P` (0x50, -7) as a leading zero before unpunching it.
+        let pic = Pic::new(4, 0, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        let mut target = Field::new(Pic::new(6, 1, false, Usage::Comp));
+        target.move_from(&Field::with_value(pic, "-7").unwrap());
+        assert_eq!(target.to_string(), "0.0");
+        target.move_from(&Field::with_value(pic, "-17").unwrap());
+        assert_eq!(target.to_string(), "17.0");
+        target.move_from(&Field::with_value(pic, "-8").unwrap());
+        assert_eq!(target.to_string(), "8.0");
+    }
+
+    #[test]
+    fn ebcdic_sign_style_overpunches_every_store() {
+        let pic = Pic::new(3, 0, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        let mut n = Field::new(pic);
+        assert_eq!(n.to_bytes(), b"00{");
+        n.store(&d("-21"), Store::TRUNCATE).unwrap();
+        assert_eq!(n.to_bytes(), b"02J");
+        n.store(&d("21"), Store::TRUNCATE).unwrap();
+        assert_eq!(n.to_bytes(), b"02A");
+        // Unsigned fields never carry a sign letter.
+        let plain = Pic::new(3, 0, false, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        assert_eq!(Field::with_value(plain, "21").unwrap().to_bytes(), b"021");
     }
 }

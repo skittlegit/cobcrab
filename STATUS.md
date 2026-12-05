@@ -29,7 +29,7 @@ Tasks run in this order; each depends on the ones before it unless noted.
 | ID | Task | Step | State | Result |
 | --- | --- | --- | --- | --- |
 | R1 | `cobol-decimal`: COBOL numeric fields in Rust | 3 | done | Matches GnuCOBOL 3.2.0 on 44,000/44,000 recorded MOVE/COMPUTE cases (20,000 held out). [R1](docs/tasks/R1.md) |
-| R2 | Copybook records: Rust record types that round-trip CardDemo data files byte for byte | 3 | todo | |
+| R2 | Copybook records: Rust record types that round-trip CardDemo data files byte for byte | 3 | done | 22 CardDemo data files (ASCII and EBCDIC, 5-view EXPORT included): 26,465 of 26,468 items read identically to cobc, and every record round-trips. The 3 that differ are LOW-VALUES numeric items, a recorded difference. Found that plain `cobc -std=ibm` silently misreads CardDemo's sign convention. [R2](docs/tasks/R2.md) |
 | R3 | `assess`: inventory, cut list, conversion routes and gaps for an estate, run on CardDemo | 1 | todo | |
 | R4 | Pilot port of CBACT04C (interest calculator), checked against cobc output | 2 | todo | |
 | R5 | Pilot measurement: speed, memory, size of the port against the GnuCOBOL build | 2 | todo | |

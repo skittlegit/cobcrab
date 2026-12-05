@@ -10,6 +10,12 @@ the Rust tests replay.
 
     python -m cobol2rust.goldens --n 4000 --seed 1 \
         --out rust/cobol-decimal/tests/goldens.jsonl
+    python -m cobol2rust.goldens --n 4000 --seed 4 --sign ebcdic \
+        --out rust/cobol-decimal/tests/goldens-ebcdic.jsonl
+
+``--sign ebcdic`` compiles with ``-fsign=EBCDIC``: signed DISPLAY fields then
+carry the IBM overpunch letters (``{A-I}`` positive, ``}J-R`` negative), the
+convention of data converted from a mainframe, such as CardDemo's.
 
 Run it inside WSL (``scripts/wsl.sh``), where GnuCOBOL 3.2.0 lives.
 """
@@ -28,9 +34,14 @@ from pydantic import BaseModel, ConfigDict
 from cobol2rust import cobc
 
 Usage = Literal["display", "comp-3", "comp"]
+Sign = Literal["ascii", "ebcdic"]
 Expr = list[Any]  # ["v", index] | [op, left, right], op in + - * /
 
 _USAGE_CLAUSE = {"display": "", "comp-3": " COMP-3", "comp": " COMP"}
+SIGN_FLAGS: dict[str, tuple[str, ...]] = {
+    "ascii": (),
+    "ebcdic": ("-fsign=EBCDIC",),
+}
 _OPS = ("+", "-", "*", "/")
 _INDENT = " " * 11
 _WIDTH = 72
@@ -80,6 +91,7 @@ class Case(BaseModel):
     initial: str
     rounded: bool
     on_size_error: bool
+    sign: Sign = "ascii"
 
 
 class Expected(BaseModel):
@@ -151,7 +163,7 @@ def divisors(expr: Expr) -> list[int]:
     return found
 
 
-def generate(n: int, seed: int) -> list[Case]:
+def generate(n: int, seed: int, sign: Sign = "ascii") -> list[Case]:
     rng = random.Random(seed)
     cases: list[Case] = []
     for index in range(n):
@@ -179,6 +191,7 @@ def generate(n: int, seed: int) -> list[Case]:
                 initial=_value(rng, target),
                 rounded=kind == "compute" and rng.random() < 0.5,
                 on_size_error=kind == "compute" and rng.random() < 0.4,
+                sign=sign,
             )
         )
     return cases
@@ -302,14 +315,14 @@ def parse(stdout: str, cases: list[Case]) -> list[Golden]:
     ]
 
 
-def record(n: int, seed: int, batch: int = 200) -> list[Golden]:
+def record(n: int, seed: int, batch: int = 200, sign: Sign = "ascii") -> list[Golden]:
     """Generate ``n`` cases and record their GnuCOBOL results."""
 
-    cases = generate(n, seed)
+    cases = generate(n, seed, sign)
     recorded: list[Golden] = []
     for start in range(0, n, batch):
         chunk = cases[start : start + batch]
-        result = cobc.run(render(chunk))
+        result = cobc.run(render(chunk), flags=SIGN_FLAGS[sign])
         if not result.ok:
             raise RuntimeError(
                 f"batch at {start} failed: exit={result.exit_code} "
@@ -324,9 +337,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--n", type=int, default=4000)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--batch", type=int, default=200)
+    parser.add_argument("--sign", choices=sorted(SIGN_FLAGS), default="ascii")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    recorded = record(args.n, args.seed, args.batch)
+    recorded = record(args.n, args.seed, args.batch, args.sign)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as handle:
         for golden in recorded:

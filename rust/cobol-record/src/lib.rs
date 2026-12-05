@@ -1,0 +1,555 @@
+//! Fixed-length COBOL records as Rust values.
+//!
+//! A record is its storage image as GnuCOBOL holds it in memory: a byte
+//! array, with text and zoned digits in ASCII/Latin-1 and binary and packed
+//! fields as raw bytes. Generated record types (`cobol2rust.records`) wrap
+//! such an image and describe their layout with a table of [`Spec`]s, which
+//! this crate uses for field access, file conversion and checking.
+//!
+//! - [`Spec`]: one data item (group, alphanumeric or numeric) with its
+//!   offset, length, REDEFINES views and copybook line.
+//! - [`Selector`]: which REDEFINES view is live in a given record, decided by
+//!   a discriminator field (e.g. `EXPORT-REC-TYPE` 'C' selects the customer
+//!   view). Without one, every view is live.
+//! - [`line_sequential`]: GnuCOBOL's LINE SEQUENTIAL reading rules.
+//! - [`from_ebcdic`] / [`to_ebcdic`]: cp037 conversion of the text and zoned
+//!   bytes of the live fields only; binary and packed bytes are left alone,
+//!   which a whole-file code page conversion would corrupt.
+
+pub mod ebcdic;
+
+pub use cobol_decimal;
+use cobol_decimal::{Field, FieldError, Pic, Usage};
+use std::fmt;
+
+/// What kind of item a [`Spec`] describes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Group,
+    Alnum,
+    Numeric(Pic),
+}
+
+/// One data item occurrence of a record layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Spec {
+    /// COBOL name with subscripts, e.g. `EXP-CUST-ADDR-LINE(2)`.
+    pub name: &'static str,
+    pub offset: usize,
+    pub len: usize,
+    pub kind: Kind,
+    /// The REDEFINES bases and views this item lies in, outermost first.
+    pub views: &'static [&'static str],
+    /// Line of the item in its copybook.
+    pub line: u32,
+}
+
+impl Spec {
+    pub fn is_filler(&self) -> bool {
+        self.name == "FILLER" || self.name.starts_with("FILLER(")
+    }
+
+    fn range(&self) -> std::ops::Range<usize> {
+        self.offset..self.offset + self.len
+    }
+
+    /// Text and zoned-decimal bytes convert with the code page; binary and
+    /// packed bytes do not.
+    fn is_raw(&self) -> bool {
+        matches!(self.kind, Kind::Numeric(pic) if pic.usage != Usage::Display)
+    }
+}
+
+/// Chooses the live member of one REDEFINES set from a discriminator field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Selector {
+    /// Name of the discriminator item (outside the REDEFINES set).
+    pub field: &'static str,
+    /// Every member of the set: the redefined item and all its views.
+    pub members: &'static [&'static str],
+    /// Discriminator value (compared space-padded) to live member.
+    pub cases: &'static [(&'static str, &'static str)],
+}
+
+/// A record layout: the item table and any view selectors.
+#[derive(Clone, Copy, Debug)]
+pub struct Layout {
+    pub name: &'static str,
+    pub len: usize,
+    pub specs: &'static [Spec],
+    pub selectors: &'static [Selector],
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecordError {
+    Length { expected: usize, got: usize },
+    UnknownField(String),
+    Overlap { text: String, raw: String },
+    Field(String, FieldError),
+}
+
+impl fmt::Display for RecordError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RecordError::Length { expected, got } => {
+                write!(f, "record is {got} bytes, layout needs {expected}")
+            }
+            RecordError::UnknownField(name) => write!(f, "no field {name}"),
+            RecordError::Overlap { text, raw } => write!(
+                f,
+                "live text item {text} overlaps live binary/packed item {raw}; \
+                 a selector must choose between them"
+            ),
+            RecordError::Field(name, error) => write!(f, "{name}: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for RecordError {}
+
+impl Layout {
+    pub fn spec(&self, name: &str) -> Result<&'static Spec, RecordError> {
+        self.specs
+            .iter()
+            .find(|s| s.name == name)
+            .ok_or_else(|| RecordError::UnknownField(name.to_string()))
+    }
+
+    /// Is `spec` part of the live view of `record`?
+    pub fn is_live(&self, spec: &Spec, record: &[u8]) -> bool {
+        spec.views.iter().all(|view| {
+            match self.selectors.iter().find(|s| s.members.contains(view)) {
+                None => true,
+                Some(selector) => self.selected(selector, record) == Some(*view),
+            }
+        })
+    }
+
+    fn selected(&self, selector: &Selector, record: &[u8]) -> Option<&'static str> {
+        let key = self.spec(selector.field).ok()?;
+        let value = &record[key.range()];
+        selector.cases.iter().find_map(|(case, member)| {
+            let mut padded = case.as_bytes().to_vec();
+            padded.resize(key.len, b' ');
+            (padded == value).then_some(*member)
+        })
+    }
+
+    /// Elementary items (FILLER included) live in `record`.
+    pub fn live_elementary<'a>(
+        &'a self,
+        record: &'a [u8],
+    ) -> impl Iterator<Item = &'static Spec> + 'a {
+        self.specs
+            .iter()
+            .filter(move |s| s.kind != Kind::Group && self.is_live(s, record))
+    }
+
+    /// Which bytes are raw (binary/packed) in this record's live view.
+    fn raw_map(&self, record: &[u8]) -> Result<Vec<bool>, RecordError> {
+        let mut owner: Vec<Option<(&Spec, bool)>> = vec![None; self.len];
+        for spec in self.live_elementary(record) {
+            for slot in &mut owner[spec.range()] {
+                if let Some((other, raw)) = *slot {
+                    if raw != spec.is_raw() {
+                        let (text, raw) = if raw { (spec, other) } else { (other, spec) };
+                        return Err(RecordError::Overlap {
+                            text: text.name.to_string(),
+                            raw: raw.name.to_string(),
+                        });
+                    }
+                }
+                *slot = Some((spec, spec.is_raw()));
+            }
+        }
+        Ok(owner
+            .into_iter()
+            .map(|slot| slot.is_some_and(|(_, raw)| raw))
+            .collect())
+    }
+
+    fn check_len(&self, bytes: &[u8]) -> Result<(), RecordError> {
+        if bytes.len() == self.len {
+            Ok(())
+        } else {
+            Err(RecordError::Length {
+                expected: self.len,
+                got: bytes.len(),
+            })
+        }
+    }
+
+    /// Convert one EBCDIC (cp037) record to its GnuCOBOL storage image.
+    pub fn from_ebcdic(&self, bytes: &[u8]) -> Result<Vec<u8>, RecordError> {
+        self.check_len(bytes)?;
+        // Discriminators are text outside the REDEFINES sets: read them from
+        // a whole-record conversion, then convert by the live view.
+        let provisional: Vec<u8> = bytes
+            .iter()
+            .map(|&b| ebcdic::TO_LATIN1[b as usize])
+            .collect();
+        let raw = self.raw_map(&provisional)?;
+        Ok(bytes
+            .iter()
+            .zip(raw)
+            .map(|(&b, raw)| {
+                if raw {
+                    b
+                } else {
+                    ebcdic::TO_LATIN1[b as usize]
+                }
+            })
+            .collect())
+    }
+
+    /// Convert one storage image back to EBCDIC (cp037).
+    pub fn to_ebcdic(&self, record: &[u8]) -> Result<Vec<u8>, RecordError> {
+        self.check_len(record)?;
+        let raw = self.raw_map(record)?;
+        Ok(record
+            .iter()
+            .zip(raw)
+            .map(|(&b, raw)| {
+                if raw {
+                    b
+                } else {
+                    ebcdic::FROM_LATIN1[b as usize]
+                }
+            })
+            .collect())
+    }
+
+    /// One line per live, named item: `record|name|hex`, plus
+    /// `|display|value` for numeric items (`ERR|ERR` if the bytes are not
+    /// valid for the picture). The cobc side prints the same lines.
+    pub fn dump(&self, number: usize, record: &[u8]) -> Vec<String> {
+        self.specs
+            .iter()
+            .filter(|s| !s.is_filler() && self.is_live(s, record))
+            .map(|spec| {
+                let bytes = &record[spec.range()];
+                let mut line = format!("{number}|{}|{}", spec.name, hex(bytes));
+                if let Kind::Numeric(pic) = spec.kind {
+                    match Field::from_bytes(pic, bytes) {
+                        Ok(field) => line += &format!("|{}|{}", field.display(), field),
+                        Err(_) => line += "|ERR|ERR",
+                    }
+                }
+                line
+            })
+            .collect()
+    }
+
+    /// Numeric items whose bytes change when their own value is moved back
+    /// into them: valid data that a COBOL program rewrites in another form
+    /// (e.g. an unsigned zone in a signed field becomes an overpunch).
+    pub fn non_canonical(&self, record: &[u8]) -> Vec<&'static Spec> {
+        self.live_elementary(record)
+            .filter(|spec| {
+                let Kind::Numeric(pic) = spec.kind else {
+                    return false;
+                };
+                let bytes = &record[spec.range()];
+                match Field::from_bytes(pic, bytes) {
+                    Ok(field) => {
+                        let mut copy = Field::new(pic);
+                        copy.move_from(&field);
+                        copy.to_bytes() != bytes
+                    }
+                    Err(_) => false,
+                }
+            })
+            .collect()
+    }
+}
+
+/// `MOVE source TO dest` for alphanumeric items: left-justified, padded
+/// with spaces, truncated on the right.
+pub fn move_alnum(dest: &mut [u8], source: &[u8]) {
+    let n = source.len().min(dest.len());
+    dest[..n].copy_from_slice(&source[..n]);
+    dest[n..].fill(b' ');
+}
+
+/// Read a numeric item of a record image.
+pub fn numeric(record: &[u8], spec: &Spec) -> Result<Field, RecordError> {
+    let Kind::Numeric(pic) = spec.kind else {
+        unreachable!("{} is not numeric", spec.name)
+    };
+    Field::from_bytes(pic, &record[spec.range()])
+        .map_err(|e| RecordError::Field(spec.name.to_string(), e))
+}
+
+/// `MOVE value TO item` for a numeric item of a record image.
+pub fn set_numeric(record: &mut [u8], spec: &Spec, value: &Field) {
+    let Kind::Numeric(pic) = spec.kind else {
+        unreachable!("{} is not numeric", spec.name)
+    };
+    let mut field = Field::new(pic);
+    field.move_from(value);
+    record[spec.range()].copy_from_slice(&field.to_bytes());
+}
+
+/// Bytes of a group or alphanumeric item.
+pub fn bytes<'a>(record: &'a [u8], spec: &Spec) -> &'a [u8] {
+    &record[spec.range()]
+}
+
+/// `MOVE value TO item` for a group or alphanumeric item.
+pub fn set_bytes(record: &mut [u8], spec: &Spec, value: &[u8]) {
+    move_alnum(&mut record[spec.range()], value);
+}
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// Line-sequential files as GnuCOBOL reads them.
+pub mod line_sequential {
+    /// How a file's lines were written, so it can be written back exactly.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Format {
+        pub crlf: bool,
+        /// Trailing spaces were removed from each line.
+        pub trimmed: bool,
+    }
+
+    /// Split into records of `len` bytes: a trailing CR is dropped, short
+    /// lines are padded with spaces, long lines are cut.
+    pub fn read(data: &[u8], len: usize) -> Vec<Vec<u8>> {
+        let mut lines: Vec<&[u8]> = data.split(|&b| b == b'\n').collect();
+        if lines.last().is_some_and(|l| l.is_empty()) {
+            lines.pop();
+        }
+        lines
+            .into_iter()
+            .map(|line| {
+                let line = line.strip_suffix(b"\r").unwrap_or(line);
+                let mut record = line[..line.len().min(len)].to_vec();
+                record.resize(len, b' ');
+                record
+            })
+            .collect()
+    }
+
+    pub fn write(records: &[Vec<u8>], format: Format) -> Vec<u8> {
+        let mut out = Vec::new();
+        for record in records {
+            let mut line: &[u8] = record;
+            if format.trimmed {
+                while let [rest @ .., b' '] = line {
+                    line = rest;
+                }
+            }
+            out.extend_from_slice(line);
+            out.extend_from_slice(if format.crlf { b"\r\n" } else { b"\n" });
+        }
+        out
+    }
+
+    /// The format that writes `records` back to exactly `data`, if any.
+    pub fn detect(data: &[u8], records: &[Vec<u8>]) -> Option<Format> {
+        [true, false]
+            .into_iter()
+            .flat_map(|crlf| [true, false].map(|trimmed| Format { crlf, trimmed }))
+            .find(|&format| write(records, format) == data)
+    }
+}
+
+/// Split a fixed-length file into records; a partial last record is an error.
+pub fn fixed_records(data: &[u8], len: usize) -> Result<Vec<Vec<u8>>, RecordError> {
+    if !data.len().is_multiple_of(len) {
+        return Err(RecordError::Length {
+            expected: len,
+            got: data.len() % len,
+        });
+    }
+    Ok(data.chunks(len).map(<[u8]>::to_vec).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobol_decimal::SignStyle;
+
+    const SIGNED: Pic = Pic::new(3, 0, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+    const PACKED: Pic = Pic::new(3, 0, true, Usage::Comp3);
+
+    // 01 R. 05 R-TYPE X. 05 R-BODY X(4).
+    // 05 R-NUM REDEFINES R-BODY. 10 R-N S9(3) COMP-3. 10 FILLER X(2).
+    // 05 R-TXT REDEFINES R-BODY. 10 R-Z S999. 10 FILLER X.
+    static SPECS: [Spec; 9] = [
+        Spec {
+            name: "R",
+            offset: 0,
+            len: 5,
+            kind: Kind::Group,
+            views: &[],
+            line: 1,
+        },
+        Spec {
+            name: "R-TYPE",
+            offset: 0,
+            len: 1,
+            kind: Kind::Alnum,
+            views: &[],
+            line: 2,
+        },
+        Spec {
+            name: "R-BODY",
+            offset: 1,
+            len: 4,
+            kind: Kind::Alnum,
+            views: &["R-BODY"],
+            line: 3,
+        },
+        Spec {
+            name: "R-NUM",
+            offset: 1,
+            len: 4,
+            kind: Kind::Group,
+            views: &["R-NUM"],
+            line: 4,
+        },
+        Spec {
+            name: "R-N",
+            offset: 1,
+            len: 2,
+            kind: Kind::Numeric(PACKED),
+            views: &["R-NUM"],
+            line: 5,
+        },
+        Spec {
+            name: "FILLER",
+            offset: 3,
+            len: 2,
+            kind: Kind::Alnum,
+            views: &["R-NUM"],
+            line: 6,
+        },
+        Spec {
+            name: "R-TXT",
+            offset: 1,
+            len: 4,
+            kind: Kind::Group,
+            views: &["R-TXT"],
+            line: 7,
+        },
+        Spec {
+            name: "R-Z",
+            offset: 1,
+            len: 3,
+            kind: Kind::Numeric(SIGNED),
+            views: &["R-TXT"],
+            line: 8,
+        },
+        Spec {
+            name: "FILLER",
+            offset: 4,
+            len: 1,
+            kind: Kind::Alnum,
+            views: &["R-TXT"],
+            line: 9,
+        },
+    ];
+    static LAYOUT: Layout = Layout {
+        name: "R",
+        len: 5,
+        specs: &SPECS,
+        selectors: &[Selector {
+            field: "R-TYPE",
+            members: &["R-BODY", "R-NUM", "R-TXT"],
+            cases: &[("N", "R-NUM"), ("T", "R-TXT")],
+        }],
+    };
+
+    #[test]
+    fn selector_picks_the_live_view() {
+        let numeric = b"N\x12\x3D  ";
+        let live: Vec<_> = LAYOUT.live_elementary(numeric).map(|s| s.name).collect();
+        assert_eq!(live, ["R-TYPE", "R-N", "FILLER"]);
+        assert_eq!(numeric_value("R-N", numeric), "-123");
+        let text = b"T12J ";
+        assert_eq!(numeric_value("R-Z", text), "-121");
+    }
+
+    fn numeric_value(name: &str, record: &[u8]) -> String {
+        numeric(record, LAYOUT.spec(name).unwrap())
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn ebcdic_converts_text_but_not_packed_bytes() {
+        // 'N' is D5 in cp037; the packed bytes 12 3D stay as they are.
+        let ebcdic = [0xD5, 0x12, 0x3D, 0x40, 0x40];
+        let image = LAYOUT.from_ebcdic(&ebcdic).unwrap();
+        assert_eq!(image, b"N\x12\x3D  ");
+        assert_eq!(LAYOUT.to_ebcdic(&image).unwrap(), ebcdic);
+        // Zoned digits with a D zone become the overpunch letter.
+        let ebcdic = [0xE3, 0xF1, 0xF2, 0xD1, 0x40];
+        assert_eq!(LAYOUT.from_ebcdic(&ebcdic).unwrap(), b"T12J ");
+    }
+
+    #[test]
+    fn overlapping_live_text_and_packed_views_are_refused() {
+        let no_selector = Layout {
+            selectors: &[],
+            ..LAYOUT
+        };
+        assert!(matches!(
+            no_selector.from_ebcdic(&[0xD5, 0x12, 0x3D, 0x40, 0x40]),
+            Err(RecordError::Overlap { .. })
+        ));
+    }
+
+    #[test]
+    fn dump_and_canonical_forms() {
+        let record = b"T120 ";
+        assert_eq!(
+            LAYOUT.dump(7, record),
+            [
+                "7|R|5431323020",
+                "7|R-TYPE|54",
+                "7|R-TXT|31323020",
+                "7|R-Z|313230|120+|120"
+            ]
+        );
+        // A plain digit in a signed EBCDIC-style field is rewritten as '{'.
+        let rewritten: Vec<_> = LAYOUT
+            .non_canonical(record)
+            .iter()
+            .map(|s| s.name)
+            .collect();
+        assert_eq!(rewritten, ["R-Z"]);
+        assert!(LAYOUT.non_canonical(b"T12{ ").is_empty());
+    }
+
+    #[test]
+    fn setters_move_like_cobol() {
+        let mut record = *b"T12{ ";
+        let spec = LAYOUT.spec("R-Z").unwrap();
+        let value = Field::with_value(Pic::new(5, 2, true, Usage::Display), "-4.5").unwrap();
+        set_numeric(&mut record, spec, &value);
+        assert_eq!(&record, b"T00M ");
+        set_bytes(&mut record, LAYOUT.spec("R-TYPE").unwrap(), b"NX");
+        assert_eq!(&record, b"N00M ");
+    }
+
+    #[test]
+    fn line_sequential_pads_strips_cr_and_writes_back() {
+        let data = b"AB\r\nABCDEF\r\n";
+        let records = line_sequential::read(data, 4);
+        assert_eq!(records, [b"AB  ".to_vec(), b"ABCD".to_vec()]);
+        let exact = b"AB\r\nABCD\r\n";
+        let format = line_sequential::detect(exact, &records).unwrap();
+        assert_eq!(
+            format,
+            line_sequential::Format {
+                crlf: true,
+                trimmed: true
+            }
+        );
+        assert_eq!(line_sequential::detect(b"AB\n", &records), None);
+    }
+}

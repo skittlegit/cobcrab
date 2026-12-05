@@ -1,7 +1,7 @@
 //! Replay every case recorded from GnuCOBOL 3.2.0 (`cobol2rust.goldens`) and
 //! require the same display form, storage bytes and size-error outcome.
 
-use cobol_decimal::{compute, Expr, Field, Pic, Store, Usage};
+use cobol_decimal::{compute, Expr, Field, Pic, SignStyle, Store, Usage};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -14,14 +14,14 @@ struct JsonPic {
 }
 
 impl JsonPic {
-    fn pic(&self) -> Pic {
+    fn pic(&self, sign: SignStyle) -> Pic {
         let usage = match self.usage.as_str() {
             "display" => Usage::Display,
             "comp-3" => Usage::Comp3,
             "comp" => Usage::Comp,
             other => panic!("unknown usage {other}"),
         };
-        Pic::new(self.int_digits, self.scale, self.signed, usage)
+        Pic::new(self.int_digits, self.scale, self.signed, usage).with_sign_style(sign)
     }
 }
 
@@ -48,6 +48,8 @@ struct Golden {
     initial: String,
     rounded: bool,
     on_size_error: bool,
+    #[serde(default)]
+    sign: String,
     expect: Expected,
 }
 
@@ -72,19 +74,24 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
 }
 
-#[test]
-fn every_golden_case_matches_gnucobol() {
-    let text = include_str!("goldens.jsonl");
+/// Replay one JSONL file of golden cases; return (cases checked, failures).
+fn replay(text: &str) -> (usize, Vec<String>) {
     let mut checked = 0;
     let mut failures = Vec::new();
     for line in text.lines().filter(|l| !l.trim().is_empty()) {
         let case: Golden = serde_json::from_str(line).expect("golden line parses");
+        let sign = match case.sign.as_str() {
+            "" | "ascii" => SignStyle::Ascii,
+            "ebcdic" => SignStyle::Ebcdic,
+            other => panic!("unknown sign style {other}"),
+        };
         let fields: Vec<Field> = case
             .operands
             .iter()
-            .map(|o| Field::with_value(o.pic.pic(), &o.value).expect("operand fits"))
+            .map(|o| Field::with_value(o.pic.pic(sign), &o.value).expect("operand fits"))
             .collect();
-        let mut target = Field::with_value(case.target.pic(), &case.initial).expect("initial fits");
+        let mut target =
+            Field::with_value(case.target.pic(sign), &case.initial).expect("initial fits");
         let size_error = if case.kind == "move" {
             target.move_from(&fields[0]);
             false
@@ -106,17 +113,47 @@ fn every_golden_case_matches_gnucobol() {
         }
         checked += 1;
     }
-    assert!(checked >= 4000, "only {checked} golden cases found");
+    (checked, failures)
+}
+
+fn assert_all_match(name: &str, text: &str, minimum: usize) {
+    let (checked, failures) = replay(text);
+    assert!(
+        checked >= minimum,
+        "{name}: only {checked} golden cases found"
+    );
     assert!(
         failures.is_empty(),
-        "{} of {} cases differ from GnuCOBOL; first ones:\n{}",
+        "{name}: {} of {} cases differ from GnuCOBOL; first ones:
+{}",
         failures.len(),
         checked,
-        failures
-            .iter()
-            .take(20)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("\n")
+        failures.iter().take(20).cloned().collect::<Vec<_>>().join(
+            "
+"
+        )
     );
+}
+
+#[test]
+fn every_golden_case_matches_gnucobol() {
+    assert_all_match("goldens.jsonl", include_str!("goldens.jsonl"), 4000);
+}
+
+#[test]
+fn every_ebcdic_sign_golden_case_matches_gnucobol() {
+    assert_all_match(
+        "goldens-ebcdic.jsonl",
+        include_str!("goldens-ebcdic.jsonl"),
+        4000,
+    );
+}
+
+/// Replay a held-out file: `GOLDENS=path cargo test -- --ignored held_out`.
+#[test]
+#[ignore = "needs GOLDENS=<path to a recorded jsonl file>"]
+fn held_out_goldens_match_gnucobol() {
+    let path = std::env::var("GOLDENS").expect("set GOLDENS to a jsonl file");
+    let text = std::fs::read_to_string(&path).expect("GOLDENS file is readable");
+    assert_all_match(&path, &text, 1);
 }

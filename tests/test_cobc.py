@@ -81,3 +81,26 @@ def test_files_in_and_out():
     assert result.ok, result.stderr
     assert result.files["out.txt"] == b"ABCDE\n"
     assert result.files["in.txt"] == b"ABCDE\n"
+
+
+SIGNS = """       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC S9(3).
+       PROCEDURE DIVISION.
+           MOVE -21 TO N
+           DISPLAY FUNCTION HEX-OF(N)
+           MOVE 21 TO N
+           DISPLAY FUNCTION HEX-OF(N)
+           STOP RUN.
+"""
+
+
+@needs_cobc
+def test_flags_reach_the_compiler():
+    # Default ASCII signs: negative is 0x70 + digit, positive a plain digit.
+    assert cobc.run(SIGNS).stdout.split() == ["303271", "303231"]
+    # -fsign=EBCDIC: the IBM overpunch letters, J for -1 and A for +1.
+    ebcdic = cobc.run(SIGNS, flags=("-fsign=EBCDIC",))
+    assert ebcdic.stdout.split() == ["30324A", "303241"]

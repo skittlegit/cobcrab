@@ -44,6 +44,17 @@ assert_eq!(total.to_string(), "40.3200"); // not 40.3380: see docs/tasks/R1.md
 A naive exact-decimal implementation disagrees with GnuCOBOL on about 10% of
 random COMPUTEs. [docs/tasks/R1.md](docs/tasks/R1.md) lists why.
 
+## `cobol-record` and the record generator
+
+`python -m cobol2rust.records` turns copybooks into Rust record types: typed
+getters, MOVE-semantics setters, REDEFINES views and EBCDIC conversion that
+leaves binary and packed bytes alone. On all 22 CardDemo data files, the
+generated types read 26,465 of 26,468 items exactly as cobc does. The 3
+exceptions are LOW-VALUES in numeric fields, which cobc reads as zero and
+the types reject. Plain `cobc -std=ibm` itself misreads that data's sign
+convention unless compiled with `-fsign=EBCDIC`.
+[docs/tasks/R2.md](docs/tasks/R2.md) has the details.
+
 ## Layout and commands
 
 See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
