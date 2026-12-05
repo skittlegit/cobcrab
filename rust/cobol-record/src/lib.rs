@@ -20,6 +20,7 @@
 
 pub mod ebcdic;
 pub mod files;
+pub mod runtime;
 
 pub use cobol_decimal;
 use cobol_decimal::{Field, FieldError, Pic, Usage};

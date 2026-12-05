@@ -19,8 +19,7 @@ a codebase, cobol2rust is built to:
    GnuCOBOL: differential tests, shadow runs on real data, coverage, speed.
 5. **Report** per program: ready, blocked (and why), or cut.
 
-Step 1, the pilot port, and step 3's foundation exist today;
-[STATUS.md](STATUS.md) tracks the rest.
+Steps 1 to 3 exist today; [STATUS.md](STATUS.md) tracks the rest.
 
 ## `assess`
 
@@ -65,6 +64,27 @@ because its indexed files live in memory. The baseline is GnuCOBOL on x86,
 not z/OS. [docs/tasks/R5.md](docs/tasks/R5.md) has the numbers and how
 measuring them found and fixed two performance bugs in the port.
 
+## `scaffold`
+
+`python -m cobol2rust.scaffold new <estate> <PROGRAM> --out <dir>` writes a
+Rust crate for one batch program, for an agent to fill in:
+- typed records for everything it declares, starting from the bytes the
+  GnuCOBOL build starts them with (probed under cobc, not computed);
+- its files with their keys;
+- one `todo!()` method per paragraph, carrying the COBOL source and lines;
+- a brief with the rules, blockers and hazards.
+
+`... goldens ...` runs generated scenarios through the GnuCOBOL build of the
+original and records stdout, exit code and every output file. The crate's
+tests replay them against the port, byte for byte.
+
+On CardDemo, all 14 batch programs scaffold and build, and the 7 that run
+under cobc have goldens. The other 7 have their reasons in their briefs;
+for three of them cobc rejects the original. The hand-written CBACT04C
+port passes the generic goldens, and an untranslated scaffold fails them.
+[docs/tasks/R6.md](docs/tasks/R6.md) has the details, including where the
+generated scenarios are still shallow.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
@@ -108,4 +128,5 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
 `rust/cbact04c` is a translation of a CardDemo program and so is a derivative
-work under Apache-2.0; its `LICENSE` and `NOTICE` come from CardDemo.
+work under Apache-2.0; its `LICENSE` and `NOTICE` come from CardDemo. A
+scaffold generated from CardDemo gets the same.

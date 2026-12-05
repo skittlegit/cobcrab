@@ -1,0 +1,209 @@
+//! What every ported batch program needs from its run time, as GnuCOBOL
+//! 3.2 provides it to the original: how a run stops and the exit code the
+//! shell sees, FUNCTION CURRENT-DATE (fixed by `COB_CURRENT_DATE` for
+//! tests), DISPLAY, and STRING ... DELIMITED BY SIZE.
+
+use std::fmt;
+use std::io::{self, Write};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Why a program stopped before its GOBACK.
+#[derive(Debug)]
+pub enum Stop {
+    /// CEE3ABD was called: the run ends at once with this code. (The
+    /// oracle's stub sets RETURN-CODE and stops; libcob then closes the
+    /// open files, as [`crate::files`] users do in their `run`.)
+    Abend(i32),
+    /// Numeric data the port cannot read the way libcob would; the port
+    /// stops instead of guessing (the gate then reports the run).
+    InvalidData(String),
+    Io(io::Error),
+}
+
+impl fmt::Display for Stop {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Stop::Abend(code) => write!(f, "abend U{code:04}"),
+            Stop::InvalidData(what) => write!(f, "invalid numeric data: {what}"),
+            Stop::Io(e) => write!(f, "I/O error: {e}"),
+        }
+    }
+}
+
+impl From<io::Error> for Stop {
+    fn from(e: io::Error) -> Self {
+        Stop::Io(e)
+    }
+}
+
+/// What a program's `run` returns when it reaches GOBACK: `()` for a
+/// program that never sets RETURN-CODE, else RETURN-CODE itself.
+pub trait ReturnCode {
+    fn return_code(&self) -> i32;
+}
+
+impl ReturnCode for () {
+    fn return_code(&self) -> i32 {
+        0
+    }
+}
+
+impl ReturnCode for i32 {
+    fn return_code(&self) -> i32 {
+        *self
+    }
+}
+
+/// The exit code the GnuCOBOL build gives for a stop: RETURN-CODE after
+/// GOBACK, the abend code from the CEE3ABD stub (the shell sees either
+/// modulo 256).
+pub fn exit_code<T: ReturnCode>(result: &Result<T, Stop>) -> i32 {
+    match result {
+        Ok(done) => done.return_code(),
+        Err(Stop::Abend(code)) => *code,
+        Err(Stop::InvalidData(_)) => 70,
+        Err(Stop::Io(_)) => 74,
+    }
+}
+
+/// FUNCTION CURRENT-DATE: `YYYYMMDDHHMMSShh+hhmm`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Clock {
+    /// The system clock, in UTC (`+0000`).
+    System,
+    /// A fixed time, as GnuCOBOL's `COB_CURRENT_DATE` gives one.
+    Fixed([u8; 21]),
+}
+
+impl Clock {
+    /// `COB_CURRENT_DATE` (`YYYY/MM/DD HH:MM:SS...`): the first fourteen
+    /// digits are the date and time; hundredths are 00 and the offset
+    /// +0000, as cobc gives them when the value carries a fraction. Without
+    /// one cobc takes the hundredths from the real clock, which no port can
+    /// match. Unparsable values fall back to the system clock, as cobc's do.
+    pub fn from_env() -> Self {
+        match std::env::var("COB_CURRENT_DATE") {
+            Ok(value) => Clock::parse(&value).unwrap_or(Clock::System),
+            Err(_) => Clock::System,
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        let digits: Vec<u8> = value.bytes().filter(u8::is_ascii_digit).collect();
+        if digits.len() < 14 {
+            return None;
+        }
+        let mut now = *b"0000000000000000+0000";
+        now[..14].copy_from_slice(&digits[..14]);
+        Some(Clock::Fixed(now))
+    }
+
+    /// The 21 bytes FUNCTION CURRENT-DATE returns.
+    pub fn now(&self) -> [u8; 21] {
+        match self {
+            Clock::Fixed(now) => *now,
+            Clock::System => {
+                let since = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default();
+                let secs = since.as_secs();
+                let (y, m, d) = civil_from_days((secs / 86_400) as i64);
+                let s = secs % 86_400;
+                let text = format!(
+                    "{y:04}{m:02}{d:02}{:02}{:02}{:02}{:02}+0000",
+                    s / 3600,
+                    s % 3600 / 60,
+                    s % 60,
+                    since.subsec_millis() / 10
+                );
+                text.as_bytes().try_into().expect("21 bytes")
+            }
+        }
+    }
+}
+
+/// Days since 1970-01-01 to (year, month, day) in the Gregorian calendar.
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+/// DISPLAY items: their bytes one after another, then a newline.
+pub fn display(out: &mut impl Write, items: &[&[u8]]) -> Result<(), Stop> {
+    for item in items {
+        out.write_all(item)?;
+    }
+    out.write_all(b"\n")?;
+    Ok(())
+}
+
+/// STRING sources DELIMITED BY SIZE INTO target: the sources' bytes one
+/// after another from the start of the target. STRING does not pad, so
+/// positions after the last byte keep what they held; bytes that do not fit
+/// are dropped (as when no ON OVERFLOW is coded).
+pub fn string_into(target: &mut [u8], sources: &[&[u8]]) {
+    let bytes = sources.iter().flat_map(|s| s.iter());
+    for (slot, &byte) in target.iter_mut().zip(bytes) {
+        *slot = byte;
+    }
+}
+
+/// The LINKAGE area z/OS passes for a JCL PARM: a halfword length (big
+/// endian, as COMP is under `-std=ibm`), then the text. The oracle's driver
+/// passes the text in a space-filled 100-byte area, so bytes past the PARM
+/// read as spaces.
+pub fn parm_area(parm: &[u8], len: usize) -> Vec<u8> {
+    let mut area = vec![b' '; len.max(2)];
+    let text = &parm[..parm.len().min(100)];
+    let length = text.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1);
+    area[..2].copy_from_slice(&(length as i16).to_be_bytes());
+    for (slot, &byte) in area[2..].iter_mut().zip(text) {
+        *slot = byte;
+    }
+    area.truncate(len);
+    area
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn string_does_not_pad() {
+        let mut target = *b"\0\0\0\0\0\0";
+        string_into(&mut target, &[b"ab", b"c"]);
+        assert_eq!(&target, b"abc\0\0\0");
+        string_into(&mut target, &[b"1234567"]);
+        assert_eq!(&target, b"123456");
+    }
+
+    #[test]
+    fn clock_from_cob_current_date() {
+        let clock = Clock::parse("2022/07/19 01:02:03.00").unwrap();
+        assert_eq!(&clock.now(), b"2022071901020300+0000");
+        assert_eq!(Clock::parse("2022/07/19"), None);
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(19_192), (2022, 7, 19));
+    }
+
+    #[test]
+    fn exit_codes() {
+        assert_eq!(exit_code(&Ok::<(), Stop>(())), 0);
+        assert_eq!(exit_code(&Ok::<i32, Stop>(4)), 4);
+        assert_eq!(exit_code(&Err::<(), Stop>(Stop::Abend(999))), 999);
+    }
+
+    #[test]
+    fn parm_area_is_length_then_text() {
+        assert_eq!(parm_area(b"2022071800", 12), b"\x00\x0a2022071800".to_vec());
+        assert_eq!(parm_area(b"20220718", 12), b"\x00\x0820220718  ".to_vec());
+        assert_eq!(parm_area(b"", 4), b"\x00\x00  ".to_vec());
+    }
+}

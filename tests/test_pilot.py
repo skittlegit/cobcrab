@@ -37,9 +37,24 @@ def test_zoned_images_use_ibm_sign_letters():
         pilot.zoned(1000, 3)
 
 
-def test_oracle_helpers_fit_fixed_format():
-    for source in (pilot.loader_source(), pilot.unloader_source()):
-        assert max(len(line) for line in source.splitlines()) <= 72
+@needs_corpus
+def test_the_program_model_reads_cbact04c_as_r4_did():
+    spec = pilot.spec()
+    keys = {f.dd: f for f in pilot.ksds()}
+    shape = {
+        dd: (f.record_len, f.key.offset, f.key.length, f.key.picture)
+        for dd, f in keys.items()
+    }
+    assert shape == {
+        "TCATBALF": (50, 0, 17, "X(17)"),
+        "XREFFILE": (50, 0, 16, "X(16)"),
+        "DISCGRP": (50, 0, 16, "X(16)"),
+        "ACCTFILE": (300, 0, 11, "9(11)"),
+    }
+    (alt,) = keys["XREFFILE"].alternates
+    assert (alt.offset, alt.length, alt.picture) == (25, 11, "9(11)")
+    assert spec.file("TRANSACT-FILE").record_len == pilot.TRANSACT_LEN
+    assert spec.takes_parm and spec.calls == ["CEE3ABD"] and not spec.blockers
 
 
 def test_inputs_must_load_like_repro():

@@ -204,8 +204,14 @@ def _expand(picture: str) -> str:
     )
 
 
-def _picture(text: str, where: str) -> tuple[Pic | None, int | None]:
-    """A numeric ``Pic`` (usage filled in later) or an alphanumeric length."""
+def _picture(
+    text: str, where: str, edited_as_text: bool = False
+) -> tuple[Pic | None, int | None]:
+    """A numeric ``Pic`` (usage filled in later) or an alphanumeric length.
+
+    With ``edited_as_text``, an edited picture is laid out as text of its
+    print width: right for its storage, but a MOVE into it must still edit.
+    """
 
     expanded = _expand(text)
     if set(expanded) <= {"X", "A", "9"} and set(expanded) & {"X", "A"}:
@@ -214,6 +220,8 @@ def _picture(text: str, where: str) -> tuple[Pic | None, int | None]:
         raise Unsupported(f"{where}: P scaling in PIC {text}")
     match = re.fullmatch(r"(S?)(9*)(?:V(9*))?", expanded)
     if not match or not (match.group(2) or match.group(3)):
+        if edited_as_text and re.fullmatch(r"[-+9ZXAB0/.,*$CRDBV]+", expanded):
+            return None, len(expanded.replace("V", ""))
         raise Unsupported(f"{where}: edited or unknown PIC {text}")
     int_digits = len(match.group(2))
     scale = len(match.group(3) or "")
@@ -243,7 +251,7 @@ def _parse_entry(
     line: int, tokens: list[str], where: str
 ) -> tuple[int, str, dict[str, object]]:
     level = int(tokens[0])
-    if level in (66, 77) or not (1 <= level <= 49 or level == 88):
+    if level == 66 or not (1 <= level <= 49 or level in (77, 88)):
         raise Unsupported(f"{where}: level {level:02d}")
     rest = tokens[1:]
     name = "FILLER"
@@ -314,10 +322,20 @@ def _parse_entry(
 def parse_all(text: str, source: str) -> list[Layout]:
     """Every ``01`` record in a copybook."""
 
+    return parse_entries(_entries(text), source)
+
+
+def parse_entries(
+    entries: list[tuple[int, list[str]]], source: str, edited_as_text: bool = False
+) -> list[Layout]:
+    """Every ``01`` record in period-terminated entries ``(line, tokens)``,
+    such as a program's own data descriptions with COPY already expanded.
+    77-level items are laid out as one-item records."""
+
     roots: list[Item] = []
     stack: list[Item] = []
     last: Item | None = None
-    for line, tokens in _entries(text):
+    for line, tokens in entries:
         where = f"{source} line {line}"
         if not tokens[0].isdigit():
             raise Unsupported(f"{where}: not a data description: {' '.join(tokens)}")
@@ -329,12 +347,17 @@ def parse_all(text: str, source: str) -> list[Layout]:
             continue
         item = Item(level=level, name=name, line=line)
         if "picture" in clauses:
-            item.pic, item.alnum = _picture(str(clauses["picture"]), where)
+            item.pic, item.alnum = _picture(
+                str(clauses["picture"]), where, edited_as_text
+            )
         item.occurs = int(clauses.get("occurs", 1))  # type: ignore[arg-type]
         item.redefines = clauses.get("redefines")  # type: ignore[assignment]
         item.usage = str(clauses.get("usage", "display"))
         while stack and stack[-1].level >= level:
             stack.pop()
+        if level == 77:
+            stack.clear()
+            item.level = level = 1
         if level == 1 or not stack:
             if level != 1:
                 raise Unsupported(f"{where}: level {level:02d} outside a record")

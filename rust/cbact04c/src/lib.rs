@@ -37,15 +37,16 @@ pub mod records;
 
 use cobol_record::cobol_decimal::{compute, Expr, Field, Pic, SignStyle, Store, Usage};
 use cobol_record::files::{assigned, Access, IndexedFile, Key, OpenMode, SequentialFile, Status};
+use cobol_record::runtime::string_into;
+pub use cobol_record::runtime::{exit_code, Clock, Stop};
 use records::cvact01y::AccountRecord;
 use records::cvact03y::CardXrefRecord;
 use records::cvtra01y::TranCatBalRecord;
 use records::cvtra02y::DisGroupRecord;
 use records::cvtra05y::TranRecord;
 use std::fmt;
-use std::io::{self, Write};
+use std::io::Write;
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 const fn signed(int_digits: u32, scale: u32) -> Pic {
     Pic::new(int_digits, scale, true, Usage::Display).with_sign_style(SignStyle::Ebcdic)
@@ -64,112 +65,6 @@ const TRANID_SUFFIX: Pic = unsigned(6);
 
 /// The abend code 9999-ABEND-PROGRAM passes to CEE3ABD (line 631).
 pub const ABEND_CODE: i32 = 999;
-
-/// Why the program stopped before its GOBACK.
-#[derive(Debug)]
-pub enum Stop {
-    /// CEE3ABD was called: the run ends at once with this code.
-    Abend(i32),
-    /// Numeric data the port cannot read the way libcob would; the port
-    /// stops instead of guessing (the gate then reports the run).
-    InvalidData(String),
-    Io(io::Error),
-}
-
-impl fmt::Display for Stop {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Stop::Abend(code) => write!(f, "abend U{code:04}"),
-            Stop::InvalidData(what) => write!(f, "invalid numeric data: {what}"),
-            Stop::Io(e) => write!(f, "I/O error: {e}"),
-        }
-    }
-}
-
-impl From<io::Error> for Stop {
-    fn from(e: io::Error) -> Self {
-        Stop::Io(e)
-    }
-}
-
-/// The exit code the GnuCOBOL build gives for a stop: 0 after GOBACK, the
-/// abend code from the CEE3ABD stub (the shell sees it modulo 256).
-pub fn exit_code(result: &Result<(), Stop>) -> i32 {
-    match result {
-        Ok(()) => 0,
-        Err(Stop::Abend(code)) => *code,
-        Err(Stop::InvalidData(_)) => 70,
-        Err(Stop::Io(_)) => 74,
-    }
-}
-
-/// FUNCTION CURRENT-DATE: `YYYYMMDDHHMMSShh+hhmm`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Clock {
-    /// The system clock, in UTC (`+0000`).
-    System,
-    /// A fixed time, as GnuCOBOL's `COB_CURRENT_DATE` gives one.
-    Fixed([u8; 21]),
-}
-
-impl Clock {
-    /// `COB_CURRENT_DATE` (`YYYY/MM/DD HH:MM:SS...`): the first fourteen
-    /// digits are the date and time; hundredths are 00 and the offset
-    /// +0000, as cobc gives them when the value carries a fraction. Without
-    /// one cobc takes the hundredths from the real clock, which no port can
-    /// match. Unparsable values fall back to the system clock, as cobc's do.
-    pub fn from_env() -> Self {
-        match std::env::var("COB_CURRENT_DATE") {
-            Ok(value) => Clock::parse(&value).unwrap_or(Clock::System),
-            Err(_) => Clock::System,
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        let digits: Vec<u8> = value.bytes().filter(u8::is_ascii_digit).collect();
-        if digits.len() < 14 {
-            return None;
-        }
-        let mut now = *b"0000000000000000+0000";
-        now[..14].copy_from_slice(&digits[..14]);
-        Some(Clock::Fixed(now))
-    }
-
-    fn now(&self) -> [u8; 21] {
-        match self {
-            Clock::Fixed(now) => *now,
-            Clock::System => {
-                let since = SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap_or_default();
-                let secs = since.as_secs();
-                let (y, m, d) = civil_from_days((secs / 86_400) as i64);
-                let s = secs % 86_400;
-                let text = format!(
-                    "{y:04}{m:02}{d:02}{:02}{:02}{:02}{:02}+0000",
-                    s / 3600,
-                    s % 3600 / 60,
-                    s % 60,
-                    since.subsec_millis() / 10
-                );
-                text.as_bytes().try_into().expect("21 bytes")
-            }
-        }
-    }
-}
-
-/// Days since 1970-01-01 to (year, month, day) in the Gregorian calendar.
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    (yoe + era * 400 + i64::from(m <= 2), m, d)
-}
 
 /// The data sets the JCL assigns (INTCALC.jcl STEP15). An indexed file is
 /// its records in key order; TRANSACT is written as fixed 350-byte records.
@@ -192,17 +87,6 @@ impl Files {
             acctfile: assigned("ACCTFILE"),
             transact: assigned("TRANSACT"),
         }
-    }
-}
-
-/// STRING sources DELIMITED BY SIZE INTO target: the sources' bytes one
-/// after another from the start of the target. STRING does not pad, so
-/// positions after the last byte keep what they held; bytes that do not fit
-/// are dropped (no ON OVERFLOW is coded).
-fn string_into(target: &mut [u8], sources: &[&[u8]]) {
-    let bytes = sources.iter().flat_map(|s| s.iter());
-    for (slot, &byte) in target.iter_mut().zip(bytes) {
-        *slot = byte;
     }
 }
 
@@ -806,26 +690,6 @@ impl<W: Write> Cbact04c<W> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn string_does_not_pad() {
-        let mut target = [0u8; 8];
-        string_into(&mut target, &[b"ab", b"cd"]);
-        assert_eq!(&target, b"abcd\0\0\0\0");
-        string_into(&mut target, &[b"0123456789"]);
-        assert_eq!(&target, b"01234567");
-    }
-
-    #[test]
-    fn clock_from_cob_current_date() {
-        let Some(Clock::Fixed(now)) = Clock::parse("2022/07/19 01:02:03.00") else {
-            panic!("parses")
-        };
-        assert_eq!(&now, b"2022071901020300+0000");
-        assert_eq!(Clock::parse("2022/07/19"), None);
-        assert_eq!(civil_from_days(0), (1970, 1, 1));
-        assert_eq!(civil_from_days(19_192), (2022, 7, 19));
-    }
 
     #[test]
     fn io_status_display() {

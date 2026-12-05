@@ -364,6 +364,7 @@ class FileControl:
     access: str = "sequential"
     record_key: str | None = None
     alternate_keys: list[str] = field(default_factory=list)
+    status: str | None = None  # FILE STATUS item
     file: str = ""
     line: int = 0
     records: list[str] = field(default_factory=list)  # 01s under the FD
@@ -628,6 +629,9 @@ def _file_control(env: list[Token]) -> dict[str, FileControl]:
                     fc.alternate_keys.append(rest[0])
                 else:
                     fc.record_key = rest[0]
+            elif w == "STATUS" and k > 0 and texts[k - 1] == "FILE":
+                rest = [x for x in texts[k + 1 : k + 3] if x != "IS"]
+                fc.status = rest[0] if rest else None
         files[fc.name] = fc
     return files
 

@@ -3,14 +3,11 @@
 The oracle is the GnuCOBOL build of CardDemo's own ``CBACT04C.cbl``
 (``-std=ibm -fsign=EBCDIC``), run as INTCALC.jcl runs it:
 
-- the four VSAM KSDS it reads are built from sequential images by a COBOL
-  loader that declares the same keys (IDCAMS REPRO's job);
-- a driver passes the JCL PARM the way z/OS does (a halfword length and the
-  text) and CALLs the program;
-- ``CEE3ABD`` is a stub that ends the run with the abend code as the return
-  code (the open files are closed by libcob, as STOP RUN does);
-- ``COB_CURRENT_DATE`` fixes FUNCTION CURRENT-DATE;
-- afterwards a COBOL unloader writes the account KSDS back out in key order.
+built and run by ``cobol2rust.oracle`` from the program model: the four
+VSAM KSDS it reads are loaded from sequential images as IDCAMS REPRO would,
+a driver passes the JCL PARM, ``CEE3ABD`` is a stub that ends the run with
+the abend code as the return code, ``COB_CURRENT_DATE`` fixes FUNCTION
+CURRENT-DATE, and afterwards the account KSDS is unloaded in key order.
 
 The port (``rust/cbact04c``) runs on the same images with the same PARM and
 clock. Its stdout, exit code, TRANSACT file and final account file must
@@ -25,8 +22,8 @@ scenarios that reach every branch of the program.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
-import os
 import random
 import shutil
 import subprocess
@@ -37,8 +34,9 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from . import cobc, records
+from . import oracle, program, records
 from .copybook import Layout, parse
+from .program import FileSpec, ProgramSpec
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS = ROOT / "data" / "corpora" / "carddemo" / "app"
@@ -47,44 +45,35 @@ WORKSPACE = ROOT / "rust" / "Cargo.toml"
 GOLDENS = CRATE / "tests" / "goldens.jsonl"
 PROGRAM = "CBACT04C"
 PARM = "2022071800"  # jcl/INTCALC.jcl:22
-NOW = "2022/07/19 01:02:03.00"  # the fraction makes cobc's hundredths 00
-FLAGS = ("-std=ibm", "-fsign=EBCDIC")
+NOW = oracle.NOW
+SIGN = "ebcdic"  # CardDemo's data carries IBM zone signs (R2)
 
 # The copybooks CBACT04C's WORKING-STORAGE COPYs (CBACT04C.cbl:97-117).
 COPYBOOKS = ("CVTRA01Y", "CVACT03Y", "CVTRA02Y", "CVACT01Y", "CVTRA05Y")
 
 
-@dataclass(frozen=True)
-class KeyDef:
-    offset: int
-    length: int
-    picture: str  # as the program declares the key field
+# The copybook each input data set is read with (R3's lineage through the
+# JCL), to import CardDemo's EBCDIC data.
+DATA_COPYBOOKS = {
+    "TCATBALF": "CVTRA01Y",
+    "XREFFILE": "CVACT03Y",
+    "DISCGRP": "CVTRA02Y",
+    "ACCTFILE": "CVACT01Y",
+}
+TRANSACT_LEN = 350  # FD-TRANFILE-REC; a test checks it against the program
 
 
-@dataclass(frozen=True)
-class Ksds:
-    """One indexed file as CBACT04C's FILE-CONTROL declares it (lines 28-51)."""
+@functools.cache
+def spec() -> ProgramSpec:
+    """CBACT04C as the program model reads it from the corpus."""
 
-    dd: str
-    copybook: str
-    record_len: int
-    key: KeyDef
-    alternates: tuple[KeyDef, ...] = ()
+    return program.load(CORPUS, PROGRAM)
 
 
-KSDS = (
-    Ksds("TCATBALF", "CVTRA01Y", 50, KeyDef(0, 17, "X(17)")),
-    Ksds(
-        "XREFFILE",
-        "CVACT03Y",
-        50,
-        KeyDef(0, 16, "X(16)"),
-        (KeyDef(25, 11, "9(11)"),),
-    ),
-    Ksds("DISCGRP", "CVTRA02Y", 50, KeyDef(0, 16, "X(16)")),
-    Ksds("ACCTFILE", "CVACT01Y", 300, KeyDef(0, 11, "9(11)")),
-)
-TRANSACT_LEN = 350
+def ksds() -> list[FileSpec]:
+    """The indexed files CBACT04C reads, as its FILE-CONTROL declares them."""
+
+    return oracle.loaded(spec())
 
 
 def layout(copybook: str) -> Layout:
@@ -130,192 +119,26 @@ def write_records() -> None:
 # The oracle: the original program under GnuCOBOL
 # --------------------------------------------------------------------------
 
-_DRIVER = """\
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. PARMDRV.
-      * The JCL PARM as z/OS passes it: a halfword length, then the text.
-       DATA DIVISION.
-       WORKING-STORAGE SECTION.
-       01  ARG-TEXT              PIC X(100) VALUE SPACES.
-       01  PARM-AREA.
-           05  PARM-LEN          PIC S9(4) COMP.
-           05  PARM-TEXT         PIC X(100).
-       PROCEDURE DIVISION.
-           ACCEPT ARG-TEXT FROM ARGUMENT-VALUE
-           MOVE ARG-TEXT TO PARM-TEXT
-           MOVE FUNCTION LENGTH(FUNCTION TRIM(ARG-TEXT TRAILING))
-             TO PARM-LEN
-           CALL 'CBACT04C' USING PARM-AREA
-           STOP RUN.
-"""
-
-_STUB = """\
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. CEE3ABD.
-      * LE's abend service: end the run now, the abend code as the return
-      * code. libcob closes the open files at STOP RUN.
-       DATA DIVISION.
-       LINKAGE SECTION.
-       01  LK-ABCODE             PIC S9(9) BINARY.
-       01  LK-TIMING             PIC S9(9) BINARY.
-       PROCEDURE DIVISION USING LK-ABCODE LK-TIMING.
-           MOVE LK-ABCODE TO RETURN-CODE
-           STOP RUN.
-"""
-
-
-def _record_fields(prefix: str, ksds: Ksds) -> list[str]:
-    """FD entries laying out the keys at their offsets, FILLER between."""
-
-    keys = sorted(
-        [("K", ksds.key)] + [(f"A{i}", k) for i, k in enumerate(ksds.alternates)],
-        key=lambda item: item[1].offset,
-    )
-    lines, at = [], 0
-    for suffix, key in keys:
-        if key.offset > at:
-            lines.append(f"           05  FILLER PIC X({key.offset - at}).")
-        lines.append(f"           05  {prefix}-{suffix} PIC {key.picture}.")
-        at = key.offset + key.length
-    if ksds.record_len > at:
-        lines.append(f"           05  FILLER PIC X({ksds.record_len - at}).")
-    return lines
-
-
-def _select(prefix: str, ksds: Ksds, access: str) -> list[str]:
-    lines = [
-        f"           SELECT {prefix} ASSIGN TO '{ksds.dd}'",
-        "               ORGANIZATION IS INDEXED",
-        f"               ACCESS MODE IS {access}",
-        f"               RECORD KEY IS {prefix}-K",
-    ]
-    lines += [
-        f"               ALTERNATE RECORD KEY IS {prefix}-A{i}"
-        for i in range(len(ksds.alternates))
-    ]
-    lines.append(f"               FILE STATUS IS {prefix}-S.")
-    return lines
-
-
-def loader_source() -> str:
-    """IDCAMS REPRO for every KSDS: ``<DD>.IMG`` (sequential) into ``<DD>``."""
-
-    select, fd, ws, proc = [], [], ["       01  EOF PIC X."], []
-    for n, ksds in enumerate(KSDS, 1):
-        i, o = f"I{n}", f"O{n}"
-        select += [
-            f"           SELECT {i} ASSIGN TO '{ksds.dd}.IMG'",
-            "               ORGANIZATION IS SEQUENTIAL",
-            f"               FILE STATUS IS {i}-S.",
-            *_select(o, ksds, "RANDOM"),
-        ]
-        fd += [
-            f"       FD  {i}.",
-            f"       01  {i}-REC PIC X({ksds.record_len}).",
-            f"       FD  {o}.",
-            f"       01  {o}-REC.",
-            *_record_fields(o, ksds),
-        ]
-        ws += [f"       01  {i}-S PIC XX.", f"       01  {o}-S PIC XX."]
-        proc += [
-            f"           OPEN INPUT {i}",
-            f"           IF {i}-S = '00'",
-            f"               OPEN OUTPUT {o}",
-            "               MOVE 'N' TO EOF",
-            "               PERFORM UNTIL EOF = 'Y'",
-            f"                   READ {i}",
-            "                       AT END MOVE 'Y' TO EOF",
-            "                       NOT AT END",
-            f"                         WRITE {o}-REC FROM {i}-REC",
-            f"                         IF {o}-S NOT = '00'",
-            f"                           DISPLAY 'LOAD {ksds.dd} ' {o}-S",
-            "                           MOVE 8 TO RETURN-CODE",
-            "                         END-IF",
-            "                   END-READ",
-            "               END-PERFORM",
-            f"               CLOSE {i} {o}",
-            "           END-IF",
-        ]
-    return "\n".join(
-        [
-            "       IDENTIFICATION DIVISION.",
-            "       PROGRAM-ID. LOADKSDS.",
-            "       ENVIRONMENT DIVISION.",
-            "       INPUT-OUTPUT SECTION.",
-            "       FILE-CONTROL.",
-            *select,
-            "       DATA DIVISION.",
-            "       FILE SECTION.",
-            *fd,
-            "       WORKING-STORAGE SECTION.",
-            *ws,
-            "       PROCEDURE DIVISION.",
-            *proc,
-            "           STOP RUN.",
-            "",
-        ]
-    )
-
-
-def unloader_source() -> str:
-    """REPRO back out: the account KSDS in key order to ``ACCTFILE.OUT``."""
-
-    ksds = next(k for k in KSDS if k.dd == "ACCTFILE")
-    return "\n".join(
-        [
-            "       IDENTIFICATION DIVISION.",
-            "       PROGRAM-ID. UNLOAD.",
-            "       ENVIRONMENT DIVISION.",
-            "       INPUT-OUTPUT SECTION.",
-            "       FILE-CONTROL.",
-            *_select("A", ksds, "SEQUENTIAL"),
-            "           SELECT U ASSIGN TO 'ACCTFILE.OUT'",
-            "               ORGANIZATION IS SEQUENTIAL.",
-            "       DATA DIVISION.",
-            "       FILE SECTION.",
-            "       FD  A.",
-            "       01  A-REC.",
-            *_record_fields("A", ksds),
-            "       FD  U.",
-            f"       01  U-REC PIC X({ksds.record_len}).",
-            "       WORKING-STORAGE SECTION.",
-            "       01  A-S PIC XX.",
-            "       01  EOF PIC X VALUE 'N'.",
-            "       PROCEDURE DIVISION.",
-            "           OPEN INPUT A",
-            "           IF A-S = '00'",
-            "               OPEN OUTPUT U",
-            "               PERFORM UNTIL EOF = 'Y'",
-            "                   READ A NEXT",
-            "                       AT END MOVE 'Y' TO EOF",
-            "                       NOT AT END WRITE U-REC FROM A-REC",
-            "                   END-READ",
-            "               END-PERFORM",
-            "               CLOSE A U",
-            "           END-IF",
-            "           STOP RUN.",
-            "",
-        ]
-    )
-
 
 @dataclass(frozen=True)
 class Tools:
-    oracle: Path  # the GnuCOBOL build: driver + CBACT04C + CEE3ABD stub
-    loader: Path
-    unloader: Path
+    cobc: oracle.Build  # the GnuCOBOL build with its loader and unloader
     port: Path  # the Rust build
     data: Path  # cbact04c-data
 
+    @property
+    def oracle(self) -> Path:
+        return self.cobc.program
 
-def cobc_executable(
-    work: Path, out: str, sources: list[Path], flags: tuple[str, ...]
-) -> Path:
-    command = [cobc.find_cobc(), "-x", *flags, "-o", out, *map(str, sources)]
-    built = subprocess.run(command, cwd=work, capture_output=True, text=True)
-    if built.returncode != 0:
-        raise RuntimeError(f"cobc {out} failed:\n{built.stderr[-2000:]}")
-    return work / out
+    @property
+    def loader(self) -> Path:
+        assert self.cobc.loader is not None
+        return self.cobc.loader
+
+    @property
+    def unloader(self) -> Path:
+        assert self.cobc.unloader is not None
+        return self.cobc.unloader
 
 
 def cargo_build() -> Path:
@@ -339,35 +162,18 @@ def cargo_build() -> Path:
 
 def build_oracle(
     work: Path, name: str = "cbact04c-cobc", extra: tuple[str, ...] = ()
-) -> Path:
-    """The original with its PARM driver and CEE3ABD stub, built by cobc."""
+) -> oracle.Build:
+    """The original under cobc with its PARM driver, CEE3ABD stub, loader
+    and unloader (``cobol2rust.oracle``)."""
 
-    work.mkdir(parents=True, exist_ok=True)
-    for source, text in {"PARMDRV.cbl": _DRIVER, "CEE3ABD.cbl": _STUB}.items():
-        (work / source).write_text(text, encoding="ascii", newline="\n")
-    return cobc_executable(
-        work,
-        name,
-        [work / "PARMDRV.cbl", CORPUS / "cbl" / f"{PROGRAM}.cbl", work / "CEE3ABD.cbl"],
-        (*FLAGS, *extra, "-fstatic-call", "-I", str(CORPUS / "cpy")),
-    )
+    return oracle.build(spec(), CORPUS, work.resolve(), SIGN, name=name, extra=extra)
 
 
 def build(work: Path) -> Tools:
     work = work.resolve()
-    work.mkdir(parents=True, exist_ok=True)
-    for name, text in {
-        "LOADKSDS.cbl": loader_source(),
-        "UNLOAD.cbl": unloader_source(),
-    }.items():
-        (work / name).write_text(text, encoding="ascii", newline="\n")
-    oracle = build_oracle(work)
-    loader = cobc_executable(work, "loadksds", [work / "LOADKSDS.cbl"], ("-std=ibm",))
-    unloader = cobc_executable(work, "unload", [work / "UNLOAD.cbl"], ("-std=ibm",))
+    cobc_build = build_oracle(work)
     release = cargo_build()
-    return Tools(
-        oracle, loader, unloader, release / "cbact04c", release / "cbact04c-data"
-    )
+    return Tools(cobc_build, release / "cbact04c", release / "cbact04c-data")
 
 
 # --------------------------------------------------------------------------
@@ -526,16 +332,14 @@ def carddemo(tools: Tools, work: Path) -> Scenario:
     """CardDemo's own data sets, converted from EBCDIC with their copybooks."""
 
     files = {}
-    for ksds in KSDS:
-        source = (
-            CORPUS / "data" / "EBCDIC" / f"AWS.M2.CARDDEMO.{_DATA_SETS[ksds.dd]}.PS"
-        )
-        image = work / f"{ksds.dd}.carddemo"
+    for dd, copybook in DATA_COPYBOOKS.items():
+        source = CORPUS / "data" / "EBCDIC" / f"AWS.M2.CARDDEMO.{_DATA_SETS[dd]}.PS"
+        image = work / f"{dd}.carddemo"
         subprocess.run(
-            [str(tools.data), "import", ksds.copybook, str(source), str(image)],
+            [str(tools.data), "import", copybook, str(source), str(image)],
             check=True,
         )
-        files[ksds.dd] = image.read_bytes()
+        files[dd] = image.read_bytes()
     return Scenario("carddemo", files, note="CardDemo's data, PARM from INTCALC.jcl")
 
 
@@ -651,20 +455,19 @@ def random_scenarios(seed: int, count: int) -> list[Scenario]:
 def check_inputs(scenario: Scenario) -> None:
     """A KSDS is loaded by REPRO: records whole, keys unique and ascending."""
 
-    for ksds in KSDS:
-        data = scenario.files.get(ksds.dd)
+    for f in ksds():
+        data = scenario.files.get(f.dd)
         if data is None:
             continue
-        if len(data) % ksds.record_len:
-            raise ValueError(f"{scenario.name}: {ksds.dd} is not whole records")
+        assert f.key is not None and f.record_len is not None
+        if len(data) % f.record_len:
+            raise ValueError(f"{scenario.name}: {f.dd} is not whole records")
         keys = [
-            data[i + ksds.key.offset : i + ksds.key.offset + ksds.key.length]
-            for i in range(0, len(data), ksds.record_len)
+            data[i + f.key.offset : i + f.key.offset + f.key.length]
+            for i in range(0, len(data), f.record_len)
         ]
         if keys != sorted(set(keys)):
-            raise ValueError(
-                f"{scenario.name}: {ksds.dd} keys not unique and ascending"
-            )
+            raise ValueError(f"{scenario.name}: {f.dd} keys not unique and ascending")
 
 
 def ebcdic_order_differs(scenario: Scenario) -> bool:
@@ -689,11 +492,9 @@ class Outcome:
 
 
 def environment(scenario: Scenario) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("DD_")}
-    for ksds in KSDS:
-        env.pop(ksds.dd, None)
-    env.pop("TRANSACT", None)
-    env["COB_CURRENT_DATE"] = scenario.now
+    env = oracle.environment(scenario.now)
+    for f in spec().files:
+        env.pop(f.dd, None)
     return env
 
 
@@ -702,25 +503,11 @@ def _read(path: Path) -> bytes | None:
 
 
 def run_oracle(tools: Tools, scenario: Scenario, work: Path) -> Outcome:
-    d = work / "cobc"
-    d.mkdir(parents=True)
-    for dd, data in scenario.files.items():
-        (d / f"{dd}.IMG").write_bytes(data)
-    loaded = subprocess.run([str(tools.loader)], cwd=d, capture_output=True, timeout=60)
-    if loaded.returncode != 0 or loaded.stdout.strip():
-        raise RuntimeError(f"{scenario.name}: load failed: {loaded.stdout!r}")
-    for dd in scenario.files:
-        (d / f"{dd}.IMG").unlink()
-    ran = subprocess.run(
-        [str(tools.oracle), scenario.parm],
-        cwd=d,
-        env=environment(scenario),
-        capture_output=True,
-        timeout=60,
+    ran = oracle.run(
+        tools.cobc, scenario.files, work / "cobc", scenario.parm, scenario.now
     )
-    subprocess.run([str(tools.unloader)], cwd=d, check=True, capture_output=True)
     return Outcome(
-        ran.stdout, ran.returncode, _read(d / "TRANSACT"), _read(d / "ACCTFILE.OUT")
+        ran.stdout, ran.exit_code, ran.outputs["TRANSACT"], ran.outputs["ACCTFILE"]
     )
 
 

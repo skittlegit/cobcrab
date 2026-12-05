@@ -67,7 +67,10 @@ def test_timed_reports_cpu_and_peak_memory(tmp_path):
     sample, status = measure.timed([sys.executable, "-c", code], tmp_path, None)
     assert status == 0
     assert sample.rss_mib >= 64
-    assert sample.wall >= sample.user > 0
+    # Linux splits CPU time between user and sys by sampled ticks, so a
+    # short run that mostly faults pages in can report no user time at all.
+    cpu = sample.user + sample.sys
+    assert 0 < cpu <= sample.wall + 0.02, sample
     _, status = measure.timed(
         [sys.executable, "-c", "raise SystemExit(3)"], tmp_path, None
     )

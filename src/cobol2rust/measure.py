@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from . import cobc, pilot
+from . import cobc, oracle, pilot
 
 BASE_ACCOUNTS = 50  # CardDemo's ACCTDATA and TCATBALF: 50 accounts, 50 balances
 SCALES = (1, 100, 1000, 10000)
@@ -142,12 +142,13 @@ class Builds:
 def build(work: Path) -> Builds:
     work = work.resolve()
     tools = pilot.build(work)
-    optimised = pilot.build_oracle(work, "cbact04c-cobc-O2", ("-O2",))
+    optimised = pilot.build_oracle(work / "O2", "cbact04c-cobc-O2", ("-O2",)).program
     (work / "ARITH.cbl").write_text(ARITH, encoding="ascii", newline="\n")
+    flags = ("-std=ibm", *oracle.SIGN_FLAGS[pilot.SIGN])
     arith = [
-        pilot.cobc_executable(work, "arith", [work / "ARITH.cbl"], pilot.FLAGS),
-        pilot.cobc_executable(
-            work, "arith-O2", [work / "ARITH.cbl"], (*pilot.FLAGS, "-O2")
+        oracle.compile_executable(work, "arith", [work / "ARITH.cbl"], flags),
+        oracle.compile_executable(
+            work, "arith-O2", [work / "ARITH.cbl"], (*flags, "-O2")
         ),
     ]
     subprocess.run(

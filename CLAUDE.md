@@ -17,10 +17,10 @@ steps and the task order.
 | --- | --- |
 | `STATUS.md` | Every task, its state, and its result. Source of truth for project state. |
 | `docs/tasks/<ID>.md` | One file per task: goal, approach, done-when, result. |
-| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `pilot.py` (CBACT04C oracle build, scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
+| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `program.py` (one program's records, files, paragraphs, PARM, blockers), `oracle.py` (any batch program run under cobc: stubs, PARM driver, KSDS loader and unloader), `scaffold.py` (per-program crate, probed start-of-run storage, brief, generated scenarios and goldens), `pilot.py` (CBACT04C scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
 | `docs/assess/` | Generated assessment reports (`carddemo.md`); a test checks it is current. |
 | `tests/data/estate/` | A small fixture estate for the assessment tests; its line numbers are asserted. |
-| `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC), `cbact04c/` (the pilot port; Apache-2.0 as a CardDemo derivative; its goldens replay cobc runs). |
+| `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC, the runtime every port uses), `cbact04c/` (the pilot port; Apache-2.0 as a CardDemo derivative; its goldens replay cobc runs). |
 | `scripts/wsl.sh` | Runs any command in WSL with the venv and cargo on PATH. |
 | `scripts/fetch_corpora.sh` | Fetches AWS CardDemo at its pin into `data/corpora/` (never vendored). |
 
@@ -69,6 +69,9 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.pilot check       # po
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.pilot goldens     # re-record rust/cbact04c goldens
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.filestatus        # re-record file status fixture
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.measure           # R5 measurement, about 4 minutes
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.scaffold new carddemo CBTRN02C --out <dir>
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.scaffold goldens carddemo CBTRN02C --out <dir>
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.scaffold check carddemo   # every batch program, about 30 s
 bash scripts/fetch_corpora.sh
 ```
 
