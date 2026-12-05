@@ -19,7 +19,26 @@ a codebase, cobol2rust is built to:
    GnuCOBOL: differential tests, shadow runs on real data, coverage, speed.
 5. **Report** per program: ready, blocked (and why), or cut.
 
-Step 3's foundation exists today; [STATUS.md](STATUS.md) tracks the rest.
+Step 1 and step 3's foundation exist today; [STATUS.md](STATUS.md) tracks
+the rest.
+
+## `assess`
+
+`python -m cobol2rust.assess --root <estate>` reads the estate's COBOL
+programs, copybooks, JCL, procs, IDCAMS control statements and CICS CSD. It
+then writes a report:
+- what can be cut;
+- how each program converts (scaffold, blocked, cut), and why;
+- what is needed first, split into framework work and work for the estate
+  owner;
+- the translation hazards;
+- the data each job loads, checked against its copybook;
+- a ranked list of pilot candidates.
+
+For every program cobc can compile, "unused" comes from cobc's own
+cross-reference, and the scanner is checked against it.
+[docs/assess/carddemo.md](docs/assess/carddemo.md) is the report on AWS
+CardDemo. [docs/tasks/R3.md](docs/tasks/R3.md) summarises what it found.
 
 ## `cobol-decimal`
 

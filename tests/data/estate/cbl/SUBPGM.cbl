@@ -1,0 +1,5 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUBPGM.
+       PROCEDURE DIVISION.
+           DISPLAY 'SUB'.
+           GOBACK.

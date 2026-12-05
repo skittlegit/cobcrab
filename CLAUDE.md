@@ -17,7 +17,9 @@ steps and the task order.
 | --- | --- |
 | `STATUS.md` | Every task, its state, and its result. Source of truth for project state. |
 | `docs/tasks/<ID>.md` | One file per task: goal, approach, done-when, result. |
-| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check). |
+| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report). |
+| `docs/assess/` | Generated assessment reports (`carddemo.md`); a test checks it is current. |
+| `tests/data/estate/` | A small fixture estate for the assessment tests; its line numbers are asserted. |
 | `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, files, EBCDIC). |
 | `scripts/wsl.sh` | Runs any command in WSL with the venv and cargo on PATH. |
 | `scripts/fetch_corpora.sh` | Fetches AWS CardDemo at its pin into `data/corpora/` (never vendored). |
@@ -62,6 +64,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh cargo test --manifest-path rust/Cargo.toml
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.goldens \
     --n 4000 --seed 1 --out rust/cobol-decimal/tests/goldens.jsonl
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.records carddemo
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.assess carddemo   # rewrites docs/assess/carddemo.md
 bash scripts/fetch_corpora.sh
 ```
 
