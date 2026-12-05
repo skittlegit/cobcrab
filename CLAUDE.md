@@ -2,9 +2,9 @@
 
 ## What this branch is
 
-`main` is the default branch: a standalone project with no shared history
-with `master` (which stays frozen at COBOL Archaeologist v2.0.0 and still
-deploys the old site). It is a framework a company points at its COBOL
+`main` is an experimental branch: a standalone project with no shared
+history with `master`, which stays the default branch, frozen at COBOL
+Archaeologist v2.0.0, and still deploys the old site. It is a framework a company points at its COBOL
 estate: it assesses the code (what to cut, how to convert, what is missing),
 pilots a small port to measure whether Rust is better, generates a scaffold
 per program for an AI agent to fill in, and gates the agent's output
@@ -30,7 +30,7 @@ steps and the task order.
    `ruff check .`, `ruff format --check .`, `cargo fmt --check`,
    `cargo clippy --all-targets -- -D warnings`, `cargo test` (all in WSL).
 3. **Commit subjects start with the task ID**, e.g. `R2: copybook records`
-   (`Plan:` for roadmap-only changes). Push straight to `main`; no PRs.
+   (`Plan:` for roadmap-only changes). Push straight to `main` with `git push -q`; no PRs.
    Update `STATUS.md` and the task file in the same commit.
 4. **No ceremony.** No receipts, seals, sidecar hashes or evidence folders.
 5. **No AI attribution** in commits, PRs or files.
