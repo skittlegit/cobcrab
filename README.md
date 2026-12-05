@@ -56,6 +56,15 @@ defect is that the last account in the file is never updated, because the
 branch meant to do it (CBACT04C.cbl:219) cannot run.
 [docs/tasks/R4.md](docs/tasks/R4.md) has the findings and limits.
 
+`python -m cobol2rust.measure` then asks whether the port is any better. It
+runs both builds on estates up to 10,000× CardDemo's size, with outputs
+required to be byte-equal. On large runs the port is within 3–12% of
+GnuCOBOL's CPU time, which is a draw. It starts 6× faster on small jobs
+and ships as one 0.7 MiB binary. But it uses 100× the memory at scale,
+because its indexed files live in memory. The baseline is GnuCOBOL on x86,
+not z/OS. [docs/tasks/R5.md](docs/tasks/R5.md) has the numbers and how
+measuring them found and fixed two performance bugs in the port.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and

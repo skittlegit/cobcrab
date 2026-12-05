@@ -308,7 +308,9 @@ class Tools:
     data: Path  # cbact04c-data
 
 
-def _cobc(work: Path, out: str, sources: list[Path], flags: tuple[str, ...]) -> Path:
+def cobc_executable(
+    work: Path, out: str, sources: list[Path], flags: tuple[str, ...]
+) -> Path:
     command = [cobc.find_cobc(), "-x", *flags, "-o", out, *map(str, sources)]
     built = subprocess.run(command, cwd=work, capture_output=True, text=True)
     if built.returncode != 0:
@@ -335,24 +337,33 @@ def cargo_build() -> Path:
     return Path(meta["target_directory"]) / "release"
 
 
+def build_oracle(
+    work: Path, name: str = "cbact04c-cobc", extra: tuple[str, ...] = ()
+) -> Path:
+    """The original with its PARM driver and CEE3ABD stub, built by cobc."""
+
+    work.mkdir(parents=True, exist_ok=True)
+    for source, text in {"PARMDRV.cbl": _DRIVER, "CEE3ABD.cbl": _STUB}.items():
+        (work / source).write_text(text, encoding="ascii", newline="\n")
+    return cobc_executable(
+        work,
+        name,
+        [work / "PARMDRV.cbl", CORPUS / "cbl" / f"{PROGRAM}.cbl", work / "CEE3ABD.cbl"],
+        (*FLAGS, *extra, "-fstatic-call", "-I", str(CORPUS / "cpy")),
+    )
+
+
 def build(work: Path) -> Tools:
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     for name, text in {
-        "PARMDRV.cbl": _DRIVER,
-        "CEE3ABD.cbl": _STUB,
         "LOADKSDS.cbl": loader_source(),
         "UNLOAD.cbl": unloader_source(),
     }.items():
         (work / name).write_text(text, encoding="ascii", newline="\n")
-    oracle = _cobc(
-        work,
-        "cbact04c-cobc",
-        [work / "PARMDRV.cbl", CORPUS / "cbl" / f"{PROGRAM}.cbl", work / "CEE3ABD.cbl"],
-        (*FLAGS, "-fstatic-call", "-I", str(CORPUS / "cpy")),
-    )
-    loader = _cobc(work, "loadksds", [work / "LOADKSDS.cbl"], ("-std=ibm",))
-    unloader = _cobc(work, "unload", [work / "UNLOAD.cbl"], ("-std=ibm",))
+    oracle = build_oracle(work)
+    loader = cobc_executable(work, "loadksds", [work / "LOADKSDS.cbl"], ("-std=ibm",))
+    unloader = cobc_executable(work, "unload", [work / "UNLOAD.cbl"], ("-std=ibm",))
     release = cargo_build()
     return Tools(
         oracle, loader, unloader, release / "cbact04c", release / "cbact04c-data"
@@ -677,7 +688,7 @@ class Outcome:
     acctfile: bytes | None
 
 
-def _env(scenario: Scenario) -> dict[str, str]:
+def environment(scenario: Scenario) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("DD_")}
     for ksds in KSDS:
         env.pop(ksds.dd, None)
@@ -703,7 +714,7 @@ def run_oracle(tools: Tools, scenario: Scenario, work: Path) -> Outcome:
     ran = subprocess.run(
         [str(tools.oracle), scenario.parm],
         cwd=d,
-        env=_env(scenario),
+        env=environment(scenario),
         capture_output=True,
         timeout=60,
     )
@@ -721,7 +732,7 @@ def run_port(tools: Tools, scenario: Scenario, work: Path) -> Outcome:
     ran = subprocess.run(
         [str(tools.port), scenario.parm],
         cwd=d,
-        env=_env(scenario),
+        env=environment(scenario),
         capture_output=True,
         timeout=60,
     )

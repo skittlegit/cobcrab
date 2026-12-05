@@ -30,6 +30,9 @@
 
 use std::fmt;
 use std::str::FromStr;
+use std::sync::OnceLock;
+
+use ethnum::I256;
 
 use num_bigint::BigInt;
 use num_integer::Integer;
@@ -186,24 +189,196 @@ fn pow10(n: i64) -> BigInt {
     BigInt::from(10u32).pow(n as u32)
 }
 
+/// Powers of ten that fit an `I256`: 10^0 to 10^76.
+const WIDE_POWERS: usize = 77;
+
+fn wide_pow10(n: i64) -> Option<I256> {
+    static TABLE: OnceLock<[I256; WIDE_POWERS]> = OnceLock::new();
+    let table = TABLE.get_or_init(|| {
+        let mut table = [I256::ONE; WIDE_POWERS];
+        for i in 1..WIDE_POWERS {
+            table[i] = table[i - 1] * 10;
+        }
+        table
+    });
+    usize::try_from(n).ok().and_then(|n| table.get(n).copied())
+}
+
+/// An exact integer. It lives in an `I256` while it fits one, which it
+/// always does for fields of up to 38 digits and their products and
+/// quotients, and in a `BigInt` beyond; so the usual arithmetic allocates
+/// nothing. Kept canonical (a value that fits is always `Wide`, and
+/// `I256::MIN` never is), so derived equality is value equality.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Int {
+    Wide(I256),
+    Big(BigInt),
+}
+
+impl Int {
+    const ZERO: Int = Int::Wide(I256::ZERO);
+
+    fn wide(value: I256) -> Int {
+        if value == I256::MIN {
+            Int::Big(Self::big_of(value))
+        } else {
+            Int::Wide(value)
+        }
+    }
+
+    fn big_of(value: I256) -> BigInt {
+        BigInt::from_signed_bytes_le(&value.to_le_bytes())
+    }
+
+    fn from_big(value: BigInt) -> Int {
+        if value.bits() > 255 {
+            return Int::Big(value);
+        }
+        let bytes = value.to_signed_bytes_le();
+        let fill = if value.is_negative() { 0xFF } else { 0 };
+        let mut wide = [fill; 32];
+        wide[..bytes.len()].copy_from_slice(&bytes);
+        Int::Wide(I256::from_le_bytes(wide))
+    }
+
+    fn from_u128(value: u128) -> Int {
+        Int::Wide(I256::from(value))
+    }
+
+    fn big(&self) -> BigInt {
+        match self {
+            Int::Wide(v) => Self::big_of(*v),
+            Int::Big(v) => v.clone(),
+        }
+    }
+
+    fn is_zero(&self) -> bool {
+        match self {
+            Int::Wide(v) => *v == I256::ZERO,
+            Int::Big(v) => v.is_zero(),
+        }
+    }
+
+    fn is_negative(&self) -> bool {
+        match self {
+            Int::Wide(v) => v.is_negative(),
+            Int::Big(v) => v.is_negative(),
+        }
+    }
+
+    fn abs(&self) -> Int {
+        match self {
+            Int::Wide(v) => Int::Wide(v.abs()),
+            Int::Big(v) => Int::from_big(v.abs()),
+        }
+    }
+
+    fn neg(&self) -> Int {
+        match self {
+            Int::Wide(v) => Int::Wide(-*v),
+            Int::Big(v) => Int::from_big(-v),
+        }
+    }
+
+    fn combine(
+        &self,
+        other: &Int,
+        wide: fn(I256, I256) -> Option<I256>,
+        big: fn(BigInt, BigInt) -> BigInt,
+    ) -> Int {
+        if let (Int::Wide(a), Int::Wide(b)) = (self, other) {
+            if let Some(v) = wide(*a, *b) {
+                return Int::wide(v);
+            }
+        }
+        Int::from_big(big(self.big(), other.big()))
+    }
+
+    fn add(&self, other: &Int) -> Int {
+        self.combine(other, I256::checked_add, |a, b| a + b)
+    }
+
+    fn sub(&self, other: &Int) -> Int {
+        self.combine(other, I256::checked_sub, |a, b| a - b)
+    }
+
+    fn mul(&self, other: &Int) -> Int {
+        self.combine(other, I256::checked_mul, |a, b| a * b)
+    }
+
+    /// Division truncating toward zero; `other` is not zero.
+    fn div(&self, other: &Int) -> Int {
+        self.combine(other, I256::checked_div, |a, b| a / b)
+    }
+
+    /// Multiply by 10^n (n >= 0).
+    fn mul_pow10(&self, n: i64) -> Int {
+        match (self, wide_pow10(n)) {
+            (Int::Wide(v), Some(p)) => match v.checked_mul(p) {
+                Some(v) => Int::wide(v),
+                None => Int::from_big(Self::big_of(*v) * pow10(n)),
+            },
+            _ => Int::from_big(self.big() * pow10(n)),
+        }
+    }
+
+    /// Quotient and remainder by 10^n (n >= 0), truncating toward zero.
+    fn div_rem_pow10(&self, n: i64) -> (Int, Int) {
+        match (self, wide_pow10(n)) {
+            (Int::Wide(v), Some(p)) => (Int::Wide(*v / p), Int::Wide(*v % p)),
+            _ => {
+                let (q, r) = self.big().div_rem(&pow10(n));
+                (Int::from_big(q), Int::from_big(r))
+            }
+        }
+    }
+
+    /// Is |self| >= 10^n (n >= 0)?
+    fn abs_reaches_pow10(&self, n: i64) -> bool {
+        match (self, wide_pow10(n)) {
+            (Int::Wide(v), Some(p)) => v.abs() >= p,
+            (Int::Wide(_), None) => false,
+            (Int::Big(v), _) => v.abs() >= pow10(n),
+        }
+    }
+
+    fn to_u128(&self) -> Option<u128> {
+        match self {
+            Int::Wide(v) => u128::try_from(*v).ok(),
+            Int::Big(_) => None,
+        }
+    }
+
+    fn to_i64(&self) -> Option<i64> {
+        match self {
+            Int::Wide(v) => i64::try_from(*v).ok(),
+            Int::Big(_) => None,
+        }
+    }
+}
+
 /// An intermediate arithmetic result: `value × 10^-scale` (a `cob_decimal`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decimal {
-    value: BigInt,
+    value: Int,
     scale: i64,
 }
 
 impl Decimal {
     pub fn new(value: BigInt, scale: i64) -> Self {
+        Decimal::of(Int::from_big(value), scale)
+    }
+
+    fn of(value: Int, scale: i64) -> Self {
         Decimal { value, scale }
     }
 
     pub fn zero() -> Self {
-        Decimal::new(BigInt::zero(), 0)
+        Decimal::of(Int::ZERO, 0)
     }
 
-    pub fn value(&self) -> &BigInt {
-        &self.value
+    pub fn value(&self) -> BigInt {
+        self.value.big()
     }
 
     pub fn scale(&self) -> i64 {
@@ -213,13 +388,13 @@ impl Decimal {
     /// `shift_decimal`: multiply by 10^n (n > 0) or truncate-divide (n < 0).
     fn shift(&self, n: i64) -> Decimal {
         if n >= 0 {
-            Decimal::new(&self.value * pow10(n), self.scale + n)
+            Decimal::of(self.value.mul_pow10(n), self.scale + n)
         } else {
-            Decimal::new(&self.value / pow10(-n), self.scale + n)
+            Decimal::of(self.value.div_rem_pow10(-n).0, self.scale + n)
         }
     }
 
-    fn aligned(&self, other: &Decimal) -> (BigInt, BigInt, i64) {
+    fn aligned(&self, other: &Decimal) -> (Int, Int, i64) {
         let scale = self.scale.max(other.scale);
         (
             self.shift(scale - self.scale).value,
@@ -239,7 +414,7 @@ impl Decimal {
             }
         }
         let (a, b, scale) = self.aligned(other);
-        Decimal::new(a + b, scale)
+        Decimal::of(a.add(&b), scale)
     }
 
     /// `cob_decimal_sub`, including its zero shortcut.
@@ -248,12 +423,12 @@ impl Decimal {
             return self.clone();
         }
         let (a, b, scale) = self.aligned(other);
-        Decimal::new(a - b, scale)
+        Decimal::of(a.sub(&b), scale)
     }
 
     /// `cob_decimal_mul`.
     pub fn mul(&self, other: &Decimal) -> Decimal {
-        Decimal::new(&self.value * &other.value, self.scale + other.scale)
+        Decimal::of(self.value.mul(&other.value), self.scale + other.scale)
     }
 
     /// `cob_decimal_div`: shift the dividend by [`DIVISION_DIGITS`] (more if
@@ -268,8 +443,8 @@ impl Decimal {
         }
         let scale = self.scale - other.scale;
         let shift = DIVISION_DIGITS + if scale < 0 { -scale } else { 0 };
-        let dividend = &self.value * pow10(shift);
-        Some(Decimal::new(dividend / &other.value, scale + shift))
+        let dividend = self.value.mul_pow10(shift);
+        Some(Decimal::of(dividend.div(&other.value), scale + shift))
     }
 
     /// `cob_decimal_align` as GnuCOBOL 3.2 implements it: truncate to
@@ -289,16 +464,23 @@ impl Decimal {
         if self.scale <= scale {
             return self.shift(scale - self.scale);
         }
-        let divisor = pow10(self.scale - scale);
-        let (mut quotient, remainder) = self.value.div_rem(&divisor);
-        if rounded && remainder.abs() * 2u32 >= divisor {
-            if self.value.is_negative() {
-                quotient -= 1;
+        let places = self.scale - scale;
+        let (mut quotient, remainder) = self.value.div_rem_pow10(places);
+        // |remainder| * 2 >= 10^places
+        if rounded
+            && remainder
+                .abs()
+                .add(&remainder.abs())
+                .abs_reaches_pow10(places)
+        {
+            let one = Int::from_u128(1);
+            quotient = if self.value.is_negative() {
+                quotient.sub(&one)
             } else {
-                quotient += 1;
-            }
+                quotient.add(&one)
+            };
         }
-        Decimal::new(quotient, scale)
+        Decimal::of(quotient, scale)
     }
 }
 
@@ -338,7 +520,7 @@ impl fmt::Display for Decimal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let scale = self.scale.max(0);
         let normal = self.rescale(scale, false);
-        let digits = normal.value.abs().to_string();
+        let digits = normal.value.big().abs().to_string();
         let sign = if normal.value.is_negative() { "-" } else { "" };
         if scale == 0 {
             return write!(f, "{sign}{digits}");
@@ -391,7 +573,7 @@ impl Field {
             pic,
             bytes: Vec::new(),
         };
-        field.write(&BigInt::zero(), false);
+        field.write(&Int::ZERO, false);
         field
     }
 
@@ -401,7 +583,7 @@ impl Field {
         let exact = decimal.rescale(pic.scale as i64, false);
         if exact.rescale(decimal.scale, false) != decimal
             || (!pic.signed && decimal.value.is_negative())
-            || exact.value.abs() >= pow10(pic.digits() as i64)
+            || exact.value.abs_reaches_pow10(pic.digits() as i64)
         {
             return Err(FieldError::DoesNotFit(literal.to_string()));
         }
@@ -488,7 +670,7 @@ impl Field {
     }
 
     /// The value scaled by `10^pic.scale` (negative zero reads as zero).
-    fn units(&self) -> BigInt {
+    fn units(&self) -> Int {
         match self.pic.usage {
             Usage::Comp => {
                 let fill = if self.pic.signed && self.bytes[0] & 0x80 != 0 {
@@ -498,19 +680,52 @@ impl Field {
                 };
                 let mut wide = [fill; 16];
                 wide[16 - self.bytes.len()..].copy_from_slice(&self.bytes);
-                BigInt::from(i128::from_be_bytes(wide))
+                Int::Wide(I256::from(i128::from_be_bytes(wide)))
             }
-            _ => {
-                let (digits, negative) = self.digits_and_sign();
-                let magnitude = digits
-                    .iter()
-                    .fold(BigInt::zero(), |acc, &d| acc * 10u32 + u32::from(d));
+            Usage::Display => {
+                // digits_and_sign without the allocation: this is the hot path.
+                let last = self.bytes.len() - 1;
+                let mut negative = false;
+                let digits = self.bytes.iter().enumerate().map(|(i, &b)| {
+                    if i == last && self.pic.signed {
+                        let (digit, minus) = self
+                            .pic
+                            .sign_style
+                            .decode(b)
+                            .expect("fields only hold valid zoned bytes");
+                        negative = minus;
+                        digit
+                    } else {
+                        b & 0x0F
+                    }
+                });
+                let magnitude = Self::number(digits, self.bytes.len());
                 if negative {
-                    -magnitude
+                    magnitude.neg()
                 } else {
                     magnitude
                 }
             }
+            Usage::Comp3 => {
+                let (digits, negative) = self.digits_and_sign();
+                let magnitude = Self::number(digits.iter().copied(), digits.len());
+                if negative {
+                    magnitude.neg()
+                } else {
+                    magnitude
+                }
+            }
+        }
+    }
+
+    /// The number whose decimal digits (each 0..=15, as libcob reads a
+    /// digit position's low nibble) are `digits`, `count` of them.
+    fn number(digits: impl Iterator<Item = u8>, count: usize) -> Int {
+        if count <= 38 {
+            // At most 38 positions of at most 15 each stay below 2^128.
+            Int::from_u128(digits.fold(0u128, |acc, d| acc * 10 + u128::from(d)))
+        } else {
+            Int::from_big(digits.fold(BigInt::zero(), |acc, d| acc * 10u32 + u32::from(d)))
         }
     }
 
@@ -530,17 +745,18 @@ impl Field {
 
     /// The field's value as an intermediate decimal.
     pub fn decimal(&self) -> Decimal {
-        Decimal::new(self.units(), self.pic.scale as i64)
+        Decimal::of(self.units(), self.pic.scale as i64)
     }
 
     /// Encode a magnitude (already within the picture) and sign.
-    fn write(&mut self, magnitude: &BigInt, negative: bool) {
-        let width = self.pic.digits() as usize;
-        let text = format!("{:0>width$}", magnitude.to_string());
+    fn write(&mut self, magnitude: &Int, negative: bool) {
         let negative = negative && self.pic.signed;
         self.bytes = match self.pic.usage {
             Usage::Display => {
-                let mut bytes = text.into_bytes();
+                let mut bytes = Self::digits_of(magnitude, self.pic.digits() as usize);
+                for byte in &mut bytes {
+                    *byte += b'0';
+                }
                 if self.pic.signed {
                     let last = bytes.len() - 1;
                     bytes[last] = self.pic.sign_style.encode(bytes[last] - b'0', negative);
@@ -553,19 +769,51 @@ impl Field {
                     (true, false) => 0xC,
                     (true, true) => 0xD,
                 };
-                Self::pack(text.bytes().map(|b| b - b'0').collect(), sign)
+                Self::pack(Self::digits_of(magnitude, self.pic.digits() as usize), sign)
             }
             Usage::Comp => {
                 let value = if negative {
-                    -magnitude.clone()
+                    magnitude.neg()
                 } else {
                     magnitude.clone()
                 };
-                let value = value.to_i128().expect("binary fields hold at most 8 bytes");
+                let value = value
+                    .big()
+                    .to_i128()
+                    .expect("binary fields hold at most 8 bytes");
                 let bytes = value.to_be_bytes();
                 bytes[bytes.len() - self.pic.byte_len()..].to_vec()
             }
         };
+    }
+
+    /// The decimal digits of a magnitude, zero-filled on the left to at
+    /// least `width` (`format!("{:0>width$}")` as digit values).
+    fn digits_of(magnitude: &Int, width: usize) -> Vec<u8> {
+        let mut digits = match magnitude.to_u128() {
+            Some(mut m) => {
+                let mut reversed = Vec::with_capacity(width.max(1));
+                loop {
+                    reversed.push((m % 10) as u8);
+                    m /= 10;
+                    if m == 0 {
+                        break;
+                    }
+                }
+                reversed.reverse();
+                reversed
+            }
+            None => magnitude
+                .big()
+                .to_string()
+                .bytes()
+                .map(|b| b - b'0')
+                .collect(),
+        };
+        if digits.len() < width {
+            digits.splice(0..0, std::iter::repeat_n(0, width - digits.len()));
+        }
+        digits
     }
 
     fn pack(mut nibbles: Vec<u8>, sign: u8) -> Vec<u8> {
@@ -585,16 +833,17 @@ impl Field {
         match self.pic.usage {
             Usage::Display | Usage::Comp3 => {
                 let mut magnitude = units.abs();
-                let limit = pow10(self.pic.digits() as i64);
-                if magnitude >= limit {
+                let digits = self.pic.digits() as i64;
+                if magnitude.abs_reaches_pow10(digits) {
                     if mode.on_size_error {
                         return Err(SizeError);
                     }
-                    magnitude %= &limit;
+                    magnitude = magnitude.div_rem_pow10(digits).1;
                 }
                 self.write(&magnitude, units.is_negative());
             }
             Usage::Comp => {
+                let units = units.big();
                 let mut units = if self.pic.signed { units } else { units.abs() };
                 let total_bits = 8 * self.pic.byte_len() as u64;
                 let value_bits = total_bits - u64::from(self.pic.signed);
@@ -608,7 +857,7 @@ impl Field {
                         units -= modulus;
                     }
                 }
-                self.write(&units.abs(), units.is_negative());
+                self.write(&Int::from_big(units.abs()), units.is_negative());
             }
         }
         Ok(())
@@ -643,10 +892,10 @@ impl Field {
                 // truncated at both ends; the sign comes from the value itself,
                 // so a truncated negative value leaves negative zero.
                 let units = source.units();
-                let aligned = Decimal::new(units.abs(), source.pic.scale as i64)
+                let aligned = Decimal::of(units.abs(), source.pic.scale as i64)
                     .rescale(self.pic.scale as i64, false)
                     .value;
-                let magnitude = aligned % pow10(self.pic.digits() as i64);
+                let magnitude = aligned.div_rem_pow10(self.pic.digits() as i64).1;
                 self.write(&magnitude, units.is_negative());
             }
             (Display, Comp) if source.bytes.iter().all(|b| b & 0x0F == 0) => {
@@ -670,9 +919,7 @@ impl Field {
             }
             (Display | Comp3, Display | Comp3) => {
                 let digits = self.aligned_digits(source);
-                let magnitude = digits
-                    .iter()
-                    .fold(BigInt::zero(), |acc, &d| acc * 10u32 + u32::from(d));
+                let magnitude = Self::number(digits.iter().copied(), digits.len());
                 self.write(&magnitude, source.is_negative());
             }
         }
@@ -725,7 +972,7 @@ impl Field {
     pub fn display(&self) -> String {
         let width = self.pic.display_digits();
         let digits = match self.pic.usage {
-            Usage::Comp => format!("{:0>width$}", self.units().abs().to_string()),
+            Usage::Comp => format!("{:0>width$}", self.units().abs().big().to_string()),
             _ => self
                 .digits_and_sign()
                 .0

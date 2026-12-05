@@ -17,7 +17,7 @@ steps and the task order.
 | --- | --- |
 | `STATUS.md` | Every task, its state, and its result. Source of truth for project state. |
 | `docs/tasks/<ID>.md` | One file per task: goal, approach, done-when, result. |
-| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `pilot.py` (CBACT04C oracle build, scenarios, differential check, goldens). |
+| `src/cobol2rust/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `pilot.py` (CBACT04C oracle build, scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
 | `docs/assess/` | Generated assessment reports (`carddemo.md`); a test checks it is current. |
 | `tests/data/estate/` | A small fixture estate for the assessment tests; its line numbers are asserted. |
 | `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC), `cbact04c/` (the pilot port; Apache-2.0 as a CardDemo derivative; its goldens replay cobc runs). |
@@ -68,6 +68,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.assess carddemo   # re
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.pilot check       # port vs cobc, 1,011 scenarios
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.pilot goldens     # re-record rust/cbact04c goldens
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.filestatus        # re-record file status fixture
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobol2rust.measure           # R5 measurement, about 4 minutes
 bash scripts/fetch_corpora.sh
 ```
 

@@ -149,6 +149,8 @@ pub struct IndexedFile {
     key: Range<usize>,
     alternates: Vec<Range<usize>>,
     records: BTreeMap<Vec<u8>, Vec<u8>>,
+    /// Per alternate key: its value to the primary key of its record.
+    indexes: Vec<BTreeMap<Vec<u8>, Vec<u8>>>,
     mode: Option<OpenMode>,
     position: Position,
     /// The last key written in sequential access: keys must ascend.
@@ -172,6 +174,7 @@ impl IndexedFile {
             key: key.range(),
             alternates: alternates.iter().map(Key::range).collect(),
             records: BTreeMap::new(),
+            indexes: vec![BTreeMap::new(); alternates.len()],
             mode: None,
             position: Position::Start,
             last_written: None,
@@ -190,7 +193,7 @@ impl IndexedFile {
         if self.mode.is_some() {
             return Status::ALREADY_OPEN;
         }
-        self.records.clear();
+        self.clear();
         self.position = Position::Start;
         self.last_written = None;
         if mode != OpenMode::Output {
@@ -206,7 +209,7 @@ impl IndexedFile {
             }
             for record in data.chunks(self.record_len) {
                 if !self.insert(record).is_ok() {
-                    self.records.clear();
+                    self.clear();
                     return Status::PERMANENT_ERROR;
                 }
             }
@@ -227,8 +230,15 @@ impl IndexedFile {
         } else {
             Status::OK
         };
-        self.records.clear();
+        self.clear();
         status
+    }
+
+    fn clear(&mut self) {
+        self.records.clear();
+        for index in &mut self.indexes {
+            index.clear();
+        }
     }
 
     /// The records in primary-key order, as CLOSE writes them.
@@ -247,6 +257,9 @@ impl IndexedFile {
         if self.records.contains_key(&key) || self.alternate_clash(record, None) {
             return Status::DUPLICATE_KEY;
         }
+        for (index, alt) in self.indexes.iter_mut().zip(&self.alternates) {
+            index.insert(record[alt.clone()].to_vec(), key.clone());
+        }
         self.records.insert(key, record.to_vec());
         Status::OK
     }
@@ -254,11 +267,13 @@ impl IndexedFile {
     /// Does an alternate key of `record` equal that of another record than
     /// the one stored under `own_key`?
     fn alternate_clash(&self, record: &[u8], own_key: Option<&[u8]>) -> bool {
-        self.alternates.iter().any(|alt| {
-            self.records.iter().any(|(key, other)| {
-                Some(key.as_slice()) != own_key && other[alt.clone()] == record[alt.clone()]
+        self.indexes
+            .iter()
+            .zip(&self.alternates)
+            .any(|(index, alt)| match index.get(&record[alt.clone()]) {
+                Some(key) => Some(key.as_slice()) != own_key,
+                None => false,
             })
-        })
     }
 
     fn check_record(&self, record: &[u8]) {
@@ -333,11 +348,9 @@ impl IndexedFile {
             return Status::NOT_OPEN_FOR_READ;
         }
         let range = self.alternates[alternate].clone();
-        let wanted = area[range.clone()].to_vec();
-        let found = self
-            .records
-            .iter()
-            .find(|(_, record)| record[range.clone()] == wanted[..]);
+        let found = self.indexes[alternate]
+            .get(&area[range])
+            .and_then(|key| self.records.get_key_value(key));
         match found {
             Some((key, record)) => {
                 area.copy_from_slice(record);
@@ -387,7 +400,12 @@ impl IndexedFile {
         if self.alternate_clash(record, Some(&key)) {
             return Status::DUPLICATE_KEY;
         }
-        self.records.insert(key, record.to_vec());
+        let old = self.records.insert(key.clone(), record.to_vec());
+        let old = old.expect("checked above");
+        for (index, alt) in self.indexes.iter_mut().zip(&self.alternates) {
+            index.remove(&old[alt.clone()]);
+            index.insert(record[alt.clone()].to_vec(), key.clone());
+        }
         Status::OK
     }
 }
