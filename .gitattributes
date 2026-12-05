@@ -1,0 +1,6 @@
+# Text files are stored and checked out with LF; fixed-format COBOL and
+# recorded goldens must be byte-identical on every platform.
+* text=auto eol=lf
+
+*.pdf binary
+*.png binary

@@ -1,0 +1,15 @@
+[package]
+name = "cobol-decimal"
+version = "0.1.0"
+description = "COBOL numeric fields (DISPLAY, COMP-3, COMP) with GnuCOBOL-exact arithmetic."
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
