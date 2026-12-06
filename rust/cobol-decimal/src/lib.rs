@@ -426,6 +426,20 @@ impl Decimal {
         Decimal::of(a.sub(&b), scale)
     }
 
+    /// The numeric comparison (`IF a < b`): by value, whatever the scales,
+    /// so `-0` equals `0`.
+    pub fn compare(&self, other: &Decimal) -> std::cmp::Ordering {
+        let (a, b, _) = self.aligned(other);
+        let difference = a.sub(&b);
+        if difference.is_zero() {
+            std::cmp::Ordering::Equal
+        } else if difference.is_negative() {
+            std::cmp::Ordering::Less
+        } else {
+            std::cmp::Ordering::Greater
+        }
+    }
+
     /// `cob_decimal_mul`.
     pub fn mul(&self, other: &Decimal) -> Decimal {
         Decimal::of(self.value.mul(&other.value), self.scale + other.scale)

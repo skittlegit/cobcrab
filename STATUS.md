@@ -41,7 +41,7 @@ Tasks run in this order; each depends on the ones before it unless noted.
 | ID | Task | State | Result |
 | --- | --- | --- | --- |
 | X1 | CICS online programs: interpreter or service stubs, cross-checked against cobc first | todo |  |
-| X2 | Unit types (`Days`, `Money`, `RatePct`) in scaffolds, rejecting unit mix-ups at compile time | todo |  |
+| X2 | Unit types (`Days`, `Money`, `RatePct`) in scaffolds, rejecting unit mix-ups at compile time | done | `cobcrab.units` infers classes from the estate's MOVEs, sums and comparisons (products make new units): 174 in CardDemo, money one class of 39 items across 11 programs, the cash credit limit its own. Each class is a generated type with typed accessors; CBTRN02C uses them and still passes the gate. Of 5 cross-class mix-ups planted in CBTRN02C the types reject all 5 at compile time; the goldens miss one (credit check against the cash limit), which the held-out and shadow runs catch. Classes say what the code does, not what it means; MOVEs stay untyped. [X2](docs/tasks/X2.md) |
 | X3 | Kani proofs that a translated slice equals a reference for all inputs | todo |  |
 | X4 | Translation benchmark: does an agent carry bugs over or silently change behaviour? | todo |  |
 | X5 | WASM demo of the crate and an assessment report | todo |  |

@@ -31,10 +31,35 @@
 //!   on bytes libcob would have to guess at, the port stops (exit 70).
 //! - RETURN-CODE is 4 when any transaction is rejected. A duplicate
 //!   transaction id abends (999) after the balances were already updated.
+//!
+//! The arithmetic and the credit check go through the unit classes the
+//! scaffold types (`generated::units`, X2). Checking against the cash
+//! credit limit instead of the credit limit, a mistake that passes every
+//! golden, does not compile:
+//!
+//! ```
+//! use cbtrn02c::generated::records::account_record::AccountRecord;
+//! use cbtrn02c::generated::units::AcctCurrBal;
+//! use cobol_record::units::Unit;
+//! fn over_limit(acct: &AccountRecord, temp: &AcctCurrBal) -> bool {
+//!     acct.acct_credit_limit_unit().unwrap().compare(temp).is_lt()
+//! }
+//! ```
+//!
+//! ```compile_fail
+//! use cbtrn02c::generated::records::account_record::AccountRecord;
+//! use cbtrn02c::generated::units::AcctCurrBal;
+//! use cobol_record::units::Unit;
+//! fn over_limit(acct: &AccountRecord, temp: &AcctCurrBal) -> bool {
+//!     acct.acct_cash_credit_limit_unit().unwrap().compare(temp).is_lt()
+//! }
+//! ```
 
 use cobol_record::cobol_decimal::{Decimal, Field, Pic, Store, Usage};
 use cobol_record::files::{IndexedFile, OpenMode, SequentialFile, Status};
+use cobol_record::units::Unit;
 use cobol_record::RecordError;
+use generated::units::AcctCurrBal;
 
 pub mod generated;
 
@@ -76,16 +101,15 @@ fn wide(value: &Decimal) -> Field {
     field
 }
 
-/// `a < b` for numeric items, as a numeric comparison (negative zero
-/// equals zero).
-fn less(a: &Field, b: &Field) -> bool {
-    let difference = wide(&a.decimal().sub(&b.decimal()));
-    difference.is_negative() && !difference.is_zero()
-}
+/// Without ON SIZE ERROR a store always succeeds: it truncates.
+const TRUNCATES: &str = "without ON SIZE ERROR a store always succeeds";
+
+/// A store into a field wide enough for the value is exact.
+const EXACT: &str = "the wide field holds every value this program computes";
 
 /// A numeric item's value, or a stop if its bytes are not a number libcob
 /// would read the same way.
-fn numeric(value: Result<Field, RecordError>) -> Result<Field, Stop> {
+fn numeric<T>(value: Result<T, RecordError>) -> Result<T, Stop> {
     value.map_err(|e| Stop::InvalidData(e.to_string()))
 }
 
@@ -635,19 +659,20 @@ impl<W: Write> Program<W> {
                 let record = self.s.fd_acctfile_rec.as_bytes();
                 self.s.account_record.set_account_record(record);
                 let acct = &self.s.account_record;
-                let credit = numeric(acct.acct_curr_cyc_credit())?;
-                let debit = numeric(acct.acct_curr_cyc_debit())?;
-                let amount = numeric(self.s.dalytran_record.dalytran_amt())?;
-                let value = credit
-                    .decimal()
-                    .sub(&debit.decimal())
-                    .add(&amount.decimal());
-                // Stored as COMPUTE stores it: truncated to S9(9)V99.
-                self.s.ws_counters.set_ws_temp_bal(&wide(&value));
-                let temp = numeric(self.s.ws_counters.ws_temp_bal())?;
+                let credit = numeric(acct.acct_curr_cyc_credit_unit())?;
+                let debit = numeric(acct.acct_curr_cyc_debit_unit())?;
+                let amount = numeric(self.s.dalytran_record.dalytran_amt_unit())?;
+                // The exact sum, in a field wide enough for it...
+                let mut value = AcctCurrBal(wide(&Decimal::zero()));
+                value.add(&credit, Store::TRUNCATE).expect(EXACT);
+                value.subtract(&debit, Store::TRUNCATE).expect(EXACT);
+                value.add(&amount, Store::TRUNCATE).expect(EXACT);
+                // ...stored as COMPUTE stores it: truncated to S9(9)V99.
+                self.s.ws_counters.set_ws_temp_bal_unit(&value);
+                let temp = numeric(self.s.ws_counters.ws_temp_bal_unit())?;
 
-                let limit = numeric(self.s.account_record.acct_credit_limit())?;
-                if less(&limit, &temp) {
+                let limit = numeric(self.s.account_record.acct_credit_limit_unit())?;
+                if limit.compare(&temp).is_lt() {
                     self.reject(102, b"OVERLIMIT TRANSACTION");
                 }
                 let expiry = self.s.account_record.acct_expiraion_date();
@@ -862,9 +887,10 @@ impl<W: Write> Program<W> {
         balance.move_trancat_acct_id(&mut self.s.card_xref_record.xref_acct_id_stored());
         balance.set_trancat_type_cd(daily.dalytran_type_cd());
         balance.move_trancat_cd(&mut daily.dalytran_cat_cd_stored());
-        let amount = numeric(daily.dalytran_amt())?;
-        let total = add(&numeric(balance.tran_cat_bal())?, &amount);
-        balance.set_tran_cat_bal(&total);
+        let amount = numeric(daily.dalytran_amt_unit())?;
+        let mut total = numeric(balance.tran_cat_bal_unit())?;
+        total.add(&amount, Store::TRUNCATE).expect(TRUNCATES);
+        balance.set_tran_cat_bal_unit(&total);
 
         let record = self.s.tran_cat_bal_record.as_bytes();
         self.s
@@ -905,10 +931,11 @@ impl<W: Write> Program<W> {
     ///       *---------------------------------------------------------------*
     /// ```
     fn p2700_b_update_tcatbal_rec(&mut self) -> Result<(), Stop> {
-        let amount = numeric(self.s.dalytran_record.dalytran_amt())?;
+        let amount = numeric(self.s.dalytran_record.dalytran_amt_unit())?;
         let balance = &mut self.s.tran_cat_bal_record;
-        let total = add(&numeric(balance.tran_cat_bal())?, &amount);
-        balance.set_tran_cat_bal(&total);
+        let mut total = numeric(balance.tran_cat_bal_unit())?;
+        total.add(&amount, Store::TRUNCATE).expect(TRUNCATES);
+        balance.set_tran_cat_bal_unit(&total);
         let record = self.s.tran_cat_bal_record.as_bytes();
         self.s
             .fd_tran_cat_bal_record
@@ -946,16 +973,19 @@ impl<W: Write> Program<W> {
     ///       *---------------------------------------------------------------*
     /// ```
     fn p2800_update_account_rec(&mut self) -> Result<(), Stop> {
-        let amount = numeric(self.s.dalytran_record.dalytran_amt())?;
+        let amount = numeric(self.s.dalytran_record.dalytran_amt_unit())?;
         let acct = &mut self.s.account_record;
-        let balance = add(&numeric(acct.acct_curr_bal())?, &amount);
-        acct.set_acct_curr_bal(&balance);
-        if amount.is_zero() || !amount.is_negative() {
-            let credit = add(&numeric(acct.acct_curr_cyc_credit())?, &amount);
-            acct.set_acct_curr_cyc_credit(&credit);
+        let mut balance = numeric(acct.acct_curr_bal_unit())?;
+        balance.add(&amount, Store::TRUNCATE).expect(TRUNCATES);
+        acct.set_acct_curr_bal_unit(&balance);
+        if amount.0.is_zero() || !amount.0.is_negative() {
+            let mut credit = numeric(acct.acct_curr_cyc_credit_unit())?;
+            credit.add(&amount, Store::TRUNCATE).expect(TRUNCATES);
+            acct.set_acct_curr_cyc_credit_unit(&credit);
         } else {
-            let debit = add(&numeric(acct.acct_curr_cyc_debit())?, &amount);
-            acct.set_acct_curr_cyc_debit(&debit);
+            let mut debit = numeric(acct.acct_curr_cyc_debit_unit())?;
+            debit.add(&amount, Store::TRUNCATE).expect(TRUNCATES);
+            acct.set_acct_curr_cyc_debit_unit(&debit);
         }
 
         let record = self.s.account_record.as_bytes();

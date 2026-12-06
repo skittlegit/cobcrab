@@ -75,7 +75,17 @@ Rust crate for one batch program, for an agent to fill in:
   GnuCOBOL build starts them with (probed under cobc, not computed);
 - its files with their keys;
 - one `todo!()` method per paragraph, carrying the COBOL source and lines;
+- a type per unit class (`units.rs`);
 - a brief with the rules, blockers and hazards.
+
+The unit classes come from `cobcrab.units`. Items the estate's programs
+move, add, subtract or compare together share a class; a product of two
+items is a new one. Each class becomes a type, so a port that adds an
+account number to a balance, or checks a limit against the wrong limit,
+does not compile. In CardDemo, money is one class of 39 items across 11
+programs, and the cash credit limit is a class of its own. Of five such
+mix-ups planted in CBTRN02C, the types reject all five, and the goldens
+miss one: [docs/tasks/X2.md](docs/tasks/X2.md).
 
 `... goldens ...` runs scenarios through the GnuCOBOL build of the original
 and records stdout, exit code and every output file. The crate's tests

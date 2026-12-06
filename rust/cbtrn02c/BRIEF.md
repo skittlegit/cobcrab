@@ -19,6 +19,12 @@ and no model does.
   `target.move_x(&mut source.y_stored())` (and put a signed source back
   with `set_y_stored` when the pictures differ). Reading a value
   (`x()`, a `Field`) is for arithmetic and comparisons only.
+- Arithmetic and comparisons on numeric items go through their unit
+  classes (`src/generated/units.rs`): `x_unit()`, `set_x_unit()` and
+  `cobol_record::units::Unit` (`add`, `subtract`, `compare`). A class
+  is what the estate's code adds, compares or moves together; mixing
+  two does not compile. A product or quotient (COMPUTE with `*`, `/`)
+  uses the fields, `.0`.
 - INITIALIZE of a record is its `initialize()`; READ into an FD area
   is `file.read(record.as_bytes_mut())`.
 - Files go through `cobol_record::files`; status codes are GnuCOBOL's.
