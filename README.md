@@ -192,6 +192,16 @@ the types reject. Plain `cobc -std=ibm` itself misreads that data's sign
 convention unless compiled with `-fsign=EBCDIC`.
 [docs/tasks/R2.md](docs/tasks/R2.md) has the details.
 
+## The demo page
+
+`python -m cobcrab.web` builds `cobol-decimal` to WebAssembly and writes
+`web/index.html`: a form that asks the module what GnuCOBOL stores for a
+value, what a MOVE leaves and what a numeric-edited picture prints, and the
+CardDemo assessment, cutover and silent-fix reports. Serve it with
+`python -m http.server -d web`. The tests replay all 4,070 recorded cobc
+MOVE and editing cases through the compiled module, not just the native
+crate. [docs/tasks/X5.md](docs/tasks/X5.md) has the details.
+
 ## Layout and commands
 
 See [CLAUDE.md](CLAUDE.md) for the layout and commands, and

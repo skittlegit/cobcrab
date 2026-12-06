@@ -84,6 +84,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobol-wasm"
+version = "0.1.0"
+dependencies = [
+ "cobol-decimal",
+]
+
+[[package]]
 name = "cobswait"
 version = "0.1.0"
 dependencies = [

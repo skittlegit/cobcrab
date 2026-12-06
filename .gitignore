@@ -14,3 +14,6 @@ rust/target/
 
 # Fetched corpora (never vendored)
 data/corpora/
+
+# The demo page's module: python -m cobcrab.web builds it
+web/cobol_wasm.wasm

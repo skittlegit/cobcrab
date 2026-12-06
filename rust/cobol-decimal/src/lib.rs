@@ -115,6 +115,53 @@ impl Pic {
         }
     }
 
+    /// A picture as a data description writes it: `S9(7)V99 COMP-3`,
+    /// `9999`, `S9(4) BINARY`. Usage words: DISPLAY (the default), COMP-3
+    /// or PACKED-DECIMAL, COMP, COMP-4 or BINARY.
+    pub fn parse(text: &str) -> Result<Pic, String> {
+        let upper = text.trim().to_ascii_uppercase();
+        let mut words = upper.split_whitespace();
+        let picture = words.next().ok_or("an empty picture")?;
+        let usage = match words.collect::<Vec<_>>().as_slice() {
+            [] | ["DISPLAY"] => Usage::Display,
+            ["COMP-3"] | ["PACKED-DECIMAL"] => Usage::Comp3,
+            ["COMP"] | ["COMP-4"] | ["BINARY"] => Usage::Comp,
+            other => return Err(format!("unknown usage {}", other.join(" "))),
+        };
+        let (signed, rest) = match picture.strip_prefix('S') {
+            Some(rest) => (true, rest),
+            None => (false, picture),
+        };
+        let (int_part, scale_part) = match rest.split_once('V') {
+            Some((a, b)) => (a, b),
+            None => (rest, ""),
+        };
+        let count = |part: &str| -> Result<u32, String> {
+            let mut n = 0u32;
+            let mut chars = part.chars().peekable();
+            while let Some(c) = chars.next() {
+                if c != '9' {
+                    return Err(format!("{picture}: only 9, S and V are numeric"));
+                }
+                if chars.peek() == Some(&'(') {
+                    chars.next();
+                    let digits: String = chars.by_ref().take_while(|&c| c != ')').collect();
+                    n += digits
+                        .parse::<u32>()
+                        .map_err(|_| format!("{picture}: bad repeat ({digits})"))?;
+                } else {
+                    n += 1;
+                }
+            }
+            Ok(n)
+        };
+        let (int_digits, scale) = (count(int_part)?, count(scale_part)?);
+        if int_digits + scale == 0 || int_digits + scale > 38 {
+            return Err(format!("{picture}: 1 to 38 digits"));
+        }
+        Ok(Pic::new(int_digits, scale, signed, usage))
+    }
+
     /// The same picture compiled with another `-fsign=` style.
     pub const fn with_sign_style(self, sign_style: SignStyle) -> Self {
         Pic { sign_style, ..self }
@@ -1697,6 +1744,22 @@ mod tests {
 
     fn f(int: u32, scale: u32, signed: bool, usage: Usage, value: &str) -> Field {
         Field::with_value(Pic::new(int, scale, signed, usage), value).unwrap()
+    }
+
+    #[test]
+    fn pictures_parse_as_written() {
+        let pic = |t| Pic::parse(t).unwrap();
+        assert_eq!(pic("S9(7)V99 COMP-3"), Pic::new(7, 2, true, Usage::Comp3));
+        assert_eq!(pic("9999"), Pic::new(4, 0, false, Usage::Display));
+        assert_eq!(pic("s9(4) binary"), Pic::new(4, 0, true, Usage::Comp));
+        assert_eq!(pic("SV9(3)"), Pic::new(0, 3, true, Usage::Display));
+        assert_eq!(
+            pic("99V9(2)9 PACKED-DECIMAL"),
+            Pic::new(2, 3, false, Usage::Comp3)
+        );
+        for bad in ["", "X(3)", "S9(4) COMP-5", "9(39)", "9(x)", "S"] {
+            assert!(Pic::parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

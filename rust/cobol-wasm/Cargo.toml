@@ -1,0 +1,13 @@
+[package]
+name = "cobol-wasm"
+version = "0.1.0"
+description = "cobol-decimal for the browser: COBOL storage, MOVE and editing as GnuCOBOL does them, behind a tiny text interface"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cobol-decimal = { path = "../cobol-decimal" }

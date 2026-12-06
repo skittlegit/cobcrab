@@ -18,6 +18,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
+      # The demo page's module is built and replayed against the goldens.
+      - run: rustup target add wasm32-unknown-unknown
       - run: ruff check . && ruff format --check .
       # GnuCOBOL 3.2.0 is the version of record; tests that need cobc skip here.
       - run: pytest -q
