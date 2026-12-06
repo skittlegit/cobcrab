@@ -5,6 +5,8 @@ in key order), the PARM and the clock. They are made from the program
 model alone:
 
 - every input empty, then each input missing in turn;
+- for a program that ACCEPTs from SYSIN, its lines (``SYSIN``): numbers
+  as control cards carry them, blanks, text;
 - random estates: files read in sequence drive the run and are filled
   first; files read by key are lookups and get more records, mostly with
   the keys the driving records ask for (``Values``).
@@ -258,6 +260,29 @@ def _file_data(spec: ProgramSpec, f: FileSpec, values: Values, count: int) -> by
     return b"".join(rows[k] for k in sorted(rows))
 
 
+def sysin_lines(rng: random.Random, count: int) -> bytes:
+    """What a program ACCEPTs from SYSIN, a line each: numbers as control
+    cards carry them (zero-filled, short, signed, with a comment after),
+    blanks, and text."""
+
+    def line() -> str:
+        digits = "".join(rng.choice("0123456789") for _ in range(rng.randint(1, 8)))
+        return rng.choice(
+            [
+                digits.rjust(8, "0") + "      A COMMENT",
+                digits.rjust(8, "0"),
+                digits,
+                " " + digits,
+                "-" + digits,
+                "",
+                "        ",
+                "".join(rng.choice(_TEXT) for _ in range(rng.randint(1, 12))),
+            ]
+        )
+
+    return "".join(line() + "\n" for _ in range(count)).encode("ascii")
+
+
 @dataclass
 class Scenario:
     name: str
@@ -286,11 +311,17 @@ def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = 
         files = {f.dd: _file_data(spec, f, values, sizes[f.dd]) for f in inputs}
         return {f.dd: files[f.dd] for f in spec.files if f.dd in files}
 
+    def sysin(files: dict[str, bytes]) -> dict[str, bytes]:
+        if spec.sysin:
+            files[oracle.SYSIN] = sysin_lines(rng, rng.randint(1, len(spec.sysin) + 1))
+        return files
+
     out = [Scenario("empty", {f.dd: b"" for f in inputs}, parm)]
     for missing in inputs:
         files = fill(3)
         del files[missing.dd]
-        out.append(Scenario(f"missing-{missing.dd}", files, parm))
+        out.append(Scenario(f"missing-{missing.dd}", sysin(files), parm))
     for n in range(count):
-        out.append(Scenario(f"random-{n:03d}", fill(rng.randint(1, 8)), parm))
+        files = sysin(fill(rng.randint(1, 8)))
+        out.append(Scenario(f"random-{n:03d}", files, parm))
     return out

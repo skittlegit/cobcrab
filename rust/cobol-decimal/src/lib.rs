@@ -1255,6 +1255,424 @@ fn put_sign(p: &mut u8, sign: i32, style: SignStyle) {
     }
 }
 
+/// A numeric-edited picture (`-ZZZ,ZZZ,ZZZ.ZZ`, `----9`, `Z(9).99-`) as
+/// cobc compiles it: runs of one symbol, `CR` and `DB` one symbol each.
+/// Only the symbols of a standard picture: `9 Z * + - . , V B 0 / $ CR DB`
+/// (`.` the decimal point, `$` the currency sign).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Edited {
+    symbols: Vec<(u8, usize)>,
+    len: usize,
+}
+
+impl Edited {
+    pub fn parse(picture: &str) -> Result<Edited, String> {
+        let upper = picture.to_ascii_uppercase();
+        let text = upper.as_bytes();
+        let mut symbols: Vec<(u8, usize)> = Vec::new();
+        let mut len = 0;
+        let mut i = 0;
+        while i < text.len() {
+            let (symbol, width, mut step) =
+                match text[i] {
+                    b'C' | b'D' => {
+                        let pair = &text[i..(i + 2).min(text.len())];
+                        if pair != b"CR" && pair != b"DB" {
+                            return Err(format!("PIC {picture}: {}", text[i] as char));
+                        }
+                        (text[i], 2, 2)
+                    }
+                    c @ (b'9' | b'Z' | b'*' | b'+' | b'-' | b'.' | b',' | b'B' | b'0' | b'/'
+                    | b'$') => (c, 1, 1),
+                    b'V' => (b'V', 0, 1),
+                    c => return Err(format!("PIC {picture}: {}", c as char)),
+                };
+            let mut times = 1;
+            if text.get(i + step) == Some(&b'(') {
+                let close = text[i + step..]
+                    .iter()
+                    .position(|&c| c == b')')
+                    .ok_or_else(|| format!("PIC {picture}: no )"))?;
+                let count = std::str::from_utf8(&text[i + step + 1..i + step + close])
+                    .ok()
+                    .and_then(|n| n.parse().ok())
+                    .ok_or_else(|| format!("PIC {picture}: bad repeat"))?;
+                times = count;
+                step += close + 1;
+            }
+            len += width * times;
+            match symbols.last_mut() {
+                Some((last, n)) if *last == symbol => *n += times,
+                _ => symbols.push((symbol, times)),
+            }
+            i += step;
+        }
+        Ok(Edited { symbols, len })
+    }
+
+    /// Storage bytes (the print width).
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// What `INITIALIZE` (a MOVE of zero) leaves in the item.
+    pub fn zero(&self) -> Vec<u8> {
+        let mut zero = *b"0";
+        move_edited(&mut zero, Pic::new(1, 0, false, Usage::Display), self)
+    }
+}
+
+impl Field {
+    /// `MOVE field TO edited-item`: the edited item's bytes. A DISPLAY field
+    /// is edited from its bytes; COMP-3 and COMP go through a signed DISPLAY
+    /// temporary of their digits and scale, as libcob's `indirect_move`.
+    pub fn edited(&self, to: &Edited) -> Vec<u8> {
+        match self.pic.usage {
+            Usage::Display => move_edited(&mut self.to_bytes(), self.pic, to),
+            Usage::Comp3 | Usage::Comp => {
+                let pic = Pic::new(self.pic.int_digits, self.pic.scale, true, Usage::Display)
+                    .with_sign_style(self.pic.sign_style);
+                let mut temp = Field::new(pic);
+                temp.store(&self.decimal(), Store::TRUNCATE)
+                    .expect("a MOVE without ON SIZE ERROR always stores");
+                move_edited(&mut temp.to_bytes(), pic, to)
+            }
+        }
+    }
+}
+
+/// `MOVE source TO edited-item` from a numeric DISPLAY item, on its bytes,
+/// transcribed from libcob 3.2's `cob_move_display_to_edited` (with `.` as
+/// the decimal point, `$` as the currency sign, no BLANK WHEN ZERO). The
+/// source's digits are taken as they are, aligned on the decimal point; a
+/// signed source's overpunch is undone for the edit and put back after, as
+/// [`move_display`] does. Returns the edited item's bytes.
+pub fn move_edited(source: &mut [u8], from: Pic, to: &Edited) -> Vec<u8> {
+    assert_eq!(
+        from.usage,
+        Usage::Display,
+        "move_edited edits DISPLAY items"
+    );
+    assert_eq!(source.len(), from.byte_len(), "source length");
+    const DEC: u8 = b'.';
+    const CURRENCY: u8 = b'$';
+    let last = source.len() - 1;
+    let sign = if from.signed {
+        get_sign(&mut source[last], from.sign_style)
+    } else {
+        0
+    };
+    let neg = sign < 0;
+    let size = to.len;
+    let mut out = vec![b' '; size];
+
+    // Digit positions before the decimal point, sign and currency included.
+    let mut count = 0usize;
+    let (mut count_sign, mut count_curr) = (true, true);
+    for &(c, repeat) in &to.symbols {
+        match c {
+            b'9' | b'Z' | b'*' => {
+                count += repeat;
+                count_sign = false;
+                count_curr = false;
+            }
+            CURRENCY if count_curr => count += repeat,
+            b'+' | b'-' if count_sign => count += repeat,
+            b'V' | DEC => break,
+            _ => {}
+        }
+    }
+
+    let max = source.len() as i64;
+    let mut src = max - from.scale as i64 - count as i64;
+    let next = |src: &mut i64| -> u8 {
+        let x = if (0..max).contains(src) {
+            source[*src as usize]
+        } else {
+            b'0'
+        };
+        *src += 1;
+        x
+    };
+    let mut dst: i64 = 0;
+    let mut end: i64 = size as i64;
+    let mut decimal_point: Option<i64> = None;
+    let (mut trailing_sign, mut trailing_curr) = (false, false);
+    let (mut is_zero, mut suppress_zero) = (true, true);
+    let mut sign_first = 0;
+    let mut has_b = false;
+    let mut pad = b' ';
+    let (mut sign_symbol, mut curr_symbol) = (0u8, 0u8);
+    let mut floating_insertion = false;
+    let mut last_fixed_insertion_pos: Option<i64> = None;
+    let mut last_fixed_insertion_char = 0u8;
+
+    for &(c, repeat) in &to.symbols {
+        let mut n = repeat;
+        while n > 0 {
+            let at = dst as usize;
+            match c {
+                b'9' => {
+                    let x = next(&mut src);
+                    if x != b'0' {
+                        is_zero = false;
+                    }
+                    suppress_zero = false;
+                    trailing_sign = true;
+                    trailing_curr = true;
+                    out[at] = x;
+                }
+                b'Z' | b'*' => {
+                    let x = next(&mut src);
+                    if x != b'0' {
+                        is_zero = false;
+                        suppress_zero = false;
+                    }
+                    trailing_sign = true;
+                    trailing_curr = true;
+                    pad = if c == b'*' { b'*' } else { b' ' };
+                    out[at] = if suppress_zero { pad } else { x };
+                }
+                b'+' | b'-' | CURRENCY => {
+                    let x = next(&mut src);
+                    if x != b'0' {
+                        is_zero = false;
+                        suppress_zero = false;
+                    }
+                    let trailing = if c == CURRENCY {
+                        trailing_curr
+                    } else {
+                        trailing_sign
+                    };
+                    if trailing {
+                        out[at] = if c == CURRENCY {
+                            CURRENCY
+                        } else if neg && !is_zero {
+                            b'-'
+                        } else if c == b'+' {
+                            b'+'
+                        } else {
+                            b' '
+                        };
+                        end -= 1;
+                    } else if dst == 0 || suppress_zero {
+                        out[at] = pad;
+                        if c == CURRENCY {
+                            curr_symbol = CURRENCY;
+                        } else {
+                            sign_symbol = c;
+                            if curr_symbol == 0 {
+                                sign_first += 1;
+                            }
+                        }
+                    } else {
+                        out[at] = x;
+                    }
+                    if n > 1 || last_fixed_insertion_char == c {
+                        floating_insertion = true;
+                    } else if !trailing {
+                        if let Some(pos) = last_fixed_insertion_pos {
+                            out[pos as usize] = last_fixed_insertion_char;
+                        }
+                        last_fixed_insertion_pos = Some(dst);
+                        last_fixed_insertion_char = c;
+                    }
+                }
+                DEC => {
+                    out[at] = DEC;
+                    decimal_point = Some(dst);
+                }
+                b',' => out[at] = if suppress_zero { pad } else { b',' },
+                b'V' => {
+                    dst -= 1;
+                    decimal_point = Some(dst);
+                }
+                b'0' | b'/' => out[at] = c,
+                b'B' => {
+                    if suppress_zero {
+                        out[at] = pad;
+                    } else {
+                        out[at] = b'B';
+                        has_b = true;
+                    }
+                }
+                b'C' | b'D' => {
+                    end = dst;
+                    let text: &[u8; 2] = if !(neg && !is_zero) {
+                        b"  "
+                    } else if c == b'C' {
+                        b"CR"
+                    } else {
+                        b"DB"
+                    };
+                    out[at..at + 2].copy_from_slice(text);
+                    dst += 1;
+                }
+                _ => unreachable!("Edited::parse admits no other symbol"),
+            }
+            n -= 1;
+            dst += 1;
+        }
+    }
+
+    if sign_symbol != 0 {
+        if neg && !is_zero {
+            sign_symbol = b'-';
+        } else if sign_symbol != b'+' {
+            sign_symbol = b' ';
+        }
+    }
+
+    if suppress_zero {
+        // All digits are zeros.
+        if pad == b' ' {
+            out.fill(b' ');
+        } else {
+            for byte in out.iter_mut().filter(|b| **b != DEC) {
+                *byte = pad;
+            }
+        }
+    } else {
+        // A zero after the decimal point where a suppressed digit was.
+        if let Some(point) = decimal_point {
+            for i in (point + 1)..end {
+                let byte = &mut out[i as usize];
+                if !matches!(byte, b'0'..=b'9' | b',' | b'.' | b'+' | b'-' | b'/' | b'B') {
+                    *byte = b'0';
+                }
+            }
+        }
+        // The sign or currency symbol at the start.
+        if sign_symbol != 0 || curr_symbol != 0 {
+            if floating_insertion {
+                let mut at = end - 1;
+                while at > 0 && out[at as usize] != b' ' {
+                    at -= 1;
+                }
+                out[at as usize] = if sign_symbol != 0 && curr_symbol != 0 {
+                    if sign_first > 0 {
+                        curr_symbol
+                    } else {
+                        sign_symbol
+                    }
+                } else if sign_symbol != 0 {
+                    sign_symbol
+                } else {
+                    curr_symbol
+                };
+            } else if let Some(pos) = last_fixed_insertion_pos {
+                out[pos as usize] = if last_fixed_insertion_char == CURRENCY {
+                    curr_symbol
+                } else {
+                    sign_symbol
+                };
+            }
+        }
+        // Leading Bs become the pad, the others spaces.
+        if has_b {
+            let mut leading = true;
+            for byte in &mut out[..end as usize] {
+                if *byte == b'B' {
+                    *byte = if leading { pad } else { b' ' };
+                } else {
+                    leading = false;
+                }
+            }
+        }
+    }
+
+    if from.signed {
+        put_sign(&mut source[last], sign, from.sign_style);
+    }
+    out
+}
+
+/// `MOVE alphanumeric TO numeric`, as libcob 3.2 does it
+/// (`cob_move_alphanum_to_display`; for a COMP or COMP-3 target through a
+/// signed DISPLAY temporary of 76 digits, 38 of them decimals, as
+/// `indirect_move` does). Leading blanks and one `+` or `-` are skipped;
+/// digits are counted up to the decimal point and aligned on it, the
+/// high-order ones that do not fit dropped; blanks and commas among them
+/// are ignored. Any other byte, or a second decimal point, among the digits
+/// moved makes the result zero.
+pub fn move_alphanumeric(source: &[u8], to: &mut Field) {
+    let (pic, scale) = match to.pic.usage {
+        Usage::Display => (to.pic, to.pic.scale as usize),
+        Usage::Comp | Usage::Comp3 => (
+            Pic::new(
+                DIVISION_DIGITS as u32,
+                DIVISION_DIGITS as u32,
+                true,
+                Usage::Display,
+            ),
+            DIVISION_DIGITS as usize,
+        ),
+    };
+    let size = pic.digits() as usize;
+    let mut digits = vec![0u8; size];
+    let space = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r');
+    let mut s = source
+        .iter()
+        .position(|&b| !space(b))
+        .unwrap_or(source.len());
+    let mut negative = false;
+    if s < source.len() && matches!(source[s], b'+' | b'-') {
+        negative = source[s] == b'-';
+        s += 1;
+    }
+    let count = source[s..]
+        .iter()
+        .take_while(|&&b| b != b'.')
+        .filter(|b| b.is_ascii_digit())
+        .count();
+    let int_size = size - scale;
+    let mut d = 0;
+    if count < int_size {
+        d = int_size - count;
+    } else {
+        for _ in int_size..count {
+            while !source[s].is_ascii_digit() {
+                s += 1;
+            }
+            s += 1;
+        }
+    }
+    let mut points = 0;
+    let mut valid = true;
+    while s < source.len() && d < size {
+        let b = source[s];
+        if b.is_ascii_digit() {
+            digits[d] = b - b'0';
+            d += 1;
+        } else if b == b'.' {
+            points += 1;
+            if points > 1 {
+                valid = false;
+                break;
+            }
+        } else if !(space(b) || b == b',') {
+            valid = false;
+            break;
+        }
+        s += 1;
+    }
+    if !valid {
+        digits.iter_mut().for_each(|d| *d = 0);
+        negative = false;
+    }
+    let mut moved = Field::new(pic);
+    moved.write(&Field::number(digits.into_iter(), size), negative);
+    if pic == to.pic {
+        *to = moved;
+    } else {
+        to.move_from(&moved);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

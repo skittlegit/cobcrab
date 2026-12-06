@@ -1,10 +1,13 @@
 //! What every ported batch program needs from its run time, as GnuCOBOL
 //! 3.2 provides it to the original: how a run stops and the exit code the
 //! shell sees, FUNCTION CURRENT-DATE (fixed by `COB_CURRENT_DATE` for
-//! tests), DISPLAY, and STRING ... DELIMITED BY SIZE.
+//! tests), DISPLAY, STRING ... DELIMITED BY SIZE, ACCEPT FROM SYSIN, and
+//! the call log of the oracle's routine models.
 
 use std::fmt;
-use std::io::{self, Write};
+use std::fs::{File, OpenOptions};
+use std::io::{self, BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Why a program stopped before its GOBACK.
@@ -205,5 +208,89 @@ mod tests {
         assert_eq!(parm_area(b"2022071800", 12), b"\x00\x0a2022071800".to_vec());
         assert_eq!(parm_area(b"20220718", 12), b"\x00\x0820220718  ".to_vec());
         assert_eq!(parm_area(b"", 4), b"\x00\x00  ".to_vec());
+    }
+}
+
+/// The call log of the oracle's routine models (`routines/*.cbl`): a
+/// routine the estate has only in assembler runs under the oracle as a
+/// COBOL model that appends `NAME|HEX` (its arguments' bytes in hex) to
+/// `CALLS` for each call. A port logs the same line before it does the
+/// routine's work, so the goldens check every call and its arguments. With
+/// no path (a run outside the gate) nothing is logged.
+#[derive(Clone, Debug)]
+pub struct CallLog {
+    path: Option<PathBuf>,
+}
+
+impl CallLog {
+    pub fn new(path: Option<PathBuf>) -> Self {
+        CallLog { path }
+    }
+
+    /// Whether calls are logged: the gate's runs, where the oracle's model
+    /// would log them (and, like MVSWAIT's model, not wait).
+    pub fn is_logging(&self) -> bool {
+        self.path.is_some()
+    }
+
+    /// Append `name|HEX` for one call, as the model's LINE SEQUENTIAL WRITE
+    /// does (OPEN EXTEND of an OPTIONAL file creates it).
+    pub fn log(&self, name: &str, arguments: &[&[u8]]) -> Result<(), Stop> {
+        let Some(path) = &self.path else {
+            return Ok(());
+        };
+        let mut line = format!("{name}|");
+        for byte in arguments.iter().flat_map(|a| a.iter()) {
+            line.push_str(&format!("{byte:02X}"));
+        }
+        line.push('\n');
+        let mut file = OpenOptions::new().create(true).append(true).open(path)?;
+        file.write_all(line.as_bytes())?;
+        Ok(())
+    }
+}
+
+/// ACCEPT item FROM SYSIN, as libcob 3.2 does it (`cob_accept`): each
+/// ACCEPT reads one line of standard input, without its newline, and MOVEs
+/// it to the item; at the end of the input the line is a single space.
+pub struct Sysin {
+    input: Box<dyn BufRead>,
+}
+
+impl Sysin {
+    /// SYSIN from `path` (a missing file reads as an empty one), or from
+    /// standard input when there is no path.
+    pub fn open(path: Option<&Path>) -> Result<Self, Stop> {
+        let input: Box<dyn BufRead> = match path {
+            None => Box::new(io::stdin().lock()),
+            Some(path) => match File::open(path) {
+                Ok(file) => Box::new(BufReader::new(file)),
+                Err(e) if e.kind() == io::ErrorKind::NotFound => Box::new(io::empty()),
+                Err(e) => return Err(e.into()),
+            },
+        };
+        Ok(Sysin { input })
+    }
+
+    /// The next line, as libcob reads it.
+    pub fn line(&mut self) -> Result<Vec<u8>, Stop> {
+        let mut line = Vec::new();
+        self.input.read_until(b'\n', &mut line)?;
+        if line.last() == Some(&b'\n') {
+            line.pop();
+        } else if line.is_empty() {
+            line.push(b' ');
+        }
+        Ok(line)
+    }
+
+    /// ACCEPT into an alphanumeric item: the line, cut or padded with
+    /// spaces to the item's length.
+    pub fn accept(&mut self, item: &mut [u8]) -> Result<(), Stop> {
+        let line = self.line()?;
+        let n = line.len().min(item.len());
+        item[..n].copy_from_slice(&line[..n]);
+        item[n..].fill(b' ');
+        Ok(())
     }
 }

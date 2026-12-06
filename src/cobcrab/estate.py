@@ -370,6 +370,8 @@ class FileControl:
     records: list[str] = field(default_factory=list)  # 01s under the FD
     opens: set[str] = field(default_factory=set)  # INPUT OUTPUT I-O EXTEND
     into: set[str] = field(default_factory=set)  # READ ... INTO / WRITE ... FROM
+    # RECORD IS VARYING IN SIZE [FROM min] TO max DEPENDING ON item
+    varying: tuple[int, int, str | None] | None = None
 
 
 @dataclass
@@ -648,6 +650,8 @@ def _data_division(tokens: list[Token], files: dict[str, FileControl]) -> list[D
             continue
         if head in {"FD", "SD"} and len(sentence) > 1:
             fd = sentence[1].text
+            if fd in files:
+                files[fd].varying = _varying([t.text for t in sentence])
             continue
         if not head.isdigit():
             continue
@@ -671,6 +675,28 @@ def _data_division(tokens: list[Token], files: dict[str, FileControl]) -> list[D
                 files[fd].records.append(name)
         data.append(d)
     return data
+
+
+def _varying(texts: list[str]) -> tuple[int, int, str | None] | None:
+    """``RECORD IS VARYING IN SIZE [FROM min] TO max [DEPENDING ON item]``
+    of an FD: (min, max, item)."""
+
+    if "VARYING" not in texts:
+        return None
+    rest = texts[texts.index("VARYING") :]
+
+    def after(word: str) -> str | None:
+        if word not in rest:
+            return None
+        k = rest.index(word) + 1
+        if k < len(rest) and rest[k] == "ON":
+            k += 1
+        return rest[k] if k < len(rest) else None
+
+    low, high = after("FROM"), after("TO")
+    if high is None or not high.isdigit():
+        return None
+    return (int(low) if low and low.isdigit() else 0, int(high), after("DEPENDING"))
 
 
 def _procedure(

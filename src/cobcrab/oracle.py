@@ -4,7 +4,12 @@ The behaviour oracle for every scaffold, as R4 built it for CBACT04C:
 
 - the program is compiled with cobc (``-std=ibm`` and the estate's sign
   convention) together with stubs for the LE services it CALLs
-  (``CEE3ABD``: end the run with the abend code as the return code);
+  (``CEE3ABD``: end the run with the abend code as the return code) and
+  the COBOL models of the assembler routines it CALLs (``routines/``);
+  each model appends a line per call to the call log (``CALLS``), which is
+  an output of the run like any file;
+- what the program ACCEPTs from SYSIN is the ``SYSIN`` input, given to it
+  on standard input as libcob reads it;
 - a program run with a JCL PARM gets a driver that passes it the way z/OS
   does (a halfword length, then the text);
 - every indexed file it reads is built from its unloaded form
@@ -26,10 +31,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import cobc
-from .program import FileSpec, ProgramSpec
+from .program import ROUTINES, FileSpec, ProgramSpec
 
 NOW = "2022/07/19 01:02:03.00"  # the fraction makes cobc's hundredths 00
 SIGN_FLAGS = {"ebcdic": ("-fsign=EBCDIC",), "ascii": ()}
+CALL_LOG = "CALLS"  # where the routine models log their calls
+SYSIN = "SYSIN"  # the input a program ACCEPTs, a line per ACCEPT
 TRACE_FORMAT = "%L|%S"  # each traced line: its number, then what ran
 
 _STUBS = {
@@ -100,6 +107,19 @@ def inputs(spec: ProgramSpec) -> list[FileSpec]:
 
 def outputs(spec: ProgramSpec) -> list[FileSpec]:
     return [f for f in spec.files if f.opens & {"OUTPUT", "I-O", "EXTEND"}]
+
+
+def output_names(spec: ProgramSpec) -> list[str]:
+    """What a run's outputs are named: each output file's DD, then the
+    call log if the program calls a modelled routine."""
+
+    return [f.dd for f in outputs(spec)] + ([CALL_LOG] if spec.modelled else [])
+
+
+def stdin(spec: ProgramSpec, files: dict[str, bytes]) -> bytes | None:
+    """Standard input for a run: SYSIN, for a program that ACCEPTs it."""
+
+    return files.get(SYSIN, b"") if spec.sysin else None
 
 
 def _record_fields(prefix: str, f: FileSpec) -> list[str]:
@@ -278,6 +298,9 @@ def build(
     )
     sources = [(root / spec.path).resolve()]
     for call in spec.calls:
+        if call in spec.modelled:
+            sources.append(ROUTINES / f"{call}.cbl")
+            continue
         stub = work / f"{call}.cbl"
         stub.write_text(stub_source(call), encoding="ascii", newline="\n")
         sources.append(stub)
@@ -357,7 +380,12 @@ def run(
             (run_dir / f"{dd}.IMG").unlink()
     command = [str(b.program)] + ([parm or ""] if b.spec.takes_parm else [])
     ran = subprocess.run(
-        command, cwd=run_dir, env=env, capture_output=True, timeout=timeout
+        command,
+        cwd=run_dir,
+        env=env,
+        input=stdin(b.spec, files),
+        capture_output=True,
+        timeout=timeout,
     )
     if b.unloader is not None:
         subprocess.run([str(b.unloader)], cwd=run_dir, check=True, capture_output=True)
@@ -368,6 +396,8 @@ def run(
             result[f.dd] = _read(run_dir / f"{f.dd}.OUT")
         else:
             result[f.dd] = _read(run_dir / f.dd)
+    if b.spec.modelled:
+        result[CALL_LOG] = _read(run_dir / CALL_LOG)
     return Outcome(ran.stdout, ran.returncode, result)
 
 

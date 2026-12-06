@@ -88,6 +88,7 @@ class Item:
     redefines: str | None = None
     conditions: dict[str, list[str]] = field(default_factory=dict)
     children: list[Item] = field(default_factory=list)
+    edited: str | None = None  # a numeric-edited picture, laid out as text
     offset: int = 0  # relative to the parent's start
     length: int = 0  # bytes of one occurrence
 
@@ -112,6 +113,7 @@ class Field:
     views: tuple[str, ...]  # REDEFINES bases and views this item lies in
     line: int
     subscripts: tuple[int, ...] = ()
+    edited: str | None = None  # a numeric-edited picture, laid out as text
 
 
 @dataclass
@@ -159,6 +161,7 @@ def _flatten(
                 views=views,
                 line=item.line,
                 subscripts=subs,
+                edited=item.edited,
             )
         )
         for child in item.children:
@@ -347,9 +350,11 @@ def parse_entries(
             continue
         item = Item(level=level, name=name, line=line)
         if "picture" in clauses:
-            item.pic, item.alnum = _picture(
-                str(clauses["picture"]), where, edited_as_text
-            )
+            picture = str(clauses["picture"])
+            item.pic, item.alnum = _picture(picture, where, edited_as_text)
+            upper = picture.upper()
+            if item.alnum is not None and not re.search(r"[XA]", upper):
+                item.edited = upper
         item.occurs = int(clauses.get("occurs", 1))  # type: ignore[arg-type]
         item.redefines = clauses.get("redefines")  # type: ignore[assignment]
         item.usage = str(clauses.get("usage", "display"))

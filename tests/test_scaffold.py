@@ -18,6 +18,7 @@ HAVE_CORPUS = (scaffold.CARDDEMO / "cbl" / "CBACT04C.cbl").is_file()
 
 # CardDemo's batch programs the oracle runs, and those cobc itself rejects.
 RUNNABLE = {
+    "CBACT01C",
     "CBACT02C",
     "CBACT03C",
     "CBACT04C",
@@ -25,6 +26,7 @@ RUNNABLE = {
     "CBTRN01C",
     "CBTRN02C",
     "CBTRN03C",
+    "COBSWAIT",
 }
 COBC_REJECTS = {"CBEXPORT", "CBIMPORT", "CBSTM03A"}
 
@@ -72,7 +74,7 @@ def test_the_program_model_reads_linkage_views_and_the_jcl_parm():
     assert spec.takes_parm and spec.using == ["LK-PARM"]
     assert (spec.parm, spec.parm_where) == ("2026", "jcl/LOAD.jcl:14")
     assert spec.file("IN-FILE").views == ["REC-LAYOUT"]
-    assert "CALL SUBPGM: no stub or port" in spec.blockers
+    assert "CALL SUBPGM: no stub, model or port" in spec.blockers
 
 
 _REDEFINED = """\
@@ -121,7 +123,7 @@ def test_a_scaffold_without_cobc(tmp_path, monkeypatch):
     files = (out / "src" / "generated" / "files.rs").read_text()
     assert "SequentialFile::new(&files.infile, 20)" in files
     brief = (out / "BRIEF.md").read_text()
-    assert "CALL SUBPGM: no stub or port" in brief
+    assert "CALL SUBPGM: no stub, model or port" in brief
     assert "NEXT SENTENCE at cbl/MAINPGM.cbl:" in brief
     # Regenerating replaces the generated code and keeps the translator's.
     (out / "src" / "lib.rs").write_text("// translated\n")
@@ -251,3 +253,33 @@ def test_an_untranslated_scaffold_is_clean_and_fails_its_goldens(checked):
     test = cargo("test", "--quiet")
     assert test.returncode != 0
     assert "scenarios differ" in test.stdout + test.stderr
+
+
+@needs_corpus
+def test_modelled_routines_and_sysin_are_not_blockers():
+    """R9: CBACT01C and COBSWAIT CALL assembler routines the oracle has COBOL
+    models of; COBSWAIT ACCEPTs from SYSIN."""
+
+    cbact01c = program.load(scaffold.CARDDEMO, "CBACT01C")
+    assert cbact01c.blockers == []
+    assert cbact01c.modelled == ["COBDATFT"] and cbact01c.sysin == []
+    assert cbact01c.file("VBRC-FILE").varying == (10, 80, "WS-RECD-LEN")
+    cobswait = program.load(scaffold.CARDDEMO, "COBSWAIT")
+    assert cobswait.blockers == []
+    assert cobswait.modelled == ["MVSWAIT"] and cobswait.sysin == ["PARM-VALUE"]
+    assert oracle.output_names(cobswait) == [oracle.CALL_LOG]
+    files = scaffold.files_rs(cobswait)
+    assert "pub sysin: Option<PathBuf>," in files
+    assert 'std::env::var_os("COBCRAB_CALLS")' in files
+    made = scenarios.scenarios(cobswait, "ebcdic")
+    assert made[0].files == {} and all(oracle.SYSIN in s.files for s in made[1:])
+    assert oracle.stdin(cobswait, {}) == b""
+    assert oracle.stdin(cbact01c, {oracle.SYSIN: b"1\n"}) is None
+
+
+@needs_corpus
+def test_blockers_say_what_no_port_can_get_around():
+    cbstm03a = program.load(scaffold.CARDDEMO, "CBSTM03A")
+    tab, blocks = cbstm03a.blockers[:2]
+    assert tab.startswith("cpy/CUSTREC.cpy:6: a tab takes the code past column 72")
+    assert "SET ADDRESS OF PSA-BLOCK TO PSAPTR (cbl/CBSTM03A.CBL:266)" in blocks

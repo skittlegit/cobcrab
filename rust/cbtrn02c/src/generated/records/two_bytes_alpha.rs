@@ -78,8 +78,9 @@ impl TwoBytesAlpha {
         &mut self.bytes
     }
 
-    /// `INITIALIZE TWO-BYTES-ALPHA`: numeric items to zero, the others
-    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    /// `INITIALIZE TWO-BYTES-ALPHA`: numeric items to zero (edited ones
+    /// to zero edited), the others to spaces; FILLER and REDEFINES
+    /// views keep their bytes.
     pub fn initialize(&mut self) {
         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
         cobol_record::initialize(&mut self.bytes, &SPECS[2]);

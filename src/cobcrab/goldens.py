@@ -5,17 +5,22 @@ fields with their own PIC and VALUE, never bare literals, so ``cobc`` cannot
 fold the expression at compile time. A ``raw-move`` case MOVEs between two
 DISPLAY items whose source holds any bytes (a REDEFINES of ``PIC X``, its
 VALUE in hex): spaces, letters, NULs, as real files do; it records the
-target's bytes and the source's as the MOVE leaves them.
+target's bytes and the source's as the MOVE leaves them. An ``edit`` case
+MOVEs a numeric item into a numeric-edited one (``-ZZZ,ZZZ,ZZZ.ZZ``,
+``----9``, ``$$,$$9.99CR``) and records the edited bytes, and what
+INITIALIZE leaves in the edited item first. A ``text-move`` case MOVEs an
+alphanumeric item (``PIC X``, as ACCEPT FROM SYSIN fills one) into a
+numeric item of any usage and records the target's bytes.
 
 Cases are rendered in batches into one fixed-format program each,
 compiled and run with GnuCOBOL (``cobc.run``, ``-std=ibm``). The recorded
 display form, storage bytes (``FUNCTION HEX-OF``), and size-error flag
 become the expected values the Rust tests replay.
 
-    python -m cobcrab.goldens --n 4000 --seed 1 --raw 1000 \
-        --out rust/cobol-decimal/tests/goldens.jsonl
+    python -m cobcrab.goldens --n 4000 --seed 1 --raw 1000 --edit 1000 \
+        --text 500 --out rust/cobol-decimal/tests/goldens.jsonl
     python -m cobcrab.goldens --n 4000 --seed 4 --sign ebcdic --raw 1000 \
-        --out rust/cobol-decimal/tests/goldens-ebcdic.jsonl
+        --edit 1000 --text 500 --out rust/cobol-decimal/tests/goldens-ebcdic.jsonl
 
 ``--sign ebcdic`` compiles with ``-fsign=EBCDIC``: signed DISPLAY fields then
 carry the IBM overpunch letters (``{A-I}`` positive, ``}J-R`` negative), the
@@ -88,7 +93,7 @@ class Case(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     case_id: str
-    kind: Literal["move", "compute", "raw-move"]
+    kind: Literal["move", "compute", "raw-move", "edit", "text-move"]
     operands: list[Operand]
     expr: Expr
     target: Pic
@@ -96,6 +101,7 @@ class Case(BaseModel):
     rounded: bool
     on_size_error: bool
     sign: Sign = "ascii"
+    edited: str = ""  # edit: the target's numeric-edited picture
 
 
 class Expected(BaseModel):
@@ -105,6 +111,7 @@ class Expected(BaseModel):
     hex: str
     size_error: bool
     source_hex: str = ""  # raw-move: the source's bytes after the MOVE
+    initialized_hex: str = ""  # edit: the target after INITIALIZE
 
 
 class Golden(Case):
@@ -247,6 +254,133 @@ def generate_raw(n: int, seed: int, sign: Sign = "ascii", first: int = 0) -> lis
     return cases
 
 
+def _edited_picture(rng: random.Random) -> str:
+    """A numeric-edited picture cobc accepts: an integer part of 9s, or
+    suppression (Z or *) then 9s, or a floating string (+, - or $), with
+    commas and B, 0, / insertions; a decimal part; a fixed or trailing sign,
+    CR or DB, or a fixed currency sign."""
+
+    digits = rng.randint(1, 10)
+    style = rng.choice(["9", "Z", "Z", "*", "float", "float"])
+    if style == "float":
+        floater = rng.choice("+-$")
+        floating = rng.randint(2, digits + 1)
+        body = [floater] * floating + ["9"] * (digits + 1 - floating)
+    else:
+        floater = ""
+        suppressed = rng.randint(1, digits) if style != "9" else 0
+        body = [style] * suppressed + ["9"] * (digits - suppressed)
+    # Commas every three positions from the right, sometimes.
+    if rng.random() < 0.5 and len(body) > 3:
+        for at in range(len(body) - 3, 0, -3):
+            body.insert(at, ",")
+    if rng.random() < 0.15 and len(body) > 2:
+        body.insert(rng.randint(1, len(body) - 1), rng.choice("B0/"))
+    all_suppressed = style in ("Z", "*") and "9" not in body
+    scale = rng.choice([0, 0, 1, 2, 2, 3])
+    fraction = ""
+    if scale:
+        if all_suppressed and rng.random() < 0.5:
+            fraction = "." + style * scale
+        else:
+            fraction = "." + "9" * scale
+    text = "".join(body) + fraction
+    signs = ["", "+", "-", "+", "-", "CR", "DB"]
+    if floater in "+-" and floater:
+        sign = ""  # the floating string is the sign
+    else:
+        sign = rng.choice(signs)
+    if sign in ("CR", "DB"):
+        text += sign
+    elif sign and rng.random() < 0.5:
+        text = sign + text if floater != "$" else text + sign
+    elif sign:
+        text += sign
+    if not floater and not text.startswith(("+", "-")) and rng.random() < 0.2:
+        text = "$" + text
+    return text
+
+
+def generate_edit(
+    n: int, seed: int, sign: Sign = "ascii", first: int = 0
+) -> list[Case]:
+    """``n`` edit cases, numbered from ``first``, from their own random
+    stream: a numeric item of any usage MOVEd to a numeric-edited one."""
+
+    rng = random.Random(f"edit-{seed}")
+    cases: list[Case] = []
+    for index in range(first, first + n):
+        usage: Usage = rng.choice(["display", "display", "comp-3", "comp"])
+        source = Pic(
+            int_digits=rng.randint(1, 12),
+            scale=rng.randint(0, 4),
+            signed=rng.random() < 0.6,
+            usage=usage,
+        )
+        value = "0" if rng.random() < 0.15 else _value(rng, source)
+        cases.append(
+            Case(
+                case_id=f"C{index:05d}",
+                kind="edit",
+                operands=[Operand(pic=source, value=value)],
+                expr=["v", 0],
+                target=source,
+                initial="0",
+                rounded=False,
+                on_size_error=False,
+                sign=sign,
+                edited=_edited_picture(rng),
+            )
+        )
+    return cases
+
+
+def _text(rng: random.Random, size: int) -> bytes:
+    """What a card or a PARM holds: blanks, a sign, digits, a decimal point,
+    a comma; sometimes a letter or a tab; sometimes more digits than fit."""
+
+    if rng.random() < 0.15:
+        return bytes(rng.choice(b"0123456789  +-.,AZx\t") for _ in range(size))
+    text = " " * rng.choice([0, 0, 0, 1, 3])
+    text += rng.choice(["", "", "", "+", "-"])
+    text += "".join(rng.choice("0123456789") for _ in range(rng.randint(0, 14)))
+    if rng.random() < 0.3:
+        text += "." + "".join(
+            rng.choice("0123456789") for _ in range(rng.randint(0, 5))
+        )
+    if rng.random() < 0.05:
+        text += rng.choice([",", "-", "A", "..", " 7"])
+    return text.encode("ascii")[:size].ljust(size, b" ")
+
+
+def generate_text(
+    n: int, seed: int, sign: Sign = "ascii", first: int = 0
+) -> list[Case]:
+    """``n`` text-move cases, numbered from ``first``, from their own random
+    stream: an alphanumeric item MOVEd to a numeric one of any usage."""
+
+    rng = random.Random(f"text-{seed}")
+    cases: list[Case] = []
+    for index in range(first, first + n):
+        target = _pic(rng, 12, 4)
+        size = rng.randint(1, 20)
+        source = Pic(int_digits=size, scale=0, signed=False, usage="display")
+        cases.append(
+            Case(
+                case_id=f"C{index:05d}",
+                kind="text-move",
+                operands=[Operand(pic=source, value=_text(rng, size).hex().upper())],
+                expr=["v", 0],
+                target=target,
+                initial="0",
+                rounded=False,
+                on_size_error=False,
+                sign=sign,
+            )
+        )
+    return cases
+
+
 # --------------------------------------------------------------------------
 # rendering and parsing
 # --------------------------------------------------------------------------
@@ -290,8 +424,36 @@ def render(cases: list[Case]) -> str:
     procedure: list[str] = []
     for case in cases:
         target = _target_name(case)
+        if case.kind == "edit":
+            source = _operand_name(case, 0)
+            operand = case.operands[0]
+            data.append(f"       01 {target} PIC {case.edited}.")
+            data.append(f"       01 {source} PIC {operand.pic.clause()}")
+            data.append(f"           VALUE {operand.value}.")
+            procedure += _wrap(["INITIALIZE", target])
+            procedure += _wrap(
+                ["DISPLAY", f'"{case.case_id}|"', "FUNCTION", f"HEX-OF({target})"]
+                + ['"|I"']
+            )
+            procedure += _wrap(["MOVE", source, "TO", target])
+            procedure += _wrap(
+                ["DISPLAY", f'"{case.case_id}|"', "FUNCTION", f"HEX-OF({target})"]
+                + ['"|E"']
+            )
+            continue
         data.append(f"       01 {target} PIC {case.target.clause()}")
         data.append(f"           VALUE {case.initial}.")
+        if case.kind == "text-move":
+            source = _operand_name(case, 0)
+            text = case.operands[0]
+            data.append(f"       01 {source} PIC X({text.pic.int_digits})")
+            data.append(f"           VALUE X'{text.value}'.")
+            procedure += _wrap(["MOVE", source, "TO", target])
+            procedure += _wrap(
+                ["DISPLAY", f'"{case.case_id}|"', "FUNCTION", f"HEX-OF({target})"]
+                + ['"|E"']
+            )
+            continue
         if case.kind == "raw-move":
             source = _operand_name(case, 0)
             raw = case.operands[0]
@@ -364,13 +526,18 @@ def render(cases: list[Case]) -> str:
 def parse(stdout: str, cases: list[Case]) -> list[Golden]:
     shown: dict[str, tuple[str, str]] = {}
     raw: dict[str, tuple[str, str]] = {}
+    initialized: dict[str, str] = {}
     size_errors: set[str] = set()
     for line in stdout.splitlines():
         if line.startswith("S") and "|" not in line:
             size_errors.add("C" + line[1:].strip())
             continue
         parts = line.split("|")
-        if len(parts) == 4 and parts[3].strip() == "R":
+        if len(parts) == 3 and parts[2].strip() == "I":
+            initialized[parts[0]] = parts[1]
+        elif len(parts) == 3 and parts[2].strip() == "E":
+            shown[parts[0]] = ("", parts[1])
+        elif len(parts) == 4 and parts[3].strip() == "R":
             raw[parts[0]] = (parts[1], parts[2])
         elif len(parts) == 3:
             shown[parts[0]] = (parts[1], parts[2].strip())
@@ -387,6 +554,7 @@ def parse(stdout: str, cases: list[Case]) -> list[Golden]:
                 hex=shown[case.case_id][1],
                 size_error=case.case_id in size_errors,
                 source_hex=raw.get(case.case_id, ("", ""))[1],
+                initialized_hex=initialized.get(case.case_id, ""),
             ),
         )
         for case in cases
@@ -394,12 +562,23 @@ def parse(stdout: str, cases: list[Case]) -> list[Golden]:
 
 
 def record(
-    n: int, seed: int, batch: int = 200, sign: Sign = "ascii", raw: int = 0
+    n: int,
+    seed: int,
+    batch: int = 200,
+    sign: Sign = "ascii",
+    raw: int = 0,
+    edit: int = 0,
+    text: int = 0,
 ) -> list[Golden]:
-    """Generate ``n`` cases (and ``raw`` raw-move ones after them) and
-    record their GnuCOBOL results."""
+    """Generate ``n`` cases (then ``raw`` raw-move, ``edit`` edit and
+    ``text`` text-move ones) and record their GnuCOBOL results."""
 
-    cases = generate(n, seed, sign) + generate_raw(raw, seed, sign, first=n)
+    cases = (
+        generate(n, seed, sign)
+        + generate_raw(raw, seed, sign, first=n)
+        + generate_edit(edit, seed, sign, first=n + raw)
+        + generate_text(text, seed, sign, first=n + raw + edit)
+    )
     recorded: list[Golden] = []
     for start in range(0, len(cases), batch):
         chunk = cases[start : start + batch]
@@ -420,9 +599,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--batch", type=int, default=200)
     parser.add_argument("--sign", choices=sorted(SIGN_FLAGS), default="ascii")
     parser.add_argument("--raw", type=int, default=0, help="raw-move cases")
+    parser.add_argument("--edit", type=int, default=0, help="edit cases")
+    parser.add_argument("--text", type=int, default=0, help="text-move cases")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    recorded = record(args.n, args.seed, args.batch, args.sign, args.raw)
+    recorded = record(
+        args.n, args.seed, args.batch, args.sign, args.raw, args.edit, args.text
+    )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8", newline="\n") as handle:
         for golden in recorded:

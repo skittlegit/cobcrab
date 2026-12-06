@@ -1,0 +1,35 @@
+//! One module per record, from `cobcrab.records`.
+
+pub mod abcode;
+pub mod appl_result;
+pub mod card_xref_record;
+pub mod cardxref_status;
+pub mod dateparm_status;
+pub mod end_of_file;
+pub mod fd_cardxref_rec;
+pub mod fd_dateparm_rec;
+pub mod fd_reptfile_rec;
+pub mod fd_tran_cat_record;
+pub mod fd_tranfile_rec;
+pub mod fd_trantype_rec;
+pub mod io_status;
+pub mod io_status_04;
+pub mod report_account_totals;
+pub mod report_grand_totals;
+pub mod report_name_header;
+pub mod report_page_totals;
+pub mod timing;
+pub mod tran_cat_record;
+pub mod tran_record;
+pub mod tran_type_record;
+pub mod trancatg_status;
+pub mod tranfile_status;
+pub mod tranrept_status;
+pub mod transaction_detail_report;
+pub mod transaction_header_1;
+pub mod transaction_header_2;
+pub mod trantype_status;
+pub mod two_bytes_alpha;
+pub mod two_bytes_binary;
+pub mod ws_dateparm_record;
+pub mod ws_report_vars;

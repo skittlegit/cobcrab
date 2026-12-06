@@ -44,6 +44,8 @@ impl Status {
     pub const FILE_NOT_FOUND: Status = Status(*b"35");
     pub const ALREADY_OPEN: Status = Status(*b"41");
     pub const NOT_OPEN: Status = Status(*b"42");
+    /// A WRITE of a variable-length record shorter than its minimum.
+    pub const RECORD_LENGTH: Status = Status(*b"44");
     /// A sequential READ after the end-of-file condition.
     pub const READ_AFTER_END: Status = Status(*b"46");
     pub const NOT_OPEN_FOR_READ: Status = Status(*b"47");
@@ -410,12 +412,16 @@ impl IndexedFile {
     }
 }
 
-/// A record sequential file of fixed-length records (`ORGANIZATION IS
-/// SEQUENTIAL`, RECFM=F): the records back to back, nothing between them.
+/// A record sequential file (`ORGANIZATION IS SEQUENTIAL`). Fixed-length
+/// records (RECFM=F) lie back to back, nothing between them; a file of
+/// variable-length records ([`SequentialFile::varying`]) is written as
+/// GnuCOBOL 3.2 writes one, each record after a 4-byte header.
 #[derive(Debug)]
 pub struct SequentialFile {
     path: PathBuf,
     record_len: usize,
+    /// `RECORD IS VARYING IN SIZE FROM min`: the shortest record.
+    min_len: Option<usize>,
     mode: Option<OpenMode>,
     data: Vec<u8>,
     offset: usize,
@@ -428,11 +434,22 @@ impl SequentialFile {
         SequentialFile {
             path: path.into(),
             record_len,
+            min_len: None,
             mode: None,
             data: Vec::new(),
             offset: 0,
             at_end: false,
             writer: None,
+        }
+    }
+
+    /// A file of variable-length records, `RECORD IS VARYING IN SIZE FROM
+    /// min_len TO record_len DEPENDING ON item`; written with
+    /// [`SequentialFile::write_varying`].
+    pub fn varying(path: impl Into<PathBuf>, min_len: usize, record_len: usize) -> Self {
+        SequentialFile {
+            min_len: Some(min_len),
+            ..SequentialFile::new(path, record_len)
         }
     }
 
@@ -514,12 +531,38 @@ impl SequentialFile {
     /// `WRITE record`.
     pub fn write(&mut self, record: &[u8]) -> Status {
         assert_eq!(record.len(), self.record_len, "record length");
+        assert!(self.min_len.is_none(), "a varying file: write_varying");
         match &mut self.writer {
             Some(writer) => match writer.write_all(record) {
                 Ok(()) => Status::OK,
                 Err(_) => Status::PERMANENT_ERROR,
             },
             None => Status::NOT_OPEN_FOR_WRITE,
+        }
+    }
+
+    /// `WRITE record` to a file of variable-length records, `len` the
+    /// DEPENDING ON item's value, as GnuCOBOL 3.2 writes it: a header (the
+    /// length in 2 bytes big-endian, then 2 NULs) and the record's first
+    /// `len` bytes. Shorter than the minimum is status 44 and nothing is
+    /// written; longer than the record, the whole record is written.
+    pub fn write_varying(&mut self, record: &[u8], len: usize) -> Status {
+        assert_eq!(record.len(), self.record_len, "record length");
+        let min = self.min_len.expect("a file of variable-length records");
+        let Some(writer) = &mut self.writer else {
+            return Status::NOT_OPEN_FOR_WRITE;
+        };
+        if len < min {
+            return Status::RECORD_LENGTH;
+        }
+        let len = len.min(self.record_len);
+        let header = [(len >> 8) as u8, len as u8, 0, 0];
+        match writer
+            .write_all(&header)
+            .and_then(|()| writer.write_all(&record[..len]))
+        {
+            Ok(()) => Status::OK,
+            Err(_) => Status::PERMANENT_ERROR,
         }
     }
 }

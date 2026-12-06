@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab.copybook import Unsupported, parse
+from cobcrab.copybook import Unsupported, _entries, parse, parse_entries
 
 SAMPLE = (Path(__file__).parent / "data" / "SAMPLE.cpy").read_text(encoding="utf-8")
 
@@ -92,3 +92,25 @@ def test_comments_sequence_area_and_free_text_columns_are_ignored():
     layout = parse(text, source="R.cpy")
     assert [f.name for f in layout.fields()] == ["R", "A"]
     assert layout.length == 2
+
+
+def test_edited_pictures_are_laid_out_at_their_print_width():
+    """R9: a numeric-edited item is text of its print width, and keeps its
+    picture for the MOVE that edits into it."""
+
+    text = """
+       01  REPORT-LINE.
+           05  AMOUNT        PIC -ZZZ,ZZZ,ZZ9.99.
+           05  NAME          PIC X(5).
+           05  TOTAL         PIC $$,$$9.99CR.
+    """
+    with pytest.raises(Unsupported):  # a record type has no edited items
+        parse(text, source="X.cpy")
+    (layout,) = parse_entries(_entries(text), "X.cpy", edited_as_text=True)
+    by_name = {f.name: f for f in layout.fields()}
+    assert (by_name["AMOUNT"].length, by_name["AMOUNT"].edited) == (
+        15,
+        "-ZZZ,ZZZ,ZZ9.99",
+    )
+    assert by_name["NAME"].edited is None
+    assert by_name["TOTAL"].offset == 20 and by_name["TOTAL"].length == 11

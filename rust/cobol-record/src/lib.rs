@@ -23,7 +23,7 @@ pub mod files;
 pub mod runtime;
 
 pub use cobol_decimal;
-use cobol_decimal::{Field, FieldError, Pic, Usage};
+use cobol_decimal::{Edited, Field, FieldError, Pic, Usage};
 use std::fmt;
 
 /// What kind of item a [`Spec`] describes.
@@ -32,6 +32,9 @@ pub enum Kind {
     Group,
     Alnum,
     Numeric(Pic),
+    /// A numeric-edited item, its picture as written (`-ZZZ,ZZZ,ZZZ.ZZ`):
+    /// text in storage, but a MOVE of a number into it edits.
+    Edited(&'static str),
 }
 
 /// One data item occurrence of a record layout.
@@ -336,15 +339,42 @@ pub fn set_stored(record: &mut [u8], spec: &Spec, value: &Stored) {
 
 /// `INITIALIZE` of one elementary item: zero if numeric, else spaces.
 /// (Generated `initialize` methods call it for every item INITIALIZE sets:
-/// not FILLER and not in a REDEFINES view.)
+/// not FILLER and not in a REDEFINES view.) cobc sets a DISPLAY item's
+/// bytes to `0`, signed or not and under either `-fsign`: no overpunch.
 pub fn initialize(record: &mut [u8], spec: &Spec) {
     match spec.kind {
+        Kind::Numeric(pic) if pic.usage == Usage::Display => record[spec.range()].fill(b'0'),
         Kind::Numeric(pic) => {
             record[spec.range()].copy_from_slice(&Field::new(pic).to_bytes());
         }
         Kind::Alnum => record[spec.range()].fill(b' '),
+        Kind::Edited(_) => record[spec.range()].copy_from_slice(&edited(spec).zero()),
         Kind::Group => unreachable!("{} is a group", spec.name),
     }
+}
+
+fn edited(spec: &Spec) -> Edited {
+    let Kind::Edited(picture) = spec.kind else {
+        unreachable!("{} is not a numeric-edited item", spec.name)
+    };
+    let edited = Edited::parse(picture).unwrap_or_else(|e| panic!("{}: {e}", spec.name));
+    assert_eq!(edited.len(), spec.len, "{}: picture width", spec.name);
+    edited
+}
+
+/// `MOVE source TO item` from a numeric DISPLAY item into a numeric-edited
+/// one, on the source's bytes as cobc edits them; `source` is left as the
+/// MOVE leaves it.
+pub fn move_edited(record: &mut [u8], spec: &Spec, source: &mut Stored) {
+    let to = edited(spec);
+    let bytes = cobol_decimal::move_edited(&mut source.bytes, source.pic, &to);
+    record[spec.range()].copy_from_slice(&bytes);
+}
+
+/// `MOVE value TO item` from a numeric item of any usage into a
+/// numeric-edited one.
+pub fn edit(record: &mut [u8], spec: &Spec, value: &Field) {
+    record[spec.range()].copy_from_slice(&value.edited(&edited(spec)));
 }
 
 /// Bytes of a group or alphanumeric item.
@@ -426,6 +456,40 @@ pub fn fixed_records(data: &[u8], len: usize) -> Result<Vec<Vec<u8>>, RecordErro
 
 #[cfg(test)]
 mod tests {
+    /// A cobc probe (`-std=ibm`, with and without `-fsign=EBCDIC`):
+    /// INITIALIZE of S9(4), S9(4) OCCURS 2, S9(3) COMP-3, 9(3) COMP-3,
+    /// S9(4) COMP and S9(2)V9 items gave
+    /// `303030303030303030303030000C000F0000303030` either way.
+    #[test]
+    fn initialize_writes_what_cobc_writes() {
+        let display = |digits, scale| {
+            Pic::new(digits, scale, true, Usage::Display).with_sign_style(SignStyle::Ebcdic)
+        };
+        let items = [
+            (0, 4, display(4, 0)),
+            (4, 4, display(4, 0)),
+            (8, 4, display(4, 0)),
+            (12, 2, Pic::new(3, 0, true, Usage::Comp3)),
+            (14, 2, Pic::new(3, 0, false, Usage::Comp3)),
+            (16, 2, Pic::new(4, 0, true, Usage::Comp)),
+            (18, 3, display(2, 1)),
+        ];
+        let mut record = [0xFFu8; 21];
+        for (offset, len, pic) in items {
+            let spec = Spec {
+                name: "X",
+                offset,
+                len,
+                kind: Kind::Numeric(pic),
+                views: &[],
+                line: 0,
+            };
+            initialize(&mut record, &spec);
+        }
+        let hex: String = record.iter().map(|b| format!("{b:02X}")).collect();
+        assert_eq!(hex, "303030303030303030303030000C000F0000303030");
+    }
+
     use super::*;
     use cobol_decimal::SignStyle;
 

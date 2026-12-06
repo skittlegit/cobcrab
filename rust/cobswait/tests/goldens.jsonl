@@ -1,0 +1,25 @@
+{"exit_code": 0, "files": {}, "name": "empty", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": " 520492\n"}, "name": "random-000", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|0007F12C\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "-3\n"}, "name": "random-001", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000003\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "705337\n53901\n"}, "name": "random-002", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|000AC339\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "84424967\n"}, "name": "random-003", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|05083907\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "00000009      A COMMENT\nZ13\n"}, "name": "random-004", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000009\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": " 01052764\n"}, "name": "random-005", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00019B3C\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "839717\n-6\n"}, "name": "random-006", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|000CD025\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "-999\n"}, "name": "random-007", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|000003E7\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "9K\n00000030      A COMMENT\n"}, "name": "random-008", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "00208623      A COMMENT\n"}, "name": "random-009", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00032EEF\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": " 25021484\n"}, "name": "random-010", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00262E04\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "\n        \n"}, "name": "random-011", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "O\n00093534      A COMMENT\n"}, "name": "random-012", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "78\n"}, "name": "random-013", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|0000004E\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": " 57234172\n"}, "name": "random-014", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00575519\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "00925440      A COMMENT\n"}, "name": "random-015", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|000E1F00\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "\n"}, "name": "random-016", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "4\n\n"}, "name": "random-017", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000004\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "00025012      A COMMENT\n"}, "name": "random-018", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|000061B4\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "        \n"}, "name": "random-019", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "50727764      A COMMENT\n"}, "name": "random-020", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|03060B54\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": " 52483\n08492783      A COMMENT\n"}, "name": "random-021", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|0000CD03\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "\n00000009\n"}, "name": "random-022", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}
+{"exit_code": 0, "files": {"SYSIN": "\n\n"}, "name": "random-023", "now": "2022/07/19 01:02:03.00", "outputs": {"CALLS": "MVSWAIT|00000000\n"}, "parm": "", "stdout": ""}

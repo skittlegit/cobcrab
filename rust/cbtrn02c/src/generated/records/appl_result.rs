@@ -63,8 +63,9 @@ impl ApplResult {
         &mut self.bytes
     }
 
-    /// `INITIALIZE APPL-RESULT`: numeric items to zero, the others
-    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    /// `INITIALIZE APPL-RESULT`: numeric items to zero (edited ones
+    /// to zero edited), the others to spaces; FILLER and REDEFINES
+    /// views keep their bytes.
     pub fn initialize(&mut self) {
         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
     }

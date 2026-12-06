@@ -60,6 +60,7 @@ from .scenarios import (
     _data_layout,
     _items,
     negative_zero,
+    sysin_lines,
 )
 
 BUDGET = 600  # mutated runs per program, at most
@@ -253,6 +254,7 @@ class Mutator:
         for dd, data in case.files.items():
             f = self.inputs.get(dd)
             if f is None or f.record_len is None:
+                tails[dd] = data  # SYSIN: kept whole
                 continue
             n = f.record_len
             whole = len(data) - len(data) % n
@@ -268,6 +270,7 @@ class Mutator:
                 files[dd] = self._assemble(self.inputs[dd], case.rows[dd])
                 files[dd] += case.tails.get(dd, b"")
         ordered = {f.dd: files[f.dd] for f in self.spec.files if f.dd in files}
+        ordered |= {dd: d for dd, d in case.tails.items() if dd not in self.inputs}
         return Scenario(name, ordered, case.parm, case.now)
 
     def _assemble(self, f: FileSpec, rows: list[bytes]) -> bytes:
@@ -292,17 +295,21 @@ class Mutator:
         case = self.split(parent)
         case.rows = {dd: list(rows) for dd, rows in case.rows.items()}
         self.landed = set()
-        ops = [self._field, self._field, self._clone, self._add, self._delete]
+        ops = []
+        if self.inputs:
+            ops += [self._field, self._field, self._clone, self._add, self._delete]
+            ops.append(self._drop)
         if self.joins:
             ops += [self._join, self._join, self._join_all, self._join_every]
         if self.comparisons:
             ops += [self._boundary, self._boundary]
-        ops.append(self._drop)
         if any(f.key is None for f in self.inputs.values()):
             ops.append(self._truncate)
         if self.spec.takes_parm and case.parm:
             ops.append(self._parm)
-        for _ in range(self.rng.randint(1, 4)):
+        if self.spec.sysin:
+            ops += [self._sysin, self._sysin]
+        for _ in range(self.rng.randint(1, 4) if ops else 0):
             self.rng.choice(ops)(case)
         return self.join(case, name)
 
@@ -372,6 +379,20 @@ class Mutator:
             case.rows.pop(dd, None)
         else:
             case.rows[dd] = []
+
+    def _sysin(self, case: _Case) -> None:
+        """New SYSIN lines, or one of them changed, or none at all."""
+
+        roll = self.rng.random()
+        old = case.tails.get(oracle.SYSIN, b"").split(b"\n")[:-1]
+        if roll < 0.1:
+            case.tails.pop(oracle.SYSIN, None)
+        elif roll < 0.5 and old:
+            old[self.rng.randrange(len(old))] = sysin_lines(self.rng, 1)[:-1]
+            case.tails[oracle.SYSIN] = b"".join(line + b"\n" for line in old)
+        else:
+            count = self.rng.randint(1, len(self.spec.sysin) + 1)
+            case.tails[oracle.SYSIN] = sysin_lines(self.rng, count)
 
     def _truncate(self, case: _Case) -> None:
         """A sequential input whose last record is cut short."""

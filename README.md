@@ -82,8 +82,10 @@ the program builds its keys, until they take every path the explorer can
 find. `COVERAGE.md` in the crate says which paragraphs and statements
 of the original they run.
 
-On CardDemo, all 14 batch programs scaffold and build, and the 7 that run
-under cobc have goldens. The other 7 have their reasons in their briefs;
+On CardDemo, all 14 batch programs scaffold and build, and the 9 that run
+under cobc have goldens. Two of those call assembler routines; the oracle
+runs COBOL models of them (`routines/`), and each logs its calls so a port
+must make the same ones. The other 5 have their reasons in their briefs;
 for three of them cobc rejects the original. The hand-written CBACT04C
 port passes the generic goldens, and an untranslated scaffold fails them.
 [docs/tasks/R6.md](docs/tasks/R6.md) has the details.
@@ -117,13 +119,30 @@ its boundary. Another: a MOVE of bytes that are not digits, which cobc
 copies and the port refused. [docs/tasks/R8.md](docs/tasks/R8.md) has the
 details.
 
+Then the estate run (R9) ported every CardDemo batch program the oracle
+can run: 8 programs are ready, and none is left to translate. Each of the
+other 35 says why it cannot be ported, for example CBSTM03A, which walks
+z/OS control blocks from address 0. Seven more framework gaps were fixed
+on the way:
+- numeric-edited MOVEs;
+- variable-length records;
+- assembler routine models;
+- SYSIN;
+- the alphanumeric-to-numeric MOVE;
+- INITIALIZE under `-fsign=EBCDIC`;
+- vague blocker reasons.
+
+[docs/tasks/R9.md](docs/tasks/R9.md) has the details.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
 COMPUTE match GnuCOBOL 3.2.0 (`-std=ibm`) exactly. It was tested on 44,000
 recorded cases: display form, storage bytes and size errors. A MOVE between
 DISPLAY items also matches on bytes that are not digits (`move_display`,
-2,000 more cases).
+2,000 more cases). So do MOVEs into numeric-edited items (`move_edited`,
+2,000 cases) and MOVEs of text into numeric items (`move_alphanumeric`,
+1,000 cases).
 
 ```rust
 use cobol_decimal::{compute, Expr, Field, Pic, Store, Usage};
@@ -161,7 +180,7 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 ## Licence
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
-`rust/cbact04c` and `rust/cbtrn02c` are translations of CardDemo programs and
-so are derivative works under Apache-2.0; their `LICENSE` and `NOTICE` come
-from CardDemo. A
-scaffold generated from CardDemo gets the same.
+The ports in `rust/` (`cbact01c` to `cbtrn03c`, `cobswait`) and the
+routine models in `routines/` are translations of CardDemo code, so they
+are derivative works under Apache-2.0. The ports' `LICENSE` and `NOTICE`
+come from CardDemo. A scaffold generated from CardDemo gets the same.

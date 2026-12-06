@@ -239,3 +239,18 @@ def test_next_sentence_inside_a_loop_is_a_hazard():
     (hazard,) = next_sentence_hazards(main)
     assert hazard.where == "cbl/MAINPGM.cbl:33"
     assert "leaves the loop" in hazard.detail and "line 36" in hazard.detail
+
+
+def test_a_variable_length_fd_says_its_sizes_and_length_item():
+    """R9: RECORD IS VARYING IN SIZE [FROM min] TO max DEPENDING ON item."""
+
+    from cobcrab.estate import _varying
+
+    words = "VBRC-FILE RECORDING MODE IS V RECORD IS VARYING IN SIZE FROM 10 TO 80"
+    assert _varying([*words.split(), "DEPENDING", "ON", "WS-RECD-LEN"]) == (
+        10,
+        80,
+        "WS-RECD-LEN",
+    )
+    assert _varying("F RECORD IS VARYING TO 80".split()) == (0, 80, None)
+    assert _varying("F RECORD CONTAINS 80 CHARACTERS".split()) is None

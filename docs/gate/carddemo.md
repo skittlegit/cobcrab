@@ -11,32 +11,32 @@ IBM Enterprise COBOL on z/OS.
 
 | State | Programs |
 | --- | ---: |
-| ready | 2 |
+| ready | 8 |
 | failing | 0 |
-| to translate | 4 |
-| blocked | 37 |
+| to translate | 0 |
+| blocked | 35 |
 | cut | 1 |
 
 | Program | State | Detail |
 | --- | --- | --- |
+| CBACT01C | ready | every check passes |
+| CBACT02C | ready | every check passes |
+| CBACT03C | ready | every check passes |
 | CBACT04C | ready | every check passes |
+| CBCUS01C | ready | every check passes |
 | CBTRN02C | ready | every check passes |
-| CBACT02C | to translate | goldens reach 6/6 paragraphs, 48/63 statements |
-| CBACT03C | to translate | goldens reach 6/6 paragraphs, 49/64 statements |
-| CBCUS01C | to translate | goldens reach 6/6 paragraphs, 49/64 statements |
-| CBTRN03C | to translate | goldens reach 27/27 paragraphs, 259/314 statements |
-| CBACT01C | blocked | CALL COBDATFT: no stub or port; variable-length records (cbl/CBACT01C.cbl:80) |
+| CBTRN03C | ready | every check passes |
+| COBSWAIT | ready | every check passes |
 | CBEXPORT | blocked | compile: cbl/CBEXPORT.cbl:68: error: 'EXPORT-SEQUENCE-NUM' is not defined |
 | CBIMPORT | blocked | compile: cbl/CBIMPORT.cbl:40: error: 'EXPORT-SEQUENCE-NUM' is not defined |
 | CBPAUP0C | blocked | dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:223: error: 'EXEC' is a reserved word, but isn't supported |
-| CBSTM03A | blocked | CALL CBSTM03B: no stub or port; CUSTOMER-RECORD (cpy/CUSTREC.cpy:4): cpy/CUSTREC.cpy:6: unknown clause 05 |
+| CBSTM03A | blocked | cpy/CUSTREC.cpy:6: a tab takes the code past column 72 (cobc expands tabs to 8 columns and rejects the program); reads z/OS control blocks: SET ADDRESS OF PSA-BLOCK TO PSAPTR (cbl/CBSTM03A.CBL:266), and nothing sets PSAPTR: address 0, the PSA on z/OS, no storage under GnuCOBOL |
 | CBSTM03B | blocked | a subprogram (USING LK-M03B-AREA), called by CBSTM03A: port it with its caller |
 | COACCT01 | blocked | cics: CICS online program (EXEC CICS); mq: MQ calls |
 | COACTUPC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COACTUPC.cbl:615: error: DFHBMSCA: No such file or directory |
 | COACTVWC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COACTVWC.cbl:221: error: DFHBMSCA: No such file or directory |
 | COADM01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COADM01C.cbl:60: error: DFHAID: No such file or directory |
 | COBIL00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COBIL00C.cbl:84: error: DFHAID: No such file or directory |
-| COBSWAIT | blocked | CALL MVSWAIT: no stub or port |
 | COBTUPDT | blocked | sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COBTUPDT.cbl:52: error: syntax error, unexpected Word or Literal, expecting . |
 | COCRDLIC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COCRDLIC.cbl:267: error: DFHBMSCA: No such file or directory |
 | COCRDSLC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COCRDSLC.cbl:208: error: DFHBMSCA: No such file or directory |
@@ -58,11 +58,44 @@ IBM Enterprise COBOL on z/OS.
 | COUSR01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR01C.cbl:55: error: DFHAID: No such file or directory |
 | COUSR02C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR02C.cbl:67: error: DFHAID: No such file or directory |
 | COUSR03C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR03C.cbl:67: error: DFHAID: No such file or directory |
-| CSUTLDTC | blocked | CALL CEEDAYS: no stub or port; a subprogram (USING LS-DATE, LS-DATE-FORMAT, LS-RESULT), called by COACTUPC, CORPT00C, COTRN02C: port it with its caller |
+| CSUTLDTC | blocked | CALL CEEDAYS: no stub, model or port; a subprogram (USING LS-DATE, LS-DATE-FORMAT, LS-RESULT), called by COACTUPC, CORPT00C, COTRN02C: port it with its caller |
 | DBUNLDGS | blocked | dli: IMS DL/I |
 | PAUDBLOD | blocked | dli: IMS DL/I |
 | PAUDBUNL | blocked | dli: IMS DL/I |
 | CBTRN01C | cut | nothing runs it |
+
+## CBACT01C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 33 new scenarios |
+| shadow | yes | equal on the estate's data (ACCTFILE 50 records) |
+| coverage | yes | 17/17 paragraphs, 144/190 statements |
+| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.56x, budget 1.5x); peak 3.3 MiB against 6.4 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
+
+## CBACT02C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 27 new scenarios |
+| shadow | yes | equal on the estate's data (CARDFILE 50 records) |
+| coverage | yes | 6/6 paragraphs, 48/63 statements |
+| budget | yes | CPU 0.009 s against cobc's 0.024 s (0.38x, budget 1.5x); peak 3.0 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
+
+## CBACT03C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 28 new scenarios |
+| shadow | yes | equal on the estate's data (XREFFILE 50 records) |
+| coverage | yes | 6/6 paragraphs, 49/64 statements |
+| budget | yes | CPU 0.009 s against cobc's 0.020 s (0.46x, budget 1.5x); peak 3.0 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C
 
@@ -70,10 +103,21 @@ IBM Enterprise COBOL on z/OS.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 42 new scenarios |
-| shadow | yes | equal on the estate's data (TCATBALF 50, XREFFILE 50, ACCTFILE 50, DISCGRP 51 records) |
+| held out | yes | equal on 41 new scenarios |
+| shadow | yes | equal on the estate's data (TCATBALF 50 records, XREFFILE 50 records, ACCTFILE 50 records, DISCGRP 51 records) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.018 s against cobc's 0.044 s (0.41x, budget 1.5x); peak 3.1 MiB against 6.5 (budget 64); 43 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.018 s against cobc's 0.035 s (0.52x, budget 1.5x); peak 3.1 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
+
+## CBCUS01C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 28 new scenarios |
+| shadow | yes | equal on the estate's data (CUSTFILE 50 records) |
+| coverage | yes | 6/6 paragraphs, 49/64 statements |
+| budget | yes | CPU 0.011 s against cobc's 0.023 s (0.49x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C
 
@@ -81,7 +125,29 @@ IBM Enterprise COBOL on z/OS.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 53 new scenarios |
-| shadow | yes | equal on the estate's data (DALYTRAN 300, XREFFILE 50, ACCTFILE 50, TCATBALF 50 records) |
+| held out | yes | equal on 57 new scenarios |
+| shadow | yes | equal on the estate's data (DALYTRAN 300 records, XREFFILE 50 records, ACCTFILE 50 records, TCATBALF 50 records) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.028 s against cobc's 0.046 s (0.61x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 54 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.030 s against cobc's 0.058 s (0.52x, budget 1.5x); peak 3.5 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+
+## CBTRN03C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 48 new scenarios |
+| shadow | n/a | TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP <- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS <- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT <- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM |
+| coverage | yes | 27/27 paragraphs, 259/314 statements |
+| budget | yes | CPU 0.021 s against cobc's 0.045 s (0.45x, budget 1.5x); peak 3.3 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
+
+## COBSWAIT
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 25 new scenarios |
+| shadow | yes | equal on the estate's data (SYSIN 1 line(s)) |
+| coverage | yes | 1/1 paragraphs, 4/4 statements |
+| budget | yes | CPU 0.008 s against cobc's 0.015 s (0.55x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |

@@ -1,8 +1,12 @@
 //! Replay every case recorded from GnuCOBOL 3.2.0 (`cobcrab.goldens`) and
 //! require the same display form, storage bytes and size-error outcome
-//! (for a raw-move case: the target's and the source's bytes).
+//! (for a raw-move case: the target's and the source's bytes; for an edit
+//! case: the edited item's bytes after INITIALIZE and after the MOVE; for a
+//! text-move case: the target's bytes).
 
-use cobol_decimal::{compute, move_display, Expr, Field, Pic, SignStyle, Store, Usage};
+use cobol_decimal::{
+    compute, move_alphanumeric, move_display, Edited, Expr, Field, Pic, SignStyle, Store, Usage,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -39,6 +43,8 @@ struct Expected {
     size_error: bool,
     #[serde(default)]
     source_hex: String,
+    #[serde(default)]
+    initialized_hex: String,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +59,8 @@ struct Golden {
     on_size_error: bool,
     #[serde(default)]
     sign: String,
+    #[serde(default)]
+    edited: String,
     expect: Expected,
 }
 
@@ -103,6 +111,38 @@ fn replay(text: &str) -> (usize, Vec<String>) {
             let want = (case.expect.hex.clone(), case.expect.source_hex.clone());
             if got != want {
                 failures.push(format!("{}: want {:?}, got {:?}", case.case_id, want, got));
+            }
+            checked += 1;
+            continue;
+        }
+        if case.kind == "text-move" {
+            let text = unhex(&case.operands[0].value);
+            let mut target = Field::new(case.target.pic(sign));
+            move_alphanumeric(&text, &mut target);
+            if hex(&target.to_bytes()) != case.expect.hex {
+                failures.push(format!(
+                    "{} ({:?}): want {}, got {}",
+                    case.case_id,
+                    String::from_utf8_lossy(&text),
+                    case.expect.hex,
+                    hex(&target.to_bytes())
+                ));
+            }
+            checked += 1;
+            continue;
+        }
+        if case.kind == "edit" {
+            let edited = Edited::parse(&case.edited).expect("an edited picture");
+            let operand = &case.operands[0];
+            let source =
+                Field::with_value(operand.pic.pic(sign), &operand.value).expect("operand fits");
+            let got = (hex(&edited.zero()), hex(&source.edited(&edited)));
+            let want = (case.expect.initialized_hex.clone(), case.expect.hex.clone());
+            if got != want {
+                failures.push(format!(
+                    "{} (PIC {}): want {:?}, got {:?}",
+                    case.case_id, case.edited, want, got
+                ));
             }
             checked += 1;
             continue;

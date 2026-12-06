@@ -37,6 +37,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -382,6 +383,34 @@ def _dd_fields(spec: ProgramSpec) -> list[tuple[str, FileSpec]]:
     return [(_ident(dd), f) for dd, f in seen.items()]
 
 
+def _extra_files(spec: ProgramSpec) -> list[tuple[str, str, str, str]]:
+    """``Files`` fields besides the DDs: (name, doc, in a run, in ``dir``)."""
+
+    extra = []
+    if spec.modelled:
+        extra.append(
+            (
+                "calls",
+                f"The call log of {', '.join(spec.modelled)} (`cobol_record::"
+                "runtime::CallLog`), where the oracle's models log each call:"
+                " `COBCRAB_CALLS` when the gate runs the port, else none.",
+                'std::env::var_os("COBCRAB_CALLS").map(PathBuf::from)',
+                f'Some(dir.join("{oracle.CALL_LOG}"))',
+            )
+        )
+    if spec.sysin:
+        extra.append(
+            (
+                "sysin",
+                "What ACCEPT ... FROM SYSIN reads (`cobol_record::runtime::"
+                "Sysin`): standard input in a run, as libcob reads it.",
+                "None",
+                f'Some(dir.join("{oracle.SYSIN}"))',
+            )
+        )
+    return extra
+
+
 def files_rs(spec: ProgramSpec) -> str:
     dds = _dd_fields(spec)
     uses = {"std::path::Path", "std::path::PathBuf"}
@@ -408,6 +437,17 @@ def files_rs(spec: ProgramSpec) -> str:
                 f"        Key::new({f.key.offset}, {f.key.length}),",
                 f"        &[{keys}],",
                 "    )",
+                "}",
+                "",
+            ]
+        elif f.organization == "sequential" and f.record_len and f.varying:
+            uses.add("cobol_record::files::SequentialFile")
+            low, high, item = f.varying
+            makers += [
+                head + f", RECORD IS VARYING IN SIZE FROM {low} TO {high}",
+                f"/// DEPENDING ON {item}: write with `write_varying(record, len)`.",
+                f"pub fn {_ident(f.select)}(files: &Files) -> SequentialFile {{",
+                f"    SequentialFile::varying(&files.{dd}, {low}, {f.record_len})",
                 "}",
                 "",
             ]
@@ -446,6 +486,10 @@ def files_rs(spec: ProgramSpec) -> str:
     ]
     for ident, f in dds:
         out += [f"    /// DD {f.dd}.", f"    pub {ident}: PathBuf,"]
+    extra = _extra_files(spec)
+    for name, doc, _, _ in extra:
+        out += [f"    /// {line}" for line in textwrap.wrap(doc, 72)]
+        out.append(f"    pub {name}: Option<PathBuf>,")
     out += [
         "}",
         "",
@@ -453,9 +497,10 @@ def files_rs(spec: ProgramSpec) -> str:
         "    /// Resolved as libcob resolves `ASSIGN TO name` (`DD_name`, ...).",
         "    pub fn assigned() -> Self {",
     ]
-    if dds:
+    if dds or extra:
         out.append("        Files {")
         out += [f'            {i}: assigned("{f.dd}"),' for i, f in dds]
+        out += [f"            {name}: {run}," for name, _, run, _ in extra]
         out.append("        }")
     else:
         out.append("        Files {}")
@@ -463,11 +508,12 @@ def files_rs(spec: ProgramSpec) -> str:
         "    }",
         "",
         "    /// Every DD a file of its name in `dir`.",
-        f"    pub fn in_dir({'dir' if dds else '_dir'}: &Path) -> Self {{",
+        f"    pub fn in_dir({'dir' if dds or extra else '_dir'}: &Path) -> Self {{",
     ]
-    if dds:
+    if dds or extra:
         out.append("        Files {")
         out += [f'            {i}: dir.join("{f.dd}"),' for i, f in dds]
+        out += [f"            {name}: {test}," for name, _, _, test in extra]
         out.append("        }")
     else:
         out.append("        Files {}")
@@ -622,7 +668,7 @@ def main_rs(spec: ProgramSpec, crate: str) -> str:
 
 
 def goldens_rs(spec: ProgramSpec, crate: str) -> str:
-    outputs = [f.dd for f in oracle.outputs(spec)]
+    outputs = oracle.output_names(spec)
     return f"""\
 //! Replays `goldens.jsonl`: generated scenarios with what the GnuCOBOL
 //! build of the original {spec.name} did on each, recorded by
@@ -774,6 +820,8 @@ def brief_md(
         "- Files go through `cobol_record::files`; status codes are GnuCOBOL's.",
         "- DISPLAY writes through `self.display`; FUNCTION CURRENT-DATE is",
         "  `self.clock.now()`; CALL 'CEE3ABD' is `Err(Stop::Abend(code))`.",
+        "- A MOVE of an alphanumeric item to a numeric one is",
+        "  `cobol_record::cobol_decimal::move_alphanumeric(bytes, &mut field)`.",
         "- Done when `cargo test`, `cargo clippy --all-targets -- -D warnings`",
         "  and `cargo fmt --check` pass. Never weaken a test to pass it; if the",
         "  port cannot match, say where and why.",
@@ -819,6 +867,27 @@ def brief_md(
     if spec.calls:
         out.append("")
         out.append(f"CALLs: {', '.join(spec.calls)}.")
+    for call in spec.modelled:
+        out += [
+            "",
+            f"{call} is not COBOL. The oracle runs a COBOL model of it"
+            f" (`routines/{call}.cbl`, which cites the original it models), and"
+            f" the model logs each call: `{call}|` and its arguments' bytes in"
+            f" hex, a line per call, in `{oracle.CALL_LOG}`. The goldens"
+            " compare that log like an output file. Translate the routine from"
+            " its model into the port, and log each call before it runs with"
+            " `CallLog::new(files.calls.clone()).log(...)`, which does nothing"
+            " outside the gate.",
+        ]
+    if spec.sysin:
+        out += [
+            "",
+            f"ACCEPTs from SYSIN: {', '.join(spec.sysin)}. libcob reads a line"
+            " of standard input per ACCEPT and MOVEs it to the item (a single"
+            " space at the end of the input): `Sysin::open(files.sysin"
+            ".as_deref())?.accept(item)`. The goldens give it as the `SYSIN`"
+            " input; the gate's shadow run takes the JCL's in-stream data.",
+        ]
     out += [
         "",
         "## Files",

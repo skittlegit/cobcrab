@@ -234,9 +234,14 @@ def _rusage_helper() -> Path:
 
 
 def timed(
-    command: list, cwd: Path, env: dict[str, str] | None, stdout: Path | None = None
+    command: list,
+    cwd: Path,
+    env: dict[str, str] | None,
+    stdout: Path | None = None,
+    stdin: bytes | None = None,
 ) -> tuple[Sample, int]:
-    """Run ``command``; return its wall time, CPU time, peak RSS and exit code."""
+    """Run ``command`` (``stdin`` on its standard input, else none); return
+    its wall time, CPU time, peak RSS and exit code."""
 
     with tempfile.NamedTemporaryFile(prefix="rusage_", suffix=".txt") as figures:
         with open(stdout or os.devnull, "wb") as out:
@@ -244,6 +249,7 @@ def timed(
                 [str(_rusage_helper()), figures.name, *map(str, command)],
                 cwd=cwd,
                 env=env,
+                input=stdin or b"",
                 stdout=out,
                 stderr=subprocess.DEVNULL,
                 check=True,

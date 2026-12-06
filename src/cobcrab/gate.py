@@ -44,8 +44,14 @@ from .scenarios import _data_layout
 # --------------------------------------------------------------------------
 
 
-def port_environment(now: str) -> dict[str, str]:
-    return oracle.environment(now)
+def port_environment(now: str, spec: ProgramSpec | None = None) -> dict[str, str]:
+    """The oracle's environment; a port of a program that calls a modelled
+    routine also logs its calls where the model would (``COBCRAB_CALLS``)."""
+
+    env = oracle.environment(now)
+    if spec is not None and spec.modelled:
+        env["COBCRAB_CALLS"] = oracle.CALL_LOG
+    return env
 
 
 def run_port(
@@ -62,7 +68,8 @@ def run_port(
         ran = subprocess.run(
             command,
             cwd=run_dir,
-            env=port_environment(case.now),
+            env=port_environment(case.now, spec),
+            input=oracle.stdin(spec, case.files),
             capture_output=True,
             timeout=timeout,
         )
@@ -247,7 +254,15 @@ def shadow_data(
         notes.append(f"{f.dd}: {found[0]}")
     if len(files) < len(oracle.inputs(spec)):
         return None, notes
-    return {f.dd: files[f.dd] for f in spec.files if f.dd in files}, notes
+    files = {f.dd: files[f.dd] for f in spec.files if f.dd in files}
+    if spec.sysin:
+        dd = step.dds.get(oracle.SYSIN)
+        if dd is None or not dd.instream:
+            notes.append(f"SYSIN: no in-stream data in {step.file}:{step.line}")
+            return None, notes
+        files[oracle.SYSIN] = "".join(f"{line}\n" for line in dd.instream).encode()
+        notes.append(f"SYSIN: in-stream, {len(dd.instream)} line(s)")
+    return files, notes
 
 
 # --------------------------------------------------------------------------
@@ -291,11 +306,12 @@ def costs(
                 [str(build.loader)], cwd=cobc_dir, check=True, capture_output=True
             )
         args = [case.parm] if spec.takes_parm else []
-        env = port_environment(case.now)
-        sample, _ = measure.timed([build.program, *args], cobc_dir, env)
+        env = port_environment(case.now, spec)
+        stdin = oracle.stdin(spec, case.files)
+        sample, _ = measure.timed([build.program, *args], cobc_dir, env, stdin=stdin)
         cobc_cpu += sample.user + sample.sys
         cobc_rss = max(cobc_rss, sample.rss_mib)
-        sample, _ = measure.timed([binary, *args], port_dir, env)
+        sample, _ = measure.timed([binary, *args], port_dir, env, stdin=stdin)
         port_cpu += sample.user + sample.sys
         port_rss = max(port_rss, sample.rss_mib)
     return Cost(cobc_cpu, cobc_rss), Cost(port_cpu, port_rss)
@@ -428,17 +444,12 @@ def gate(
         shadow_case = scenarios.Scenario("estate-data", files, spec.parm or "")
         shadow, _ = oracle.record(build, [shadow_case], work / "shadow")
         found = differential(binary, spec, shadow, work / "port-shadow")
-        sizes = ", ".join(
-            f"{dd} {len(data) // (spec_len(spec, dd) or 1)}"
-            for dd, data in files.items()
-        )
+        sizes = ", ".join(_size(spec, dd, data) for dd, data in files.items())
         checks.append(
             Check(
                 "shadow",
                 not found,
-                f"equal on the estate's data ({sizes} records)"
-                if not found
-                else _first(found),
+                f"equal on the estate's data ({sizes})" if not found else _first(found),
             )  # fmt: skip
         )
 
@@ -465,6 +476,12 @@ def gate(
         )
     )
     return Verdict(spec.name, crate, checks)
+
+
+def _size(spec: ProgramSpec, dd: str, data: bytes) -> str:
+    if dd == oracle.SYSIN:
+        return f"{dd} {len(data.splitlines())} line(s)"
+    return f"{dd} {len(data) // (spec_len(spec, dd) or 1)} records"
 
 
 def spec_len(spec: ProgramSpec, dd: str) -> int | None:

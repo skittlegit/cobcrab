@@ -77,6 +77,8 @@ def _is_filler(f: Field) -> bool:
 def _picture_text(f: Field) -> str:
     if f.kind == "group":
         return "group"
+    if f.edited:
+        return f"PIC {f.edited}"
     if f.pic is None:
         return f"PIC X({f.length})"
     return "PIC " + f.pic.clause()
@@ -143,6 +145,8 @@ def _guards(
 def _kind(f: Field) -> str:
     if f.kind == "group":
         return "Kind::Group"
+    if f.edited:
+        return f'Kind::Edited("{f.edited}")'
     if f.pic is None:
         return "Kind::Alnum"
     p = f.pic
@@ -159,12 +163,15 @@ def _str_list(items) -> str:
 
 def _imports(fields: list[Field], selectors: bool, sign: str) -> list[str]:
     numeric = any(f.kind == "numeric" for f in fields)
+    edited = any(f.edited and not _is_filler(f) for f in fields)
     lines = []
     if numeric:
         lines.append("use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Usage};")
+    elif edited:
+        lines.append("use cobol_record::cobol_decimal::Field;")
     names = ["Kind", "Layout", "RecordError"] + (["Selector"] if selectors else [])
     names.append("Spec")
-    if any(_zoned(f) for f in fields):
+    if any(_zoned(f) for f in fields) or edited:
         names.append("Stored")
     lines.append(f"use cobol_record::{{{', '.join(names)}}};")
     if numeric:
@@ -190,8 +197,9 @@ def _initialize(layout: Layout, fields: list[Field]) -> list[str]:
     views = _redefining(layout.root)
     out = [
         "",
-        f"    /// `INITIALIZE {layout.name}`: numeric items to zero, the others",
-        "    /// to spaces; FILLER and REDEFINES views keep their bytes.",
+        f"    /// `INITIALIZE {layout.name}`: numeric items to zero (edited ones",
+        "    /// to zero edited), the others to spaces; FILLER and REDEFINES",
+        "    /// views keep their bytes.",
         "    pub fn initialize(&mut self) {",
     ]
     for index, f in enumerate(fields):
@@ -372,6 +380,23 @@ def _accessors(
             f"    pub fn set_{method}(&mut self{params}, value: &[u8]) {{",
             *pre,
             f"        cobol_record::set_bytes(&mut self.bytes, {index}, value)",
+            "    }",
+        ]
+    if first.edited:
+        lines += [
+            "",
+            f"    /// `MOVE source TO {base}` from a numeric DISPLAY item: its digits",
+            "    /// edited as cobc edits them; `source` is left as the MOVE leaves",
+            "    /// it.",
+            f"    pub fn move_{method}(&mut self{params}, source: &mut Stored) {{",
+            *pre,
+            f"        cobol_record::move_edited(&mut self.bytes, {index}, source)",
+            "    }",
+            "",
+            f"    /// `MOVE value TO {base}` from a numeric item of any usage, edited.",
+            f"    pub fn edit_{method}(&mut self{params}, value: &Field) {{",
+            *pre,
+            f"        cobol_record::edit(&mut self.bytes, {index}, value)",
             "    }",
         ]
     if _zoned(first):

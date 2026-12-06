@@ -24,6 +24,8 @@ and no model does.
 - Files go through `cobol_record::files`; status codes are GnuCOBOL's.
 - DISPLAY writes through `self.display`; FUNCTION CURRENT-DATE is
   `self.clock.now()`; CALL 'CEE3ABD' is `Err(Stop::Abend(code))`.
+- A MOVE of an alphanumeric item to a numeric one is
+  `cobol_record::cobol_decimal::move_alphanumeric(bytes, &mut field)`.
 - Done when `cargo test`, `cargo clippy --all-targets -- -D warnings`
   and `cargo fmt --check` pass. Never weaken a test to pass it; if the
   port cannot match, say where and why.

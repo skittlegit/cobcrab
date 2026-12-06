@@ -13,7 +13,8 @@ item still points at the line it came from:
   WORKING-STORAGE records its data is read into or written from;
 - every paragraph with its source lines;
 - what the program needs from outside: the JCL PARM (and the step that
-  passes it), CALLed programs, the subsystems it talks to.
+  passes it), what it ACCEPTs from SYSIN, CALLed programs, the subsystems
+  it talks to.
 
 ``blockers`` lists what stops the generic oracle from running the program
 under cobc; a scaffold is still generated, with the blockers in its brief.
@@ -33,6 +34,15 @@ from .estate import Program, Token
 # Programs the oracle provides a stub for (see ``oracle``).
 STUBBED_CALLS = {"CEE3ABD"}
 
+# COBOL models of the estate's assembler routines, one per file: the
+# oracle links them in, and each logs its calls (``oracle.CALL_LOG``).
+ROUTINES = Path(__file__).resolve().parents[2] / "routines"
+
+
+def modelled_calls() -> set[str]:
+    return {p.stem for p in ROUTINES.glob("*.cbl")}
+
+
 # Subsystems a batch run under cobc does not have.
 _SUBSYSTEMS = {
     "CICS": "EXEC CICS: an online program, needs a CICS runtime",
@@ -47,7 +57,8 @@ _HAZARDS = {
     "SORT statement": "needs a sort with COBOL collation and its procedures",
     "MERGE statement": "needs a merge with COBOL collation",
     "edited pictures": (
-        "a MOVE into it edits the number; the record setter only stores text"
+        "a MOVE of a number into it edits: `move_x` from a DISPLAY item, "
+        "`edit_x` from any; `set_x` is an alphanumeric MOVE"
     ),
 }
 
@@ -89,6 +100,8 @@ class FileSpec:
     file: str
     line: int
     views: list[str] = field(default_factory=list)  # READ INTO / WRITE FROM
+    # RECORD IS VARYING IN SIZE FROM min TO max DEPENDING ON item
+    varying: tuple[int, int, str] | None = None
 
 
 @dataclass
@@ -155,7 +168,7 @@ class ProgramSpec:
     files: list[FileSpec]
     paragraphs: list[ParagraphSpec]
     using: list[str]  # PROCEDURE DIVISION USING items
-    calls: list[str]  # CALLed program names
+    calls: list[str]  # CALLed program names (stubbed or modelled)
     procedure_line: int
     callers: list[str] = field(default_factory=list)  # programs that CALL it
     parm: str | None = None  # the PARM a JCL step passes it
@@ -171,6 +184,8 @@ class ProgramSpec:
     dead: list[str] = field(default_factory=list)  # paragraphs nothing reaches
     joins: list[KeyJoin] = field(default_factory=list)
     comparisons: list[Comparison] = field(default_factory=list)
+    modelled: list[str] = field(default_factory=list)  # calls with a model
+    sysin: list[str] = field(default_factory=list)  # items ACCEPTed from SYSIN
 
     @property
     def reachable(self) -> list[ParagraphSpec]:
@@ -307,6 +322,20 @@ def _files(program: Program, records: list[Record]) -> tuple[list[FileSpec], lis
             blockers.append(f"{fc.name}: {fc.organization.upper()} organization")
         if fc.access == "dynamic":
             blockers.append(f"{fc.name}: ACCESS DYNAMIC")
+        varying = None
+        if fc.varying is not None:
+            # Supported: a sequential file only written, its length from a
+            # DEPENDING ON item (cobc's 4-byte record headers).
+            low, high, item = fc.varying
+            where = f"{fc.file}:{fc.line}"
+            if item is None:
+                blockers.append(
+                    f"{fc.name}: variable-length records without DEPENDING ON ({where})"
+                )
+            elif fc.organization != "sequential" or fc.opens - {"OUTPUT", "EXTEND"}:
+                blockers.append(f"{fc.name}: variable-length records read ({where})")
+            else:
+                varying = (low, high, item)
         specs.append(
             FileSpec(
                 select=fc.name,
@@ -322,6 +351,7 @@ def _files(program: Program, records: list[Record]) -> tuple[list[FileSpec], lis
                 file=fc.file,
                 line=fc.line,
                 views=sorted(fc.into),
+                varying=varying,
             )
         )
     return specs, blockers
@@ -354,6 +384,61 @@ def _statements(procedure: list[Token]) -> list[tuple[str, int]]:
     return sorted(
         {(t.file, t.line) for t in procedure if not t.literal and t.text in _VERBS}
     )
+
+
+def _tabs(program: Program) -> list[str]:
+    """Fixed-form lines a tab pushes past column 72: cobc expands a tab to
+    the next multiple of 8 columns, so such a line loses its end and cobc
+    rejects the program. The first such line of each file."""
+
+    depth = len(Path(program.source.rel).parts)
+    root = program.source.path.parents[depth - 1]
+    rels = [program.source.rel] + [c.resolved for c in program.copies if c.resolved]
+    found = []
+    for rel in dict.fromkeys(rels):
+        text = (root / rel).read_text(encoding="latin-1")
+        for n, line in enumerate(text.splitlines(), 1):
+            if "\t" in line and len(line.expandtabs(8).rstrip()) > 72:
+                found.append(
+                    f"{rel}:{n}: a tab takes the code past column 72"
+                    " (cobc expands tabs to 8 columns and rejects the program)"
+                )
+                break
+    return found
+
+
+def _control_blocks(procedure: list[Token]) -> list[str]:
+    """``SET ADDRESS OF item TO pointer`` from a pointer nothing sets: it
+    holds address 0, where z/OS keeps its PSA, so the program walks z/OS
+    control blocks (PSA, TCB, TIOT) that no other system has."""
+
+    texts = [t.text for t in procedure]
+    set_targets = {texts[i + 1] for i, t in enumerate(texts[:-1]) if t == "SET"}
+    for i, t in enumerate(procedure[:-5]):
+        if texts[i : i + 3] == ["SET", "ADDRESS", "OF"] and texts[i + 4] == "TO":
+            source = texts[i + 5]
+            if source not in set_targets:
+                return [
+                    f"reads z/OS control blocks: SET ADDRESS OF {texts[i + 3]} TO"
+                    f" {source} ({t.file}:{t.line}), and nothing sets {source}:"
+                    " address 0, the PSA on z/OS, no storage under GnuCOBOL"
+                ]
+    return []
+
+
+def _sysin(procedure: list[Token]) -> list[str]:
+    """Items ACCEPTed from SYSIN (``ACCEPT x`` or ``ACCEPT x FROM SYSIN``):
+    libcob reads them from standard input, a line each."""
+
+    items = []
+    for i, t in enumerate(procedure[:-1]):
+        if t.text != "ACCEPT" or t.literal:
+            continue
+        rest = procedure[i + 2 : i + 4]
+        source = rest[1].text if len(rest) == 2 and rest[0].text == "FROM" else None
+        if source in (None, "SYSIN"):
+            items.append(procedure[i + 1].text)
+    return items
 
 
 _VERBS = estate._VERBS
@@ -686,9 +771,10 @@ def spec(
     for call in program.calls:
         if call.target is None:
             blockers.append(f"dynamic CALL ({call.file}:{call.line})")
+    models = modelled_calls()
     for target in calls:
-        if target not in STUBBED_CALLS:
-            blockers.append(f"CALL {target}: no stub or port")
+        if target not in STUBBED_CALLS | models:
+            blockers.append(f"CALL {target}: no stub, model or port")
     using = [u for u in program.using if u != ","]
     if using and callers:
         blockers.append(
@@ -697,8 +783,6 @@ def spec(
         )
     elif len(using) > 1:
         blockers.append(f"PROCEDURE DIVISION USING {len(using)} items: a subprogram")
-    for place in program.features.get("variable-length records", []):
-        blockers.append(f"variable-length records ({place})")
     hazards = [
         (h.kind, h.detail, h.where) for h in assess.next_sentence_hazards(program)
     ]
@@ -706,6 +790,7 @@ def spec(
         hazards += [
             (feature, why, place) for place in program.features.get(feature, [])
         ]
+    blockers = _tabs(program) + _control_blocks(procedure) + blockers
     for r in records:
         if r.layout is None:
             blockers.append(f"{r.name} ({r.file}:{r.line}): {r.unsupported}")
@@ -737,6 +822,8 @@ def spec(
         dead=[p.name for p in assess.dead_paragraphs(program.paragraphs)],
         joins=_joins(procedure, records, files),
         comparisons=_comparisons(procedure, records, files),
+        modelled=[c for c in calls if c in models],
+        sysin=_sysin(procedure),
     )
 
 

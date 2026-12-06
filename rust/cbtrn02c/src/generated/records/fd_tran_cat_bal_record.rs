@@ -105,8 +105,9 @@ impl FdTranCatBalRecord {
         &mut self.bytes
     }
 
-    /// `INITIALIZE FD-TRAN-CAT-BAL-RECORD`: numeric items to zero, the others
-    /// to spaces; FILLER and REDEFINES views keep their bytes.
+    /// `INITIALIZE FD-TRAN-CAT-BAL-RECORD`: numeric items to zero (edited ones
+    /// to zero edited), the others to spaces; FILLER and REDEFINES
+    /// views keep their bytes.
     pub fn initialize(&mut self) {
         cobol_record::initialize(&mut self.bytes, &SPECS[2]);
         cobol_record::initialize(&mut self.bytes, &SPECS[3]);

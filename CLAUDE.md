@@ -14,11 +14,12 @@ original under GnuCOBOL. `STATUS.md` has the five steps and the task order.
 | --- | --- |
 | `STATUS.md` | Every task, its state, and its result. Source of truth for project state. |
 | `docs/tasks/<ID>.md` | One file per task: goal, approach, done-when, result. |
-| `src/cobcrab/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `program.py` (one program's records, files, paragraphs, PARM, blockers), `oracle.py` (any batch program run under cobc: stubs, PARM driver, KSDS loader and unloader), `scenarios.py` (input files generated from the layouts), `cover.py` (what the goldens run in the original under `cobc -ftraceall`; coverage-guided scenarios, comparison boundaries), `scaffold.py` (per-program crate, probed start-of-run storage, brief, goldens, COVERAGE.md), `gate.py` (the checks a port must pass, shadow runs on estate data, the cutover report), `pilot.py` (CBACT04C scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
+| `src/cobcrab/` | Python: `cobc.py` (GnuCOBOL runner), `goldens.py` (recorded reference cases), `copybook.py` (layouts), `records.py` (Rust record generator and CardDemo check), `estate.py` (scanner: COBOL, COPY, JCL, procs, IDCAMS, CSD), `listing.py` (cobc symbol and cross-reference listing), `assess.py` (the assessment report), `filestatus.py` (file status codes recorded from cobc), `program.py` (one program's records, files, paragraphs, PARM, blockers), `oracle.py` (any batch program run under cobc: stubs, routine models and their call log, PARM driver, SYSIN, KSDS loader and unloader), `scenarios.py` (input files generated from the layouts), `cover.py` (what the goldens run in the original under `cobc -ftraceall`; coverage-guided scenarios, comparison boundaries), `scaffold.py` (per-program crate, probed start-of-run storage, brief, goldens, COVERAGE.md), `gate.py` (the checks a port must pass, shadow runs on estate data, the cutover report), `pilot.py` (CBACT04C scenarios, differential check, goldens), `measure.py` (speed, memory, size of the port against the cobc build, output-gated). |
 | `docs/assess/` | Generated assessment reports (`carddemo.md`); a test checks it is current. |
 | `docs/gate/` | Generated cutover reports (`carddemo.md`; needs cobc and cargo, so no test checks it is current). |
 | `tests/data/estate/` | A small fixture estate for the assessment tests; its line numbers are asserted. |
-| `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC, the runtime every port uses), `cbact04c/` (the pilot port, written by hand), `cbtrn02c/` (the R8 port, on its scaffold); both Apache-2.0 as CardDemo derivatives, their goldens replaying cobc runs. |
+| `rust/` | Cargo workspace: `cobol-decimal/` (numeric fields), `cobol-record/` (records, indexed and sequential files, EBCDIC, the runtime every port uses), `cbact04c/` (the pilot port, written by hand), and the ports written on their scaffolds: `cbtrn02c/` (R8), `cbact01c/`, `cbact02c/`, `cbact03c/`, `cbcus01c/`, `cbtrn03c/`, `cobswait/` (R9). All ports are Apache-2.0 as CardDemo derivatives, their goldens replaying cobc runs. |
+| `routines/` | COBOL models of the estate's assembler routines (`COBDATFT.cbl`, `MVSWAIT.cbl`), citing the lines they model; the oracle links them in and each logs its calls. |
 | `scripts/wsl.sh` | Runs any command in WSL with the venv and cargo on PATH. |
 | `scripts/fetch_corpora.sh` | Fetches AWS CardDemo at its pin into `data/corpora/` (never vendored). |
 
@@ -60,7 +61,8 @@ other model (no Luna, no Codex) is called.
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m pytest -q
 wsl -d Ubuntu -- bash scripts/wsl.sh cargo test --manifest-path rust/Cargo.toml
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.goldens \
-    --n 4000 --seed 1 --raw 1000 --out rust/cobol-decimal/tests/goldens.jsonl
+    --n 4000 --seed 1 --raw 1000 --edit 1000 --text 500 \
+    --out rust/cobol-decimal/tests/goldens.jsonl
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.records carddemo
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.assess carddemo   # rewrites docs/assess/carddemo.md
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.pilot check       # port vs cobc, 1,011 scenarios
@@ -71,7 +73,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold new carddemo CBT
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold goldens carddemo CBTRN02C --out <dir>
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold check carddemo   # every batch program, about a minute
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBACT04C --crate rust/cbact04c
-wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBTRN02C --crate rust/cbtrn02c
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBTRN02C --crate rust/cbtrn02c   # any port: rust/<program>
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate report carddemo     # rewrites docs/gate/carddemo.md
 bash scripts/fetch_corpora.sh
 ```

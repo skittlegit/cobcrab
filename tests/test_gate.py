@@ -1,5 +1,6 @@
 """R7: coverage of the original, coverage-guided scenarios, and the gate.
-R8: comparison boundaries, and a second port through the gate."""
+R8: comparison boundaries, and a second port through the gate.
+R9: every runnable CardDemo batch program ported and through the gate."""
 
 from __future__ import annotations
 
@@ -330,3 +331,18 @@ def test_explored_goldens_catch_what_generated_ones_miss(mutant, tmp_path):
     assert gate.differential(binary, spec, generated, tmp_path / "a") == {}
     caught = gate.differential(binary, spec, goldens, tmp_path / "b")
     assert caught and set(caught) <= {s.name for s in explored.added}
+
+
+R9_PORTS = ["CBACT01C", "CBACT02C", "CBACT03C", "CBCUS01C", "CBTRN03C", "COBSWAIT"]
+
+
+@needs_everything
+@pytest.mark.parametrize("name", R9_PORTS)
+def test_the_r9_ports_pass_the_gate(name, tmp_path):
+    spec = program.load(scaffold.CARDDEMO, name)
+    crate = scaffold.ROOT / "rust" / name.lower()
+    v = gate.gate(spec, scaffold.CARDDEMO, crate, tmp_path)
+    assert v.ready, [(c.name, c.detail) for c in v.checks]
+    if name == "COBSWAIT":  # the JCL's in-stream SYSIN, its one card
+        shadow = next(c for c in v.checks if c.name == "shadow")
+        assert "SYSIN 1 line(s)" in shadow.detail
