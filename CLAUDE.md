@@ -76,6 +76,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold check carddemo  
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBACT04C --crate rust/cbact04c
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate check carddemo CBTRN02C --crate rust/cbtrn02c   # any port: rust/<program>
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate report carddemo     # rewrites docs/gate/carddemo.md
+wsl -d Ubuntu -- bash scripts/wsl.sh bash -c 'cd rust && cargo kani -p cobol-record'   # X3's harnesses (cargo-kani installed); none finishes yet
 bash scripts/fetch_corpora.sh
 ```
 

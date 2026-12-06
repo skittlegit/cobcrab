@@ -63,6 +63,24 @@ const RECORD_COUNT: Pic = unsigned(9);
 /// WS-TRANID-SUFFIX: `PIC 9(06) VALUE 0` (line 173).
 const TRANID_SUFFIX: Pic = unsigned(6);
 
+/// Lines 464-465: `COMPUTE WS-MONTHLY-INT = ( TRAN-CAT-BAL * DIS-INT-RATE)
+/// / 1200`, without ROUNDED or ON SIZE ERROR: the quotient is truncated
+/// into `monthly`'s picture. `proofs` states it as a Kani harness over
+/// every balance and rate the pictures hold (Kani does not finish it in
+/// 45 minutes; X3) and checks it on samples under `cargo test`.
+pub fn monthly_interest(monthly: &mut Field, balance: &Field, rate: &Field) {
+    // No formatted panics here: Kani would explore every Debug impl.
+    let Ok(twelve_hundred) = Field::with_value(unsigned(4), "1200") else {
+        unreachable!()
+    };
+    let expr = Expr::field(balance)
+        .mul(Expr::field(rate))
+        .div(Expr::field(&twelve_hundred));
+    if compute(monthly, &expr, Store::TRUNCATE).is_err() {
+        unreachable!() // without ON SIZE ERROR a store always succeeds
+    }
+}
+
 /// The abend code 9999-ABEND-PROGRAM passes to CEE3ABD (line 631).
 pub const ABEND_CODE: i32 = 999;
 
@@ -516,16 +534,11 @@ impl<W: Write> Cbact04c<W> {
     fn p1300_compute_interest(&mut self) -> Result<(), Stop> {
         let balance = numeric(self.tran_cat_bal_record.tran_cat_bal(), "TRAN-CAT-BAL")?;
         let rate = numeric(self.dis_group_record.dis_int_rate(), "DIS-INT-RATE")?;
-        let twelve_hundred = Field::with_value(unsigned(4), "1200").expect("fits");
         let mut monthly = self
             .ws_monthly_int
             .clone()
             .unwrap_or_else(|| Field::new(INTEREST));
-        let expr = Expr::field(&balance)
-            .mul(Expr::field(&rate))
-            .div(Expr::field(&twelve_hundred));
-        compute(&mut monthly, &expr, Store::TRUNCATE)
-            .expect("without ON SIZE ERROR a store always succeeds");
+        monthly_interest(&mut monthly, &balance, &rate);
         let total = self
             .ws_total_int
             .as_ref()
@@ -702,3 +715,6 @@ mod tests {
         assert_eq!(out, b"FILE STATUS IS: NNNN0023\nFILE STATUS IS: NNNN9065\n");
     }
 }
+
+#[cfg(any(kani, test))]
+mod proofs;

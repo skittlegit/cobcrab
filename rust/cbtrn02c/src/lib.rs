@@ -59,6 +59,7 @@ use cobol_record::cobol_decimal::{Decimal, Field, Pic, Store, Usage};
 use cobol_record::files::{IndexedFile, OpenMode, SequentialFile, Status};
 use cobol_record::units::Unit;
 use cobol_record::RecordError;
+use generated::records::ws_counters::WsCounters;
 use generated::units::AcctCurrBal;
 
 pub mod generated;
@@ -95,17 +96,40 @@ fn add(target: &Field, source: &Field) -> Field {
 /// without ROUNDED or ON SIZE ERROR truncates.
 fn wide(value: &Decimal) -> Field {
     let mut field = Field::new(Pic::new(30, 8, true, Usage::Display));
+    if field.store(value, Store::TRUNCATE).is_err() {
+        unreachable!() // without ON SIZE ERROR a store always succeeds
+    }
     field
-        .store(value, Store::TRUNCATE)
-        .expect("without ON SIZE ERROR a store always succeeds");
-    field
+}
+
+/// Lines 403-405: `COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT -
+/// ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT`: the exact sum, stored in
+/// WS-TEMP-BAL (`S9(09)V99`) with its high-order digits truncated, and the
+/// value it then holds. `proofs` states it, and the credit check after it,
+/// as a Kani harness over every value the pictures hold (not run to the
+/// end: the same arithmetic stops Kani in CBACT04C; X3) and checks both
+/// on samples under `cargo test`.
+pub fn temp_balance(
+    counters: &mut WsCounters,
+    credit: &AcctCurrBal,
+    debit: &AcctCurrBal,
+    amount: &AcctCurrBal,
+) -> Result<AcctCurrBal, RecordError> {
+    let mut value = AcctCurrBal(wide(&Decimal::zero()));
+    // The wide field holds every value this program computes. No formatted
+    // panic: Kani would explore every Debug impl (`proofs`).
+    let added = value.add(credit, Store::TRUNCATE).is_ok()
+        && value.subtract(debit, Store::TRUNCATE).is_ok()
+        && value.add(amount, Store::TRUNCATE).is_ok();
+    if !added {
+        unreachable!()
+    }
+    counters.set_ws_temp_bal_unit(&value);
+    counters.ws_temp_bal_unit()
 }
 
 /// Without ON SIZE ERROR a store always succeeds: it truncates.
 const TRUNCATES: &str = "without ON SIZE ERROR a store always succeeds";
-
-/// A store into a field wide enough for the value is exact.
-const EXACT: &str = "the wide field holds every value this program computes";
 
 /// A numeric item's value, or a stop if its bytes are not a number libcob
 /// would read the same way.
@@ -662,15 +686,8 @@ impl<W: Write> Program<W> {
                 let credit = numeric(acct.acct_curr_cyc_credit_unit())?;
                 let debit = numeric(acct.acct_curr_cyc_debit_unit())?;
                 let amount = numeric(self.s.dalytran_record.dalytran_amt_unit())?;
-                // The exact sum, in a field wide enough for it...
-                let mut value = AcctCurrBal(wide(&Decimal::zero()));
-                value.add(&credit, Store::TRUNCATE).expect(EXACT);
-                value.subtract(&debit, Store::TRUNCATE).expect(EXACT);
-                value.add(&amount, Store::TRUNCATE).expect(EXACT);
-                // ...stored as COMPUTE stores it: truncated to S9(9)V99.
-                self.s.ws_counters.set_ws_temp_bal_unit(&value);
-                let temp = numeric(self.s.ws_counters.ws_temp_bal_unit())?;
-
+                let counters = &mut self.s.ws_counters;
+                let temp = numeric(temp_balance(counters, &credit, &debit, &amount))?;
                 let limit = numeric(self.s.account_record.acct_credit_limit_unit())?;
                 if limit.compare(&temp).is_lt() {
                     self.reject(102, b"OVERLIMIT TRANSACTION");
@@ -1324,3 +1341,6 @@ impl<W: Write> Program<W> {
         self.display(&[b"FILE STATUS IS: NNNN", &shown])
     }
 }
+
+#[cfg(any(kani, test))]
+mod proofs;

@@ -7,6 +7,10 @@ edition.workspace = true
 license = "Apache-2.0"
 publish = false
 
+[lints.rust]
+# Kani proofs (X3) are compiled under `cfg(kani)`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
 [dependencies]
 cobol-record = { path = "../cobol-record" }
 

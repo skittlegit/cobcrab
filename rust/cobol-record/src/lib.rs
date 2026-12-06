@@ -20,6 +20,7 @@
 
 pub mod ebcdic;
 pub mod files;
+pub mod reference;
 pub mod runtime;
 pub mod units;
 

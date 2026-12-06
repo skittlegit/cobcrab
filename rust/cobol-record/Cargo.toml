@@ -5,5 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "Fixed-length COBOL records: layouts, field access, line-sequential and EBCDIC files"
 
+[lints.rust]
+# The reference codec's Kani proof (X3) is compiled under `cfg(kani)`.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
 [dependencies]
 cobol-decimal = { path = "../cobol-decimal" }
