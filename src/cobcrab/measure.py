@@ -9,7 +9,7 @@ build's byte for byte; a difference is printed in place of the numbers.
 What is timed is the program alone. The indexed files are built before the
 clock starts, as they exist before a z/OS step starts: GnuCOBOL's as
 Berkeley DB files by the R4 loader, the port's as the unloaded images it
-reads into memory at OPEN (so the port's time includes that load).
+indexes at OPEN (so the port's time includes reading every record once).
 
 Separately, CBACT04C's interest arithmetic runs in a loop with no I/O
 (``ARITH`` below, and ``cobol-decimal``'s ``interest_loop`` example), to
@@ -541,10 +541,15 @@ def report(
             )
             continue
         base = reference[r.workload]
-        ratio = base.cpu / r.cpu if r.cpu else float("inf")
+        # Below a millisecond, getrusage's resolution makes a ratio noise.
+        ratio = (
+            f"{base.cpu / r.cpu:.2f}x"
+            if min(base.cpu, r.cpu) >= 0.001
+            else "n/a (under 1 ms)"
+        )
         out.append(
             f"| {r.workload} | {r.build} | {r.balances:,} | {r.transactions:,} "
-            f"| {r.wall:.3f} | {r.cpu:.3f} | {r.rss_mib:.1f} | {ratio:.2f}x |"
+            f"| {r.wall:.3f} | {r.cpu:.3f} | {r.rss_mib:.1f} | {ratio} |"
         )
     if arith:
         out += [

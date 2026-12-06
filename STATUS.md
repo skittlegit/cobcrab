@@ -38,11 +38,11 @@ Tasks run in this order; each depends on the ones before it unless noted.
 
 ## Later (optional, not on the critical path)
 
-| ID | Task | State |
-| --- | --- | --- |
-| X1 | CICS online programs: interpreter or service stubs, cross-checked against cobc first | todo |
-| X2 | Unit types (`Days`, `Money`, `RatePct`) in scaffolds, rejecting unit mix-ups at compile time | todo |
-| X3 | Kani proofs that a translated slice equals a reference for all inputs | todo |
-| X4 | Translation benchmark: does an agent carry bugs over or silently change behaviour? | todo |
-| X5 | WASM demo of the crate and an assessment report | todo |
-| X6 | Disk-backed indexed files in `cobol-record`: a key index in memory, records read and rewritten in place, so memory no longer grows with file size (R5: 710 MiB at 10,000×) | todo |
+| ID | Task | State | Result |
+| --- | --- | --- | --- |
+| X1 | CICS online programs: interpreter or service stubs, cross-checked against cobc first | todo |  |
+| X2 | Unit types (`Days`, `Money`, `RatePct`) in scaffolds, rejecting unit mix-ups at compile time | todo |  |
+| X3 | Kani proofs that a translated slice equals a reference for all inputs | todo |  |
+| X4 | Translation benchmark: does an agent carry bugs over or silently change behaviour? | todo |  |
+| X5 | WASM demo of the crate and an assessment report | todo |  |
+| X6 | Disk-backed indexed files in `cobol-record`: a key index in memory, records read and rewritten in place, so memory no longer grows with file size (R5: 710 MiB at 10,000×) | done | Records stay on disk; a flat sorted key array is the index. At 10,000× the pilot port peaks at 57 MiB (R5: 710; GnuCOBOL: 7) and runs at 1.69× GnuCOBOL's speed (R5: 1.06×), outputs byte-equal; 1.5–1.7× from 100× up. Memory still grows with the keys, 19–27 bytes per record here. Baseline GnuCOBOL with BDB on x86, not z/OS. [X6](docs/tasks/X6.md) |

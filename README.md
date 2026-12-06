@@ -57,12 +57,15 @@ branch meant to do it (CBACT04C.cbl:219) cannot run.
 
 `python -m cobcrab.measure` then asks whether the port is any better. It
 runs both builds on estates up to 10,000× CardDemo's size, with outputs
-required to be byte-equal. On large runs the port is within 3–12% of
-GnuCOBOL's CPU time, which is a draw. It starts 6× faster on small jobs
-and ships as one 0.7 MiB binary. But it uses 100× the memory at scale,
-because its indexed files live in memory. The baseline is GnuCOBOL on x86,
-not z/OS. [docs/tasks/R5.md](docs/tasks/R5.md) has the numbers and how
-measuring them found and fixed two performance bugs in the port.
+required to be byte-equal. R5 found a draw on CPU time and 100× the
+memory at scale, because the indexed files lived in memory.
+[docs/tasks/R5.md](docs/tasks/R5.md) has those numbers and the two
+performance bugs measuring found. X6 moved the records to disk, with only
+a key index in memory. At 10,000× CardDemo's size the port now runs at
+1.69× GnuCOBOL's speed and peaks at 57 MiB (GnuCOBOL: 7 MiB, R5: 710). It
+starts faster on small jobs and ships as one 0.8 MiB binary. The baseline
+is GnuCOBOL on x86, not z/OS. [docs/tasks/X6.md](docs/tasks/X6.md) has the
+numbers.
 
 ## `scaffold`
 
