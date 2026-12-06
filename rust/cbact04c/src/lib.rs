@@ -66,8 +66,8 @@ const TRANID_SUFFIX: Pic = unsigned(6);
 /// Lines 464-465: `COMPUTE WS-MONTHLY-INT = ( TRAN-CAT-BAL * DIS-INT-RATE)
 /// / 1200`, without ROUNDED or ON SIZE ERROR: the quotient is truncated
 /// into `monthly`'s picture. `proofs` states it as a Kani harness over
-/// every balance and rate the pictures hold (Kani does not finish it in
-/// 45 minutes; X3) and checks it on samples under `cargo test`.
+/// every balance and rate the pictures hold (unproven: the quotient needs
+/// more than `i128`; X3) and checks it on samples under `cargo test`.
 pub fn monthly_interest(monthly: &mut Field, balance: &Field, rate: &Field) {
     // No formatted panics here: Kani would explore every Debug impl.
     let Ok(twelve_hundred) = Field::with_value(unsigned(4), "1200") else {

@@ -1,16 +1,17 @@
 //! X3: a Kani harness stating that the port's credit check equals a
 //! reference for every value the pictures hold, where the goldens only
-//! sample. It was not run to the end: CBACT04C's harness, through the
-//! same `num-bigint` arithmetic, does not finish in 45 minutes
-//! (`docs/tasks/X3.md`).
-//! `cargo test` runs the same check on samples.
+//! sample. Kani does not finish it on this machine: even with the inputs
+//! cut to 4 free digits, CBMC runs out of memory (6.8 GB, the WSL limit)
+//! after 14 minutes (`docs/tasks/X3.md`). `cargo test` runs the same
+//! check on samples.
 //!
 //! The reference is integer arithmetic on cents, written from the COBOL
-//! rules; inputs and outputs go through `cobol_record::reference`, not
-//! through `cobol-decimal`'s conversions.
+//! rules. Inputs are built from any digits through
+//! `cobol_record::reference::overpunch`, and values read with `unzoned`,
+//! not with `cobol-decimal`'s conversions.
 //!
 //! ```text
-//! cargo kani -p cbtrn02c -Z stubbing   # the proof
+//! cargo kani -p cbtrn02c -Z function-contracts -Z stubbing   # the proofs
 //! cargo test -p cbtrn02c      # the same check on samples
 //! ```
 
@@ -19,39 +20,36 @@ use cobol_record::cobol_decimal::SignStyle;
 use cobol_record::reference::{unzoned, zoned};
 
 /// `S9(int)V99` as CardDemo stores it.
-fn money(cents: i64, int_digits: u32) -> AcctCurrBal {
-    let pic = Pic::new(int_digits, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+fn money(bytes: &[u8]) -> AcctCurrBal {
+    let pic = Pic::new(bytes.len() as u32 - 2, 2, true, Usage::Display)
+        .with_sign_style(SignStyle::Ebcdic);
     // Plain panics and asserts throughout: a formatted one (`unwrap`,
     // `assert_eq!`) would have Kani explore every Debug impl in the program.
-    let Ok(field) = Field::from_bytes(pic, &zoned(cents, int_digits as usize + 2)) else {
+    let Ok(field) = Field::from_bytes(pic, bytes) else {
         panic!("the value does not read back")
     };
     AcctCurrBal(field)
 }
 
-/// Lines 403-414 on one account and transaction, all in cents:
-/// ACCT-CURR-CYC-CREDIT, ACCT-CURR-CYC-DEBIT and ACCT-CREDIT-LIMIT are
-/// `S9(10)V99`, DALYTRAN-AMT `S9(09)V99`. WS-TEMP-BAL (`S9(09)V99`) gets
-/// the exact sum with its high-order digits dropped and its sign kept,
-/// and the transaction is over the limit when the limit is below it.
-fn check_credit(credit: i64, debit: i64, amount: i64, limit: i64) {
+/// Lines 403-414 on one account and transaction, given as their zoned
+/// bytes: ACCT-CURR-CYC-CREDIT, ACCT-CURR-CYC-DEBIT and ACCT-CREDIT-LIMIT
+/// are `S9(10)V99`, DALYTRAN-AMT `S9(09)V99`. In cents, WS-TEMP-BAL
+/// (`S9(09)V99`) gets the exact sum with its high-order digits dropped and
+/// its sign kept, and the transaction is over the limit when the limit is
+/// below it.
+fn check_credit(credit: &[u8], debit: &[u8], amount: &[u8], limit: &[u8]) {
     let mut counters = WsCounters::spaces();
-    let Ok(temp) = temp_balance(
-        &mut counters,
-        &money(credit, 10),
-        &money(debit, 10),
-        &money(amount, 9),
-    ) else {
+    let Ok(temp) = temp_balance(&mut counters, &money(credit), &money(debit), &money(amount))
+    else {
         panic!("WS-TEMP-BAL does not read back")
     };
-    let over = money(limit, 10).compare(&temp).is_lt();
+    let over = money(limit).compare(&temp).is_lt();
 
-    let want = (credit - debit + amount) % 100_000_000_000;
+    let want = (unzoned(credit) - unzoned(debit) + unzoned(amount)) % 100_000_000_000;
     assert!(unzoned(&temp.0.to_bytes()) == want);
-    assert!(over == (limit < want));
+    assert!(over == (unzoned(limit) < want));
 }
 
-/// Every credit, debit, amount and limit the pictures hold.
 /// Formatting builds only error messages, which no value under proof
 /// depends on; without this stub Kani explores every Display and Debug
 /// impl in the program (through `&dyn` calls) and does not finish.
@@ -60,20 +58,64 @@ fn no_formatting(_: &mut dyn std::fmt::Write, _: std::fmt::Arguments<'_>) -> std
     Ok(())
 }
 
+/// Zoned bytes of `len` digits, any sign, of which the last `free` are any
+/// digit and the rest zero.
+#[cfg(kani)]
+fn any_zoned(len: usize, free: usize) -> Vec<u8> {
+    let mut digits = vec![0u8; len];
+    for digit in &mut digits[len - free..] {
+        *digit = kani::any();
+        kani::assume(*digit <= 9);
+    }
+    cobol_record::reference::overpunch(&digits, kani::any())
+}
+
+/// The contract the proofs below use in place of `four_digits`' body.
+/// `cobol-decimal` proves it too; Kani wants it proved in this crate.
+#[cfg(kani)]
+#[kani::proof_for_contract(cobol_record::cobol_decimal::four_digits)]
+fn four_digits_meets_its_contract() {
+    cobol_record::cobol_decimal::four_digits(kani::any());
+}
+
+/// Every credit, debit, amount and limit of up to `free` digits.
+#[cfg(kani)]
+fn credit_check_up_to(free: usize) {
+    check_credit(
+        &any_zoned(12, free),
+        &any_zoned(12, free),
+        &any_zoned(11, free.min(11)),
+        &any_zoned(12, free),
+    );
+}
+
 #[cfg(kani)]
 #[kani::proof]
 #[kani::stub(std::fmt::write, no_formatting)]
-#[kani::unwind(13)]
-fn credit_check_is_the_truncated_sum_against_the_limit() {
-    let credit: i64 = kani::any();
-    let debit: i64 = kani::any();
-    let amount: i64 = kani::any();
-    let limit: i64 = kani::any();
-    kani::assume(credit.unsigned_abs() < 1_000_000_000_000);
-    kani::assume(debit.unsigned_abs() < 1_000_000_000_000);
-    kani::assume(amount.unsigned_abs() < 100_000_000_000);
-    kani::assume(limit.unsigned_abs() < 1_000_000_000_000);
-    check_credit(credit, debit, amount, limit);
+#[kani::stub_verified(cobol_record::cobol_decimal::four_digits)]
+#[kani::unwind(14)]
+fn credit_check_up_to_4_digits() {
+    credit_check_up_to(4);
+}
+
+#[cfg(kani)]
+#[kani::proof]
+#[kani::stub(std::fmt::write, no_formatting)]
+#[kani::stub_verified(cobol_record::cobol_decimal::four_digits)]
+#[kani::unwind(14)]
+fn credit_check_every_value() {
+    credit_check_up_to(12);
+}
+
+/// [`check_credit`] on values in cents.
+#[cfg(test)]
+fn check_values(credit: i64, debit: i64, amount: i64, limit: i64) {
+    check_credit(
+        &zoned(credit, 12),
+        &zoned(debit, 12),
+        &zoned(amount, 11),
+        &zoned(limit, 12),
+    );
 }
 
 /// The same check on a grid with every boundary, for `cargo test`.
@@ -85,7 +127,7 @@ fn credit_check_matches_the_reference_on_samples() {
         for &debit in &edges {
             for &amount in &[0, 1, -1, 99_999_999_999, -99_999_999_999] {
                 for &limit in &[0, 1, -1, 99_999_999_999, big, -big] {
-                    check_credit(credit, debit, amount, limit);
+                    check_values(credit, debit, amount, limit);
                 }
             }
         }
@@ -109,6 +151,6 @@ fn credit_check_matches_the_reference_on_samples() {
             next(big / 10 + 1),
             next(big + 1),
         );
-        check_credit(c, d, a, l);
+        check_values(c, d, a, l);
     }
 }

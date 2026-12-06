@@ -6,14 +6,23 @@
 /// the last digit, as `-fsign=EBCDIC` stores it in ASCII: `{`, `A`-`I` for
 /// +0 to +9 and `}`, `J`-`R` for -0 to -9.
 pub fn zoned(value: i64, digits: usize) -> Vec<u8> {
-    let mut bytes = vec![b'0'; digits];
+    let mut values = vec![0; digits];
     let mut rest = value.unsigned_abs();
-    for byte in bytes.iter_mut().rev() {
-        *byte = b'0' + (rest % 10) as u8;
+    for digit in values.iter_mut().rev() {
+        *digit = (rest % 10) as u8;
         rest /= 10;
     }
-    let last = bytes[digits - 1] - b'0';
-    bytes[digits - 1] = match (value < 0, last) {
+    overpunch(&values, value < 0)
+}
+
+/// Digit values (0 to 9), most significant first, as zoned bytes with the
+/// sign overpunched on the last, as [`zoned`] writes them. The proofs build
+/// their inputs here, from any digits, so that no division stands between
+/// an input and its value.
+pub fn overpunch(digits: &[u8], negative: bool) -> Vec<u8> {
+    let mut bytes: Vec<u8> = digits.iter().map(|d| b'0' + d).collect();
+    let last = digits.len() - 1;
+    bytes[last] = match (negative, digits[last]) {
         (false, 0) => b'{',
         (false, d) => b'A' + d - 1,
         (true, 0) => b'}',
@@ -43,9 +52,10 @@ pub fn unzoned(bytes: &[u8]) -> i64 {
     }
 }
 
-/// Every value of up to 11 digits survives the reference codec: what the
-/// port proofs feed in is what they read back. Kani does not finish this
-/// in 20 minutes (`docs/tasks/X3.md`).
+/// Every value of up to 11 digits survives the reference codec. Kani does
+/// not finish this in 20 minutes: taking a number apart by tens is what
+/// CBMC cannot do at this width (`docs/tasks/X3.md`). The port proofs no
+/// longer depend on it: they build their inputs with [`overpunch`].
 #[cfg(kani)]
 #[kani::proof]
 #[kani::unwind(12)]

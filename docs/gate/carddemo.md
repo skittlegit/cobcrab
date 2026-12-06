@@ -73,7 +73,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 33 new scenarios |
 | shadow | yes | equal on the estate's data (ACCTFILE 50 records) |
 | coverage | yes | 17/17 paragraphs, 144/190 statements |
-| budget | yes | CPU 0.006 s against cobc's 0.014 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.014 s against cobc's 0.029 s (0.48x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT02C
 
@@ -84,7 +84,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 27 new scenarios |
 | shadow | yes | equal on the estate's data (CARDFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 48/63 statements |
-| budget | yes | CPU 0.006 s against cobc's 0.012 s (0.45x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.010 s against cobc's 0.024 s (0.42x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT03C
 
@@ -95,7 +95,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (XREFFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.004 s against cobc's 0.010 s (0.40x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.010 s against cobc's 0.025 s (0.42x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C
 
@@ -106,7 +106,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 41 new scenarios |
 | shadow | yes | equal on the estate's data (TCATBALF 50 records, XREFFILE 50 records, ACCTFILE 50 records, DISCGRP 51 records) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.016 s against cobc's 0.026 s (0.60x, budget 1.5x); peak 3.6 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.022 s against cobc's 0.044 s (0.51x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBCUS01C
 
@@ -117,7 +117,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (CUSTFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.57x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.011 s against cobc's 0.025 s (0.46x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C
 
@@ -128,7 +128,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 57 new scenarios |
 | shadow | yes | equal on the estate's data (DALYTRAN 300 records, XREFFILE 50 records, ACCTFILE 50 records, TCATBALF 50 records) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.024 s against cobc's 0.035 s (0.68x, budget 1.5x); peak 3.6 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.027 s against cobc's 0.063 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN03C
 
@@ -139,7 +139,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 48 new scenarios |
 | shadow | n/a | TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP <- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS <- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT <- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM |
 | coverage | yes | 27/27 paragraphs, 259/314 statements |
-| budget | yes | CPU 0.033 s against cobc's 0.067 s (0.48x, budget 1.5x); peak 3.6 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.024 s against cobc's 0.041 s (0.57x, budget 1.5x); peak 3.4 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
 
 ## COBSWAIT
 
@@ -150,7 +150,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 25 new scenarios |
 | shadow | yes | equal on the estate's data (SYSIN 1 line(s)) |
 | coverage | yes | 1/1 paragraphs, 4/4 statements |
-| budget | yes | CPU 0.002 s against cobc's 0.010 s (0.19x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.008 s against cobc's 0.022 s (0.36x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
 
 ## COSGN00C
 
@@ -161,4 +161,4 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 19 new sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 6/6 paragraphs, 70/71 statements |
-| budget | yes | CPU 0.003 s against cobc's 0.006 s (0.53x, budget 1.5x); peak 3.3 MiB against 6.1 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.007 s against cobc's 0.019 s (0.36x, budget 1.5x); peak 3.1 MiB against 6.2 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

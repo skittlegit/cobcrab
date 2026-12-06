@@ -82,7 +82,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.gate report carddemo     
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.bench carddemo    # rewrites docs/bench/carddemo.md, about 15 minutes
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.web              # rewrites web/index.html, builds web/cobol_wasm.wasm
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold goldens carddemo COSGN00C --out rust/cosgn00c   # online: sessions on the CICS model
-wsl -d Ubuntu -- bash scripts/wsl.sh bash -c 'cd rust && cargo kani -p cobol-record'   # X3's harnesses (cargo-kani installed); none finishes yet
+wsl -d Ubuntu -- bash scripts/wsl.sh bash -c 'cd rust && cargo kani -p cobol-decimal -Z function-contracts -Z stubbing'   # X3's harnesses, one at a time (CBMC can take all of WSL's memory); only the four_digits contract proves
 bash scripts/fetch_corpora.sh
 ```
 

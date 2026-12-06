@@ -55,7 +55,7 @@
 //! }
 //! ```
 
-use cobol_record::cobol_decimal::{Decimal, Field, Pic, Store, Usage};
+use cobol_record::cobol_decimal::{Field, Pic, SignStyle, Store, Usage};
 use cobol_record::files::{IndexedFile, OpenMode, SequentialFile, Status};
 use cobol_record::units::Unit;
 use cobol_record::RecordError;
@@ -91,40 +91,36 @@ fn add(target: &Field, source: &Field) -> Field {
     sum
 }
 
-/// An intermediate result in a field wide enough for every value this
-/// program computes; MOVEd to its target, it is truncated as COMPUTE
-/// without ROUNDED or ON SIZE ERROR truncates.
-fn wide(value: &Decimal) -> Field {
-    let mut field = Field::new(Pic::new(30, 8, true, Usage::Display));
-    if field.store(value, Store::TRUNCATE).is_err() {
-        unreachable!() // without ON SIZE ERROR a store always succeeds
-    }
-    field
-}
+/// WS-TEMP-BAL's picture (`cbl/CBTRN02C.cbl:187`), as the build stores it.
+const WS_TEMP_BAL: Pic = Pic::new(9, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
 
 /// Lines 403-405: `COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT -
-/// ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT`: the exact sum, stored in
-/// WS-TEMP-BAL (`S9(09)V99`) with its high-order digits truncated, and the
-/// value it then holds. `proofs` states it, and the credit check after it,
-/// as a Kani harness over every value the pictures hold (not run to the
-/// end: the same arithmetic stops Kani in CBACT04C; X3) and checks both
-/// on samples under `cargo test`.
+/// ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT`. As cobc does a COMPUTE, the
+/// expression is evaluated exactly and stored once, in WS-TEMP-BAL
+/// (`S9(09)V99`) with its high-order digits truncated; returns the value
+/// it then holds. `proofs` states it, and the credit check after it, as a
+/// Kani harness (X3), and checks both on samples under `cargo test`.
 pub fn temp_balance(
     counters: &mut WsCounters,
     credit: &AcctCurrBal,
     debit: &AcctCurrBal,
     amount: &AcctCurrBal,
 ) -> Result<AcctCurrBal, RecordError> {
-    let mut value = AcctCurrBal(wide(&Decimal::zero()));
-    // The wide field holds every value this program computes. No formatted
-    // panic: Kani would explore every Debug impl (`proofs`).
-    let added = value.add(credit, Store::TRUNCATE).is_ok()
-        && value.subtract(debit, Store::TRUNCATE).is_ok()
-        && value.add(amount, Store::TRUNCATE).is_ok();
-    if !added {
-        unreachable!()
+    // All three items have two decimals, so the alignments cobc's
+    // arithmetic-osvs inserts between the operations change nothing, and
+    // the exact decimal arithmetic is the COMPUTE (no `compute` and its
+    // expression tree, which Kani unwinds as unbounded recursion).
+    let value = credit
+        .field()
+        .decimal()
+        .sub(&debit.field().decimal())
+        .add(&amount.field().decimal());
+    let mut temp = Field::new(WS_TEMP_BAL);
+    // No formatted panic: Kani would explore every Debug impl (`proofs`).
+    if temp.store(&value, Store::TRUNCATE).is_err() {
+        unreachable!() // without ON SIZE ERROR a store always succeeds
     }
-    counters.set_ws_temp_bal_unit(&value);
+    counters.set_ws_temp_bal_unit(&AcctCurrBal(temp));
     counters.ws_temp_bal_unit()
 }
 

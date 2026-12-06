@@ -236,8 +236,41 @@ fn pow10(n: i64) -> BigInt {
     BigInt::from(10u32).pow(n as u32)
 }
 
+/// Everything beyond `i128`: `I256` and then `BigInt` arithmetic. Under
+/// Kani (X3) it is a panic instead, so CBMC never sees 256-bit or
+/// arbitrary-precision loops, and a proof that passes also shows that no
+/// value it covers leaves `i128`.
+#[inline(always)]
+fn spill<T>(fallback: impl FnOnce() -> T) -> T {
+    #[cfg(kani)]
+    {
+        let _ = fallback;
+        panic!("beyond i128")
+    }
+    #[cfg(not(kani))]
+    fallback()
+}
+
+/// Powers of ten that fit an `i128`: 10^0 to 10^38.
+const SMALL_POWERS: usize = 39;
+
 /// Powers of ten that fit an `I256`: 10^0 to 10^76.
 const WIDE_POWERS: usize = 77;
+
+/// 10^n while it fits an `i128`. Computed at compile time, so under Kani
+/// it is a table lookup on a constant exponent.
+fn small_pow10(n: i64) -> Option<i128> {
+    const TABLE: [i128; SMALL_POWERS] = {
+        let mut table = [1i128; SMALL_POWERS];
+        let mut i = 1;
+        while i < SMALL_POWERS {
+            table[i] = table[i - 1] * 10;
+            i += 1;
+        }
+        table
+    };
+    usize::try_from(n).ok().and_then(|n| TABLE.get(n).copied())
+}
 
 fn wide_pow10(n: i64) -> Option<I256> {
     static TABLE: OnceLock<[I256; WIDE_POWERS]> = OnceLock::new();
@@ -251,25 +284,35 @@ fn wide_pow10(n: i64) -> Option<I256> {
     usize::try_from(n).ok().and_then(|n| table.get(n).copied())
 }
 
-/// An exact integer. It lives in an `I256` while it fits one, which it
-/// always does for fields of up to 38 digits and their products and
-/// quotients, and in a `BigInt` beyond; so the usual arithmetic allocates
-/// nothing. Kept canonical (a value that fits is always `Wide`, and
-/// `I256::MIN` never is), so derived equality is value equality.
+/// An exact integer, in the narrowest of three forms that holds it: an
+/// `i128` (every field of up to 38 digits, and the sums and most products
+/// of CardDemo's), an `I256` (the quotients of cobc's division, which keeps
+/// 38 extra digits), or a `BigInt`. Kept canonical (a value is never in a
+/// wider form than it needs, and `MIN` of a fixed form never is in it), so
+/// derived equality is value equality.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Int {
+    Small(i128),
     Wide(I256),
     Big(BigInt),
 }
 
 impl Int {
-    const ZERO: Int = Int::Wide(I256::ZERO);
+    const ZERO: Int = Int::Small(0);
+
+    fn small(value: i128) -> Int {
+        if value == i128::MIN {
+            spill(|| Int::Wide(I256::from(value)))
+        } else {
+            Int::Small(value)
+        }
+    }
 
     fn wide(value: I256) -> Int {
-        if value == I256::MIN {
-            Int::Big(Self::big_of(value))
-        } else {
-            Int::Wide(value)
+        match i128::try_from(value) {
+            Ok(v) if v != i128::MIN => Int::Small(v),
+            _ if value == I256::MIN => Int::Big(Self::big_of(value)),
+            _ => Int::Wide(value),
         }
     }
 
@@ -285,15 +328,28 @@ impl Int {
         let fill = if value.is_negative() { 0xFF } else { 0 };
         let mut wide = [fill; 32];
         wide[..bytes.len()].copy_from_slice(&bytes);
-        Int::Wide(I256::from_le_bytes(wide))
+        Int::wide(I256::from_le_bytes(wide))
     }
 
     fn from_u128(value: u128) -> Int {
-        Int::Wide(I256::from(value))
+        match i128::try_from(value) {
+            Ok(v) => Int::Small(v),
+            Err(_) => spill(|| Int::Wide(I256::from(value))),
+        }
+    }
+
+    /// The value as an `I256`, if it fits one.
+    fn as_wide(&self) -> Option<I256> {
+        match self {
+            Int::Small(v) => Some(I256::from(*v)),
+            Int::Wide(v) => Some(*v),
+            Int::Big(_) => None,
+        }
     }
 
     fn big(&self) -> BigInt {
         match self {
+            Int::Small(v) => BigInt::from(*v),
             Int::Wide(v) => Self::big_of(*v),
             Int::Big(v) => v.clone(),
         }
@@ -301,13 +357,14 @@ impl Int {
 
     fn is_zero(&self) -> bool {
         match self {
-            Int::Wide(v) => *v == I256::ZERO,
-            Int::Big(v) => v.is_zero(),
+            Int::Small(v) => *v == 0,
+            Int::Wide(_) | Int::Big(_) => false,
         }
     }
 
     fn is_negative(&self) -> bool {
         match self {
+            Int::Small(v) => *v < 0,
             Int::Wide(v) => v.is_negative(),
             Int::Big(v) => v.is_negative(),
         }
@@ -315,82 +372,111 @@ impl Int {
 
     fn abs(&self) -> Int {
         match self {
-            Int::Wide(v) => Int::Wide(v.abs()),
-            Int::Big(v) => Int::from_big(v.abs()),
+            Int::Small(v) => Int::Small(v.abs()),
+            Int::Wide(v) => spill(|| Int::Wide(v.abs())),
+            Int::Big(v) => spill(|| Int::from_big(v.abs())),
         }
     }
 
     fn neg(&self) -> Int {
         match self {
-            Int::Wide(v) => Int::Wide(-*v),
-            Int::Big(v) => Int::from_big(-v),
+            Int::Small(v) => Int::Small(-*v),
+            Int::Wide(v) => spill(|| Int::wide(-*v)),
+            Int::Big(v) => spill(|| Int::from_big(-v)),
         }
     }
 
     fn combine(
         &self,
         other: &Int,
+        small: fn(i128, i128) -> Option<i128>,
         wide: fn(I256, I256) -> Option<I256>,
         big: fn(BigInt, BigInt) -> BigInt,
     ) -> Int {
-        if let (Int::Wide(a), Int::Wide(b)) = (self, other) {
-            if let Some(v) = wide(*a, *b) {
-                return Int::wide(v);
+        if let (Int::Small(a), Int::Small(b)) = (self, other) {
+            if let Some(v) = small(*a, *b) {
+                return Int::small(v);
             }
         }
-        Int::from_big(big(self.big(), other.big()))
+        spill(|| {
+            if let (Some(a), Some(b)) = (self.as_wide(), other.as_wide()) {
+                if let Some(v) = wide(a, b) {
+                    return Int::wide(v);
+                }
+            }
+            Int::from_big(big(self.big(), other.big()))
+        })
     }
 
     fn add(&self, other: &Int) -> Int {
-        self.combine(other, I256::checked_add, |a, b| a + b)
+        self.combine(other, i128::checked_add, I256::checked_add, |a, b| a + b)
     }
 
     fn sub(&self, other: &Int) -> Int {
-        self.combine(other, I256::checked_sub, |a, b| a - b)
+        self.combine(other, i128::checked_sub, I256::checked_sub, |a, b| a - b)
     }
 
     fn mul(&self, other: &Int) -> Int {
-        self.combine(other, I256::checked_mul, |a, b| a * b)
+        self.combine(other, i128::checked_mul, I256::checked_mul, |a, b| a * b)
     }
 
     /// Division truncating toward zero; `other` is not zero.
     fn div(&self, other: &Int) -> Int {
-        self.combine(other, I256::checked_div, |a, b| a / b)
+        self.combine(other, i128::checked_div, I256::checked_div, |a, b| a / b)
     }
 
     /// Multiply by 10^n (n >= 0).
     fn mul_pow10(&self, n: i64) -> Int {
-        match (self, wide_pow10(n)) {
-            (Int::Wide(v), Some(p)) => match v.checked_mul(p) {
+        if let (Int::Small(v), Some(p)) = (self, small_pow10(n)) {
+            if let Some(v) = v.checked_mul(p) {
+                return Int::small(v);
+            }
+        }
+        spill(|| match (self.as_wide(), wide_pow10(n)) {
+            (Some(v), Some(p)) => match v.checked_mul(p) {
                 Some(v) => Int::wide(v),
-                None => Int::from_big(Self::big_of(*v) * pow10(n)),
+                None => Int::from_big(Self::big_of(v) * pow10(n)),
             },
             _ => Int::from_big(self.big() * pow10(n)),
-        }
+        })
     }
 
     /// Quotient and remainder by 10^n (n >= 0), truncating toward zero.
     fn div_rem_pow10(&self, n: i64) -> (Int, Int) {
-        match (self, wide_pow10(n)) {
-            (Int::Wide(v), Some(p)) => (Int::Wide(*v / p), Int::Wide(*v % p)),
+        if let Int::Small(v) = self {
+            return match small_pow10(n) {
+                Some(p) => (Int::Small(v / p), Int::Small(v % p)),
+                // |v| < 10^39 <= 10^n
+                None => (Int::ZERO, self.clone()),
+            };
+        }
+        spill(|| match (self.as_wide(), wide_pow10(n)) {
+            (Some(v), Some(p)) => (Int::wide(v / p), Int::wide(v % p)),
             _ => {
                 let (q, r) = self.big().div_rem(&pow10(n));
                 (Int::from_big(q), Int::from_big(r))
             }
-        }
+        })
     }
 
     /// Is |self| >= 10^n (n >= 0)?
     fn abs_reaches_pow10(&self, n: i64) -> bool {
-        match (self, wide_pow10(n)) {
-            (Int::Wide(v), Some(p)) => v.abs() >= p,
-            (Int::Wide(_), None) => false,
-            (Int::Big(v), _) => v.abs() >= pow10(n),
+        if let Int::Small(v) = self {
+            return match small_pow10(n) {
+                Some(p) => v.abs() >= p,
+                None => false,
+            };
         }
+        spill(|| match (self.as_wide(), wide_pow10(n)) {
+            (Some(v), Some(p)) => v.abs() >= p,
+            (Some(_), None) => false,
+            (None, _) => self.big().abs() >= pow10(n),
+        })
     }
 
     fn to_u128(&self) -> Option<u128> {
         match self {
+            Int::Small(v) => u128::try_from(*v).ok(),
             Int::Wide(v) => u128::try_from(*v).ok(),
             Int::Big(_) => None,
         }
@@ -398,8 +484,8 @@ impl Int {
 
     fn to_i64(&self) -> Option<i64> {
         match self {
-            Int::Wide(v) => i64::try_from(*v).ok(),
-            Int::Big(_) => None,
+            Int::Small(v) => i64::try_from(*v).ok(),
+            Int::Wide(_) | Int::Big(_) => None,
         }
     }
 }
@@ -567,13 +653,10 @@ impl FromStr for Decimal {
         {
             return Err(bad());
         }
-        let digits = format!("{whole}{fraction}");
-        let mut value =
-            BigInt::from_str(if digits.is_empty() { "0" } else { &digits }).map_err(|_| bad())?;
-        if negative {
-            value = -value;
-        }
-        Ok(Decimal::new(value, fraction.len() as i64))
+        let digits = whole.bytes().chain(fraction.bytes()).map(|c| c - b'0');
+        let value = Field::number(digits, whole.len() + fraction.len());
+        let value = if negative { value.neg() } else { value };
+        Ok(Decimal::of(value, fraction.len() as i64))
     }
 }
 
@@ -612,6 +695,28 @@ impl Store {
         rounded: true,
         on_size_error: false,
     };
+}
+
+/// The four decimal digits of `chunk` (below 10^4), most significant
+/// first. Public only so that the ports' proofs can use its contract in
+/// place of its body (X3); `cobol-decimal`'s own proof checks the contract.
+#[doc(hidden)]
+#[cfg_attr(kani, kani::requires(chunk < 10_000))]
+#[cfg_attr(kani, kani::ensures(|d: &[u8; 4]| d.iter().all(|&x| x <= 9)
+    && d.iter().fold(0u16, |acc, &x| acc * 10 + u16::from(x)) == chunk))]
+pub fn four_digits(chunk: u16) -> [u8; 4] {
+    [
+        (chunk / 1000) as u8,
+        (chunk / 100 % 10) as u8,
+        (chunk / 10 % 10) as u8,
+        (chunk % 10) as u8,
+    ]
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(four_digits)]
+fn four_digits_meets_its_contract() {
+    four_digits(kani::any());
 }
 
 /// A numeric data item: a picture and the storage bytes that hold it.
@@ -741,7 +846,7 @@ impl Field {
                 };
                 let mut wide = [fill; 16];
                 wide[16 - self.bytes.len()..].copy_from_slice(&self.bytes);
-                Int::Wide(I256::from(i128::from_be_bytes(wide)))
+                Int::Small(i128::from_be_bytes(wide))
             }
             Usage::Display => {
                 // digits_and_sign without the allocation: this is the hot path.
@@ -784,9 +889,25 @@ impl Field {
     fn number(digits: impl Iterator<Item = u8>, count: usize) -> Int {
         if count <= 38 {
             // At most 38 positions of at most 15 each stay below 2^128.
-            Int::from_u128(digits.fold(0u128, |acc, d| acc * 10 + u128::from(d)))
+            // Four digits at a time, aligned on the last digit as
+            // `digits_of` writes them: one wide step per four digits (X3).
+            let mut value = 0u128;
+            let mut chunk = 0u16;
+            let mut left = (count.max(1) - 1) % 4 + 1;
+            for digit in digits {
+                chunk = chunk * 10 + u16::from(digit);
+                left -= 1;
+                if left == 0 {
+                    value = value * 10_000 + u128::from(chunk);
+                    chunk = 0;
+                    left = 4;
+                }
+            }
+            Int::from_u128(value)
         } else {
-            Int::from_big(digits.fold(BigInt::zero(), |acc, d| acc * 10u32 + u32::from(d)))
+            spill(|| {
+                Int::from_big(digits.fold(BigInt::zero(), |acc, d| acc * 10u32 + u32::from(d)))
+            })
         }
     }
 
@@ -838,10 +959,12 @@ impl Field {
                 } else {
                     magnitude.clone()
                 };
-                let value = value
-                    .big()
-                    .to_i128()
-                    .expect("binary fields hold at most 8 bytes");
+                let value = match value {
+                    Int::Small(v) => Some(v),
+                    Int::Wide(v) => i128::try_from(v).ok(),
+                    Int::Big(_) => None,
+                }
+                .expect("binary fields hold at most 8 bytes");
                 let bytes = value.to_be_bytes();
                 bytes[bytes.len() - self.pic.byte_len()..].to_vec()
             }
@@ -851,9 +974,34 @@ impl Field {
     /// The decimal digits of a magnitude, zero-filled on the left to at
     /// least `width` (`format!("{:0>width$}")` as digit values).
     fn digits_of(magnitude: &Int, width: usize) -> Vec<u8> {
+        let width = width.max(1);
+        // The usual case, a magnitude that fits its width: four digits at
+        // a time, so one wide division per four digits (X3: what Kani can
+        // check, given the contract on `four_digits`).
+        if let (Int::Small(m), Some(limit)) = (magnitude, small_pow10(width as i64)) {
+            if (0..limit).contains(m) {
+                let chunks = width.div_ceil(4);
+                let mut digits = vec![0u8; 4 * chunks];
+                if width <= 19 {
+                    let mut rest = *m as u64;
+                    for chunk in digits.as_chunks_mut::<4>().0.iter_mut().rev() {
+                        *chunk = four_digits((rest % 10_000) as u16);
+                        rest /= 10_000;
+                    }
+                } else {
+                    let mut rest = *m as u128;
+                    for chunk in digits.as_chunks_mut::<4>().0.iter_mut().rev() {
+                        *chunk = four_digits((rest % 10_000) as u16);
+                        rest /= 10_000;
+                    }
+                }
+                digits.drain(..4 * chunks - width);
+                return digits;
+            }
+        }
         let mut digits = match magnitude.to_u128() {
             Some(mut m) => {
-                let mut reversed = Vec::with_capacity(width.max(1));
+                let mut reversed = Vec::with_capacity(width);
                 loop {
                     reversed.push((m % 10) as u8);
                     m /= 10;
@@ -864,12 +1012,14 @@ impl Field {
                 reversed.reverse();
                 reversed
             }
-            None => magnitude
-                .big()
-                .to_string()
-                .bytes()
-                .map(|b| b - b'0')
-                .collect(),
+            None => spill(|| {
+                magnitude
+                    .big()
+                    .to_string()
+                    .bytes()
+                    .map(|b| b - b'0')
+                    .collect()
+            }),
         };
         if digits.len() < width {
             digits.splice(0..0, std::iter::repeat_n(0, width - digits.len()));
@@ -904,21 +1054,37 @@ impl Field {
                 self.write(&magnitude, units.is_negative());
             }
             Usage::Comp => {
-                let units = units.big();
-                let mut units = if self.pic.signed { units } else { units.abs() };
-                let total_bits = 8 * self.pic.byte_len() as u64;
-                let value_bits = total_bits - u64::from(self.pic.signed);
-                if !units.is_zero() && units.abs().bits() > value_bits {
-                    if mode.on_size_error {
-                        return Err(SizeError);
-                    }
-                    let modulus = BigInt::one() << total_bits;
-                    units = units.mod_floor(&modulus);
-                    if self.pic.signed && units >= (BigInt::one() << (total_bits - 1)) {
-                        units -= modulus;
-                    }
+                let units = if self.pic.signed { units } else { units.abs() };
+                let total_bits = 8 * self.pic.byte_len() as u32;
+                let value_bits = total_bits - u32::from(self.pic.signed);
+                // At most 64 bits are kept, so the low 64 bits of the value
+                // decide the stored bytes; only the size check needs it all.
+                let (fits, low) = match &units {
+                    Int::Small(v) => (v.unsigned_abs() >> value_bits == 0, *v as u64),
+                    Int::Wide(v) => spill(|| (v.abs() >> value_bits == I256::ZERO, v.as_u64())),
+                    Int::Big(v) => spill(|| {
+                        let low = v.mod_floor(&(BigInt::one() << 64u32));
+                        (
+                            v.abs().bits() <= u64::from(value_bits),
+                            low.to_u64().unwrap_or(0),
+                        )
+                    }),
+                };
+                if !fits && mode.on_size_error {
+                    return Err(SizeError);
                 }
-                self.write(&Int::from_big(units.abs()), units.is_negative());
+                // Modulo 2^total_bits, read back as signed when the field is.
+                let kept = if total_bits == 64 {
+                    low
+                } else {
+                    low & ((1u64 << total_bits) - 1)
+                };
+                let value = if self.pic.signed && kept >> (total_bits - 1) == 1 {
+                    i128::from(kept) - (1i128 << total_bits)
+                } else {
+                    i128::from(kept)
+                };
+                self.write(&Int::from_u128(value.unsigned_abs()), value.is_negative());
             }
         }
         Ok(())
@@ -1033,7 +1199,11 @@ impl Field {
     pub fn display(&self) -> String {
         let width = self.pic.display_digits();
         let digits = match self.pic.usage {
-            Usage::Comp => format!("{:0>width$}", self.units().abs().big().to_string()),
+            Usage::Comp => match self.units().abs() {
+                Int::Small(v) => format!("{v:0>width$}"),
+                Int::Wide(v) => format!("{v:0>width$}"),
+                Int::Big(v) => format!("{v:0>width$}"),
+            },
             _ => self
                 .digits_and_sign()
                 .0
@@ -1731,6 +1901,61 @@ pub fn move_alphanumeric(source: &[u8], to: &mut Field) {
         *to = moved;
     } else {
         to.move_from(&moved);
+    }
+}
+
+/// X3: Kani harnesses on the library itself. Run with
+/// `cargo kani -p cobol-decimal -Z function-contracts -Z stubbing`.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Formatting builds only error messages, which no value under proof
+    /// depends on; without this stub Kani explores every Display and Debug
+    /// impl reachable through `&dyn` calls.
+    fn no_formatting(_: &mut dyn fmt::Write, _: fmt::Arguments<'_>) -> fmt::Result {
+        Ok(())
+    }
+
+    /// Every `S9(09)V99` value under `-fsign=EBCDIC`, CardDemo's money
+    /// picture, read from its zoned bytes and stored back: the same bytes,
+    /// except that a negative zero is stored as a positive one (libcob
+    /// reads it as zero). The bytes are built here, from IBM's format, not
+    /// with the library's own sign encoding.
+    #[kani::proof]
+    #[kani::stub(std::fmt::write, no_formatting)]
+    #[kani::stub_verified(four_digits)]
+    #[kani::unwind(13)]
+    fn money_fields_store_what_they_read() {
+        let pic = Pic::new(9, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        let mut bytes = [0u8; 11];
+        let mut zero = true;
+        for byte in &mut bytes {
+            let digit: u8 = kani::any();
+            kani::assume(digit <= 9);
+            zero &= digit == 0;
+            *byte = b'0' + digit;
+        }
+        let negative: bool = kani::any();
+        let last = bytes[10] - b'0';
+        let punched = |negative: bool| match (negative, last) {
+            (false, 0) => b'{',
+            (false, d) => b'A' + d - 1,
+            (true, 0) => b'}',
+            (true, d) => b'J' + d - 1,
+        };
+        let mut want = bytes;
+        bytes[10] = punched(negative);
+        want[10] = punched(negative && !zero);
+
+        let Ok(field) = Field::from_bytes(pic, &bytes) else {
+            panic!("valid zoned bytes do not read")
+        };
+        let mut stored = Field::new(pic);
+        if stored.store(&field.decimal(), Store::TRUNCATE).is_err() {
+            panic!("a store without ON SIZE ERROR failed")
+        }
+        assert!(stored.to_bytes() == want);
     }
 }
 
