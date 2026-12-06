@@ -167,9 +167,14 @@ def test_oracle_helpers_fit_fixed_format():
 
 
 @needs_corpus
-def test_online_programs_are_blocked():
+def test_online_programs_run_on_the_cics_model():
+    # X1: a CICS-only program the translator takes is not blocked by CICS;
+    # one with EXEC CICS it cannot take is.
     spec = program.load(scaffold.CARDDEMO, "COSGN00C")
-    assert spec.blockers[0].startswith("EXEC CICS")
+    assert spec.online and spec.blockers == []
+    coacct = program.load(scaffold.CARDDEMO, "COACCT01")
+    assert not coacct.online
+    assert any("EXEC CICS" in b or "MQ" in b for b in coacct.blockers)
 
 
 @pytest.fixture(scope="module")

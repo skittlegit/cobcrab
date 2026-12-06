@@ -42,11 +42,23 @@ import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import cobc, cover, estate, oracle, program, records, scenarios, units
+from . import (
+    cics,
+    cobc,
+    cover,
+    estate,
+    online,
+    oracle,
+    program,
+    records,
+    scenarios,
+    units,
+)
 from .program import FileSpec, ProgramSpec, Record
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "rust" / "cobol-record"
+CICS_RUNTIME = ROOT / "rust" / "cobol-cics"  # the CICS model, for online programs
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
 CARDDEMO_NOTICE = ROOT / "rust" / "cbact04c"  # its LICENSE and NOTICE
 
@@ -187,10 +199,17 @@ def probe(
         return None
     work.mkdir(parents=True, exist_ok=True)
     source = work / f"{spec.name}-PROBE.cbl"
-    source.write_text(probe_source(spec, root, names), encoding="latin-1")
+    text = probe_source(spec, root, names)
+    if spec.online:  # a commarea's OCCURS DEPENDING ON EIBCALEN
+        text = re.sub(
+            r"(\bLINKAGE\s+SECTION\s*\.)", r"\1 COPY DFHEIBLK.", text, count=1
+        )
+    source.write_text(text, encoding="latin-1")
     includes = tuple(
         arg for d in spec.include_dirs for arg in ("-I", str((root / d).resolve()))
     )
+    if spec.online:  # DFHAID, DFHBMSCA: the CICS model's copybooks
+        includes += ("-I", str(cics.CICS))
     flags = ("-std=ibm", *oracle.SIGN_FLAGS[sign], *includes)
     try:
         exe = oracle.compile_executable(work, "probe", [source], flags)
@@ -414,7 +433,9 @@ def _extra_files(spec: ProgramSpec) -> list[tuple[str, str, str, str]]:
 
 def files_rs(spec: ProgramSpec) -> str:
     dds = _dd_fields(spec)
-    uses = {"std::path::Path", "std::path::PathBuf"}
+    uses = {"std::path::Path"}
+    if dds or _extra_files(spec):
+        uses.add("std::path::PathBuf")
     makers: list[str] = []
     for f in spec.files:
         dd = _ident(f.dd)
@@ -874,7 +895,9 @@ fn port_reproduces_the_recorded_gnucobol_runs() {{
 """
 
 
-def cargo_toml(crate: str, runtime: str, license: str | None) -> str:
+def cargo_toml(
+    crate: str, runtime: str, license: str | None, cics_runtime: str | None = None
+) -> str:
     lines = [
         "[package]",
         f'name = "{crate}"',
@@ -888,6 +911,7 @@ def cargo_toml(crate: str, runtime: str, license: str | None) -> str:
         "",
         "[dependencies]",
         f'cobol-record = {{ path = "{runtime}" }}',
+        *([f'cobol-cics = {{ path = "{cics_runtime}" }}'] if cics_runtime else []),
         "",
         "[dev-dependencies]",
         'serde_json = "1"',
@@ -1146,15 +1170,26 @@ def generate(
     _write(gen / "storage.rs", storage_rs(spec, items))
     _write(gen / "units.rs", units_rs(spec, items, estate_units(root), crate))
     _write(gen / "files.rs", files_rs(spec))
-    _write(out / "tests" / "goldens.rs", goldens_rs(spec, crate))
+    _write(
+        out / "tests" / "goldens.rs",
+        online.goldens_rs(spec, crate) if spec.online else goldens_rs(spec, crate),
+    )
     goldens = out / "tests" / "goldens.jsonl"
     if not goldens.exists():
         _write(goldens, "")
-    _write(out / "BRIEF.md", brief_md(spec, items, probe_error, mismatches))
+    brief = brief_md(spec, items, probe_error, mismatches)
+    if spec.online:
+        brief += online.brief_md(spec)
+    _write(out / "BRIEF.md", brief)
+    cics_runtime = _relative(CICS_RUNTIME, out) if spec.online else None
     owned = {
-        out / "Cargo.toml": cargo_toml(crate, _relative(RUNTIME, out), license),
-        out / "src" / "lib.rs": lib_rs(spec),
-        out / "src" / "main.rs": main_rs(spec, crate),
+        out / "Cargo.toml": cargo_toml(
+            crate, _relative(RUNTIME, out), license, cics_runtime
+        ),
+        out / "src" / "lib.rs": online.lib_rs(spec) if spec.online else lib_rs(spec),
+        out / "src" / "main.rs": (
+            online.main_rs(spec, crate) if spec.online else main_rs(spec, crate)
+        ),
     }
     written = [gen / "mod.rs", gen / "units.rs", out / "tests" / "goldens.rs"]
     for path, text in owned.items():
@@ -1410,6 +1445,12 @@ def main(argv: list[str] | None = None) -> int:
                   f"{len(made.slots)} records")  # fmt: skip
             if spec.blockers:
                 print("blocked: " + "; ".join(spec.blockers))
+            return 0
+        if spec.online:
+            count, reached = online.record_goldens(
+                estate.load(root), spec, args.out, work, args.sign
+            )
+            print(f"{count} golden sessions; {reached.line()}")
             return 0
         done = record_goldens(spec, root, args.out, work, args.sign)
         print(

@@ -1,0 +1,194 @@
+//! A session: the region's definitions, its files, and the terminal's
+//! inputs, one directive a line, as `cobcrab.cics` writes them:
+//!
+//! ```text
+//! now 2022 07 19 01 02 03
+//! applid CARDDEMO
+//! sysid CICS
+//! program COSGN00C                  a program in the region
+//! transaction CC00 COSGN00C
+//! dataset USRSEC 80 0 8 USRSEC.IMG  name, record length, key offset and length, image
+//! map COSGN0A 316                   a map's input area and its length
+//! field COSGN0A USERID 196 198 203 8    a field: where its L, F and I are, I's length
+//! input CC00 ENTER                  a transaction typed (or -), and the AID key
+//! start COADM01C ENTER 4343...       a program started with a commarea (hex; - for none)
+//! type USERID 41444D494E303031      a field typed for that input, in hex
+//! ```
+//!
+//! A data set's image is its records, end to end.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Debug, Default)]
+pub struct Dataset {
+    pub name: String,
+    pub reclen: usize,
+    pub keyoff: usize,
+    pub keylen: usize,
+    pub records: Vec<u8>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct MapField {
+    pub name: String,
+    pub l: usize,
+    pub f: usize,
+    pub i: usize,
+    pub len: usize,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Map {
+    pub name: String,
+    pub len: usize,
+    pub fields: Vec<MapField>,
+}
+
+/// What the terminal sends: a transaction typed on a clear screen (None:
+/// the one the last task named in RETURN TRANSID), the AID key, and the
+/// fields typed.
+#[derive(Clone, Debug, Default)]
+pub struct Input {
+    pub transid: Option<Vec<u8>>,
+    pub aid: String,
+    pub fields: Vec<(String, Vec<u8>)>,
+    /// A program started directly with this commarea (`start`), as an XCTL
+    /// from a program outside the region would start it.
+    pub start: Option<(String, Vec<u8>)>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Session {
+    /// Year, month, day, hour, minute, second.
+    pub now: (u32, u32, u32, u32, u32, u32),
+    pub applid: String,
+    pub sysid: String,
+    pub programs: BTreeSet<String>,
+    pub transactions: BTreeMap<String, String>,
+    pub datasets: Vec<Dataset>,
+    pub maps: BTreeMap<String, Map>,
+    pub inputs: Vec<Input>,
+}
+
+fn unhex(text: &str) -> Result<Vec<u8>, String> {
+    if !text.len().is_multiple_of(2) {
+        return Err(format!("odd hex {text}"));
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).map_err(|e| e.to_string()))
+        .collect()
+}
+
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    // Howard Hinnant's algorithm: days since 1970-01-01.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+impl Session {
+    /// Parse a session; `image` reads a data set's image by its file name.
+    pub fn parse(
+        text: &str,
+        image: &dyn Fn(&str) -> Result<Vec<u8>, String>,
+    ) -> Result<Session, String> {
+        let mut s = Session::default();
+        for (n, line) in text.lines().enumerate() {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            let bad = || format!("session line {}: {line}", n + 1);
+            let num = |w: &str| w.parse::<usize>().map_err(|_| bad());
+            match words.as_slice() {
+                [] => {}
+                ["now", y, mo, d, h, mi, sec] => {
+                    let v: Vec<u32> = [y, mo, d, h, mi, sec]
+                        .iter()
+                        .map(|w| w.parse().map_err(|_| bad()))
+                        .collect::<Result<_, _>>()?;
+                    s.now = (v[0], v[1], v[2], v[3], v[4], v[5]);
+                }
+                ["applid", a] => s.applid = a.to_string(),
+                ["sysid", a] => s.sysid = a.to_string(),
+                ["program", p] => {
+                    s.programs.insert(p.to_string());
+                }
+                ["transaction", t, p] => {
+                    s.transactions.insert(t.to_string(), p.to_string());
+                }
+                ["dataset", name, reclen, keyoff, keylen, file] => {
+                    let d = Dataset {
+                        name: name.to_string(),
+                        reclen: num(reclen)?,
+                        keyoff: num(keyoff)?,
+                        keylen: num(keylen)?,
+                        records: image(file)?,
+                    };
+                    if d.reclen == 0 || !d.records.len().is_multiple_of(d.reclen) {
+                        return Err(format!("{}: {file} is not whole records", bad()));
+                    }
+                    s.datasets.push(d);
+                }
+                ["map", name, len] => {
+                    let map = Map {
+                        name: name.to_string(),
+                        len: num(len)?,
+                        fields: Vec::new(),
+                    };
+                    s.maps.insert(name.to_string(), map);
+                }
+                ["field", map, name, l, f, i, len] => {
+                    let field = MapField {
+                        name: name.to_string(),
+                        l: num(l)?,
+                        f: num(f)?,
+                        i: num(i)?,
+                        len: num(len)?,
+                    };
+                    s.maps.get_mut(*map).ok_or_else(bad)?.fields.push(field);
+                }
+                ["input", transid, aid] => s.inputs.push(Input {
+                    transid: (*transid != "-").then(|| transid.as_bytes().to_vec()),
+                    aid: aid.to_string(),
+                    fields: Vec::new(),
+                    start: None,
+                }),
+                ["start", program, aid, commarea] => s.inputs.push(Input {
+                    transid: None,
+                    aid: aid.to_string(),
+                    fields: Vec::new(),
+                    start: Some((
+                        program.to_string(),
+                        unhex(commarea.trim_start_matches('-'))?,
+                    )),
+                }),
+                ["type", field, value] => {
+                    let input = s.inputs.last_mut().ok_or_else(bad)?;
+                    input.fields.push((field.to_string(), unhex(value)?));
+                }
+                _ => return Err(bad()),
+            }
+        }
+        Ok(s)
+    }
+
+    /// EIBDATE (0CYYDDD) and EIBTIME (0HHMMSS), as numbers.
+    pub fn eib_date_time(&self) -> (u64, u64) {
+        let (y, mo, d, h, mi, s) = self.now;
+        let doy =
+            days_from_civil(y as i64, mo as i64, d as i64) - days_from_civil(y as i64, 1, 1) + 1;
+        let century = (y as u64 / 100).saturating_sub(19);
+        let date = century * 100_000 + (y as u64 % 100) * 1000 + doy as u64;
+        let time = h as u64 * 10_000 + mi as u64 * 100 + s as u64;
+        (date, time)
+    }
+
+    /// ABSTIME: milliseconds since 1900-01-01 00:00.
+    pub fn abstime(&self) -> u64 {
+        let (y, mo, d, h, mi, s) = self.now;
+        let days = days_from_civil(y as i64, mo as i64, d as i64) - days_from_civil(1900, 1, 1);
+        ((days as u64 * 86_400) + h as u64 * 3600 + mi as u64 * 60 + s as u64) * 1000
+    }
+}

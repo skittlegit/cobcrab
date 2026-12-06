@@ -1,0 +1,707 @@
+"""X1: CICS online programs under the oracle.
+
+GnuCOBOL cannot compile ``EXEC CICS``. This module does what IBM's CICS
+translator does, for a model of CICS instead of CICS:
+
+- each ``EXEC CICS ... END-EXEC`` becomes
+  ``CALL 'CICSCALL' USING DFHEIBLK BY CONTENT '<id>' <arguments>``, on the
+  same source lines, so every line keeps its number; literals go to the
+  command table (``CICS.TAB``) and data items are passed with their
+  lengths. RETURN and ABEND are followed by GOBACK, and XCTL by GOBACK if
+  it worked. A HANDLE CONDITION makes the commands after it branch to its
+  label on that condition (in source order: the translator does not
+  follow the flow of control);
+- ``DFHRESP(NAME)`` becomes its number;
+- the LINKAGE SECTION gets DFHEIBLK, and the PROCEDURE DIVISION takes
+  ``USING DFHEIBLK DFHCOMMAREA``.
+
+The translated text is compiled in cobc's variable format (columns 8 to
+250), so a CALL longer than the command it replaces still fits on its
+lines; columns 73 to 80 of every source and copybook, sequence numbers in
+CardDemo, are blanked first.
+
+A build links every translated program with a generated main program
+(``CICSMAIN``) and the CICS model, ``rust/cobol-cics``, as a static
+library. The same model runs a Rust port, so the original and the port
+differ only where the programs do. A run is a session: the region's
+definitions (transactions from the CSD, files from the CSD and the
+IDCAMS clusters, maps from the symbolic map copybooks), the files'
+records, and the terminal's inputs. Its outcome is the model's log of
+every command and the files afterwards.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import copybook, estate, oracle
+
+ROOT = Path(__file__).resolve().parents[2]
+CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
+AREA_END = 250  # the last column of variable format
+MAX_ARGS = 24  # CICSCALL's arguments after the id
+
+RESP = {
+    "NORMAL": 0,
+    "ERROR": 1,
+    "EOF": 4,
+    "FILENOTFOUND": 12,
+    "NOTFND": 13,
+    "DUPREC": 14,
+    "DUPKEY": 15,
+    "INVREQ": 16,
+    "IOERR": 17,
+    "NOSPACE": 18,
+    "NOTOPEN": 19,
+    "ENDFILE": 20,
+    "ILLOGIC": 21,
+    "LENGERR": 22,
+    "PGMIDERR": 27,
+    "TRANSIDERR": 28,
+    "MAPFAIL": 36,
+}
+
+# Options whose value is a procedure name, not data.
+_LABELS = {"LABEL"} | set(RESP)
+# Commands after which the program does not go on.
+_ENDS = {"RETURN": "GOBACK", "ABEND": "GOBACK", "XCTL": "IF EIBRESP = 0 GOBACK END-IF"}
+
+
+class TranslationError(ValueError):
+    pass
+
+
+# --------------------------------------------------------------------------
+# the translator
+# --------------------------------------------------------------------------
+
+
+def strip_columns(text: str) -> str:
+    """Columns 1 to 72 of every line: what fixed format reads."""
+
+    return "\n".join(line[:72].rstrip() for line in text.splitlines()) + "\n"
+
+
+def _is_comment(line: str) -> bool:
+    return len(line) > 6 and line[6] in "*/"
+
+
+@dataclass
+class Command:
+    name: str
+    options: list[tuple[str, str | None]]  # (option, value), in order
+    line: int  # where EXEC CICS is, 1-based
+
+    def value(self, option: str) -> str | None:
+        return next((v for k, v in self.options if k == option), None)
+
+    def has(self, option: str) -> bool:
+        return any(k == option for k, _ in self.options)
+
+
+def parse_command(text: str, line: int = 0) -> Command:
+    """The words between ``EXEC CICS`` and ``END-EXEC``."""
+
+    words: list[tuple[str, str | None]] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text[i].isspace():
+            i += 1
+            continue
+        m = re.match(r"[A-Z0-9][A-Z0-9-]*", text[i:], re.I)
+        if not m:
+            raise TranslationError(f"line {line}: cannot read {text[i:]!r}")
+        word = m.group().upper()
+        i += m.end()
+        while i < n and text[i].isspace():
+            i += 1
+        value = None
+        if i < n and text[i] == "(":
+            depth, j, quote = 0, i, None
+            while j < n:
+                c = text[j]
+                if quote:
+                    if c == quote:
+                        quote = None
+                elif c in "'\"":
+                    quote = c
+                elif c == "(":
+                    depth += 1
+                elif c == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            value = " ".join(text[i + 1 : j].split())
+            i = j + 1
+        words.append((word, value))
+    if not words:
+        raise TranslationError(f"line {line}: an empty EXEC CICS")
+    name, first = words[0]
+    if first is not None:
+        raise TranslationError(f"line {line}: {name} takes no value")
+    return Command(name, words[1:], line)
+
+
+@dataclass
+class Block:
+    first: int  # 0-based line index of EXEC CICS
+    last: int  # 0-based line index of END-EXEC
+    prefix: str  # area text before EXEC CICS
+    suffix: str  # area text after END-EXEC
+    text: str  # between them
+
+
+def blocks(lines: list[str]) -> list[Block]:
+    out: list[Block] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        area = line[7:]
+        m = None if _is_comment(line) else re.search(r"\bEXEC\s+CICS\b", area, re.I)
+        if not m:
+            i += 1
+            continue
+        prefix, rest, first = area[: m.start()], area[m.end() :], i
+        body: list[str] = []
+        while True:
+            end = re.search(r"\bEND-EXEC\b", rest, re.I)
+            if end:
+                body.append(rest[: end.start()])
+                out.append(Block(first, i, prefix, rest[end.end() :], " ".join(body)))
+                break
+            body.append(rest)
+            i += 1
+            while i < len(lines) and _is_comment(lines[i]):
+                i += 1
+            if i >= len(lines):
+                raise TranslationError(f"line {first + 1}: EXEC CICS without END-EXEC")
+            rest = lines[i][7:]
+        i += 1
+    return out
+
+
+def _literal(value: str) -> str | None:
+    if len(value) >= 2 and value[0] in "'\"" and value[-1] == value[0]:
+        return value[1:-1]
+    if re.fullmatch(r"[+-]?\d+", value):
+        return value
+    return None
+
+
+@dataclass
+class Translation:
+    text: str  # the program, translated
+    table: list[str]  # its CICS.TAB lines
+    commands: list[Command]
+
+
+def translate(program: str, text: str) -> Translation:
+    """Translate one program's source (columns past 72 already blank)."""
+
+    lines = text.splitlines()
+    table: list[str] = []
+    commands: list[Command] = []
+    handled: dict[str, str] = {}  # condition -> label
+    for n, b in enumerate(blocks(lines), 1):
+        c = parse_command(b.text, b.first + 1)
+        commands.append(c)
+        ident = f"{program:<8.8}{n:04d}"
+        args: list[str] = []
+        entry = [ident, c.name]
+        options = list(c.options)
+        for default, suffix in (("FROM", "O"), ("INTO", "I")):
+            wanted = (c.name, default) in {("SEND", "FROM"), ("RECEIVE", "INTO")}
+            if wanted and c.has("MAP") and not c.has(default) and not c.has("MAPONLY"):
+                map_name = _literal(c.value("MAP") or "")
+                if map_name is None:
+                    raise TranslationError(f"line {c.line}: MAP is not a literal")
+                options.append((default, map_name + suffix))
+        for option, value in options:
+            if value is None:
+                entry.append(option)
+            elif (lit := _literal(value)) is not None or option in _LABELS:
+                entry.append(f"{option}='{lit if lit is not None else value}'")
+            elif value.upper().startswith("LENGTH OF "):
+                entry.append(f"{option}=#{len(args)}")
+                args.append(f"BY CONTENT {value}")
+            else:
+                entry.append(f"{option}=@{len(args)}")
+                args += [f"BY REFERENCE {value}", f"BY CONTENT LENGTH OF {value}"]
+        if len(args) > MAX_ARGS:
+            raise TranslationError(f"line {c.line}: {len(args)} arguments")
+        if c.name == "HANDLE" and c.has("CONDITION"):
+            for option, value in c.options:
+                if option in RESP:
+                    if value:
+                        handled[option] = value
+                    else:
+                        handled.pop(option, None)
+        statement = [f"CALL 'CICSCALL' USING DFHEIBLK BY CONTENT '{ident}'", *args]
+        if handled and c.name != "HANDLE" and not (c.has("RESP") or c.has("NOHANDLE")):
+            entry.append("HANDLED=" + ",".join(sorted(handled)))
+            statement += [
+                f"IF EIBRESP = {RESP[cond]} GO TO {label} END-IF"
+                for cond, label in sorted(handled.items())
+            ]
+        if c.name in _ENDS:
+            statement.append(_ENDS[c.name])
+        table.append("\t".join(entry))
+        _place(lines, b, " ".join(statement))
+    for i, line in enumerate(lines):
+        if not _is_comment(line):
+            lines[i] = re.sub(
+                r"\bDFHRESP\s*\(\s*([A-Z0-9]+)\s*\)",
+                lambda m: str(RESP[m.group(1).upper()]),
+                line,
+                flags=re.I,
+            )
+    _linkage(lines)
+    return Translation("\n".join(lines) + "\n", table, commands)
+
+
+def _place(lines: list[str], b: Block, statement: str) -> None:
+    """Put ``statement`` where the block was, on its lines."""
+
+    code = [i for i in range(b.first, b.last + 1) if not _is_comment(lines[i])]
+    width = AREA_END - 7
+    words = statement.split(" ")
+    filled: list[str] = []
+    current = b.prefix.rstrip() if b.prefix.strip() else b.prefix
+    for word in words:
+        candidate = f"{current} {word}" if current.strip() else current + word
+        if len(candidate) > width and current:
+            filled.append(current)
+            current = "    " + word
+        else:
+            current = candidate
+    current += b.suffix.rstrip() if b.suffix.strip() in {"", "."} else " " + b.suffix
+    filled.append(current)
+    if len(filled) > len(code):
+        raise TranslationError(f"line {b.first + 1}: the CALL does not fit its lines")
+    for k, i in enumerate(code):
+        head = lines[i][:7].ljust(7)
+        lines[i] = (head + filled[k]).rstrip() if k < len(filled) else head.rstrip()
+
+
+def _linkage(lines: list[str]) -> None:
+    code = [(i, line) for i, line in enumerate(lines) if not _is_comment(line)]
+    linkage = next(
+        (i for i, ln in code if re.search(r"\bLINKAGE\s+SECTION\b", ln)), None
+    )
+    procedure = next(
+        (i for i, ln in code if re.search(r"\bPROCEDURE\s+DIVISION\b", ln)), None
+    )
+    if procedure is None:
+        raise TranslationError("no PROCEDURE DIVISION")
+    commarea = any(
+        re.search(r"\b0?1\s+DFHCOMMAREA\b", ln) for _, ln in code if not _is_comment(ln)
+    )
+    head = lines[procedure]
+    if re.search(r"\bUSING\b", head):
+        raise TranslationError("PROCEDURE DIVISION USING in a CICS program")
+    lines[procedure] = re.sub(
+        r"\bPROCEDURE\s+DIVISION\s*\.",
+        "PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.",
+        head,
+    )
+    if linkage is not None:
+        lines[linkage] = re.sub(
+            r"(\bLINKAGE\s+SECTION\s*\.)", r"\1 COPY DFHEIBLK.", lines[linkage]
+        )
+        if not commarea:
+            raise TranslationError("a LINKAGE SECTION without DFHCOMMAREA")
+    else:
+        extra = "LINKAGE SECTION. COPY DFHEIBLK. 01 DFHCOMMAREA PIC X. "
+        lines[procedure] = re.sub(
+            r"\bPROCEDURE\s+DIVISION", extra + "PROCEDURE DIVISION", lines[procedure]
+        )
+
+
+# --------------------------------------------------------------------------
+# the region: what the CSD, the IDCAMS clusters and the maps define
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class FileDef:
+    name: str  # the CICS FILE name programs use
+    dsn: str
+    reclen: int
+    keyoff: int
+    keylen: int
+
+
+@dataclass
+class MapField:
+    name: str
+    l: int  # noqa: E741 - BMS's names: L (length), F (flag), I (input)
+    f: int
+    i: int
+    length: int
+
+
+@dataclass
+class MapDef:
+    name: str
+    length: int
+    fields: list[MapField]
+    source: str
+
+
+@dataclass
+class Region:
+    transactions: dict[str, str]  # TRANSID -> program
+    files: dict[str, FileDef]
+    maps: dict[str, MapDef]
+    applid: str = "CARDDEMO"
+    sysid: str = "CICS"
+
+
+def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
+    """DSN -> (record length, key offset, key length) of each KSDS."""
+
+    out: dict[str, tuple[int, int, int]] = {}
+    for job in scanned.jobs:
+        for step in job.steps:
+            if step.pgm != "IDCAMS" or "SYSIN" not in step.dds:
+                continue
+            lines = scanned.control_lines(step.dds["SYSIN"])
+            for cmd in estate.read_idcams(lines):
+                p = cmd.params
+                if cmd.command != "DEFINE CLUSTER" or "KEYS" not in p:
+                    continue
+                keylen, keyoff = (int(x) for x in re.split(r"[\s,]+", p["KEYS"])[:2])
+                reclen = int(re.split(r"[\s,]+", p.get("RECORDSIZE", "0"))[-1])
+                out[p["NAME"].upper()] = (reclen, keyoff, keylen)
+    return out
+
+
+def map_defs(text: str, source: str) -> dict[str, MapDef]:
+    """The input maps (``<map>I``) of a symbolic map copybook."""
+
+    out: dict[str, MapDef] = {}
+    for layout in copybook.parse_all(text, source, edited_as_text=True):
+        if not layout.name.endswith("I") or layout.root.redefines:
+            continue
+        fields = {f.name: f for f in layout.fields() if not f.subscripts}
+        mapped: list[MapField] = []
+        for f in layout.fields():
+            if f.subscripts or not f.name.endswith("I") or f.name == layout.name:
+                continue
+            base = f.name[:-1]
+            if base + "L" in fields and base + "F" in fields:
+                mapped.append(
+                    MapField(
+                        base,
+                        fields[base + "L"].offset,
+                        fields[base + "F"].offset,
+                        f.offset,
+                        f.length,
+                    )
+                )
+        name = layout.name[:-1]
+        out[name] = MapDef(name, layout.length, mapped, source)
+    return out
+
+
+def region(scanned: estate.Estate) -> Region:
+    transactions = {
+        e.name: e.attrs["PROGRAM"]
+        for e in scanned.csd
+        if e.kind == "TRANSACTION" and "PROGRAM" in e.attrs
+    }
+    clusters = _clusters(scanned)
+    files = {}
+    for e in scanned.csd:
+        if e.kind == "FILE" and e.attrs.get("DSNAME", "") in clusters:
+            reclen, keyoff, keylen = clusters[e.attrs["DSNAME"]]
+            files[e.name] = FileDef(e.name, e.attrs["DSNAME"], reclen, keyoff, keylen)
+    maps: dict[str, MapDef] = {}
+    for f in scanned.library.files.values():
+        if "cpy-bms" in f.rel.lower().split("/"):
+            maps.update(map_defs(f.text, f.rel))
+    return Region(transactions, files, maps)
+
+
+# --------------------------------------------------------------------------
+# building and running
+# --------------------------------------------------------------------------
+
+MAIN = "CICSMAIN"
+
+
+def main_source(programs: list[str]) -> str:
+    calls = "".join(
+        f"""\
+                   WHEN '{p}'
+                       CALL '{p}' USING DFHEIBLK CICS-COMMAREA
+                       CANCEL '{p}'
+"""
+        for p in programs
+    )
+    return f"""\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. {MAIN}.
+      * Generated by cobcrab.cics: run the program the CICS model names,
+      * then CANCEL it, so its next run starts with fresh storage.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY DFHEIBLK.
+       01  CICS-COMMAREA         PIC X(32767).
+       01  CICS-PROGRAM          PIC X(8) VALUE 'START'.
+       PROCEDURE DIVISION.
+           PERFORM UNTIL CICS-PROGRAM = SPACES
+               CALL 'CICSNEXT' USING DFHEIBLK CICS-COMMAREA CICS-PROGRAM
+               EVALUATE CICS-PROGRAM
+{calls}               END-EVALUATE
+           END-PERFORM
+           STOP RUN.
+"""
+
+
+def staticlib() -> Path:
+    """Build ``rust/cobol-cics`` and return its static library."""
+
+    rust = ROOT / "rust"
+    metadata = subprocess.run(
+        ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+        cwd=rust,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    target = Path(json.loads(metadata)["target_directory"])
+    subprocess.run(
+        ["cargo", "build", "--quiet", "--release", "-p", "cobol-cics"],
+        cwd=rust,
+        check=True,
+    )
+    return target / "release" / "libcobol_cics.a"
+
+
+def _copy_copybooks(
+    scanned: estate.Estate, p: estate.Program, copies: Path, copied: dict[str, str]
+) -> None:
+    """The program's copybooks into ``copies``, columns past 72 blanked:
+    the translated source is compiled in variable format."""
+
+    for c in p.copies:
+        if c.resolved is None:
+            continue
+        path = scanned.root / c.resolved
+        if copied.setdefault(path.name, c.resolved) != c.resolved:
+            raise ValueError(f"two copybooks named {path.name}")
+        text = strip_columns(path.read_text(encoding="latin-1"))
+        (copies / path.name).write_text(text, encoding="latin-1")
+
+
+def translated_source(
+    scanned: estate.Estate, p: estate.Program, work: Path
+) -> tuple[Path, Path]:
+    """The program translated, and its copybooks, under ``work``, for cobc
+    in variable format (``-fformat=variable -I <copybooks>``): (source,
+    copybook directory). Raises TranslationError."""
+
+    copies = work / "copy"
+    copies.mkdir(parents=True, exist_ok=True)
+    for f in CICS.iterdir():
+        shutil.copyfile(f, copies / f.name)
+    _copy_copybooks(scanned, p, copies, {})
+    t = translate(p.name, strip_columns(p.source.text))
+    source = work / f"{p.name}.cbl"
+    source.write_text(t.text, encoding="latin-1", newline="\n")
+    return source, copies
+
+
+@dataclass
+class Build:
+    executable: Path
+    programs: list[str]
+    table: Path
+    translations: dict[str, Translation] = field(default_factory=dict)
+
+
+def build(
+    scanned: estate.Estate,
+    programs: list[str],
+    work: Path,
+    sign: str = "ebcdic",
+    extra: tuple[str, ...] = (),
+) -> Build:
+    """Translate and compile ``programs`` (and the programs they CALL)
+    into one executable with the CICS model."""
+
+    work = work.resolve()
+    copies = work / "copy"
+    copies.mkdir(parents=True, exist_ok=True)
+    for f in CICS.iterdir():
+        shutil.copyfile(f, copies / f.name)
+    copied: dict[str, str] = {}
+    sources: list[Path] = []
+    translations: dict[str, Translation] = {}
+    table: list[str] = []
+    seen: set[str] = set()
+    queue = list(programs)
+    while queue:
+        name = queue.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        p = scanned.program(name)
+        if p is None:
+            raise ValueError(f"{name} is not in the estate")
+        _copy_copybooks(scanned, p, copies, copied)
+        text = strip_columns(p.source.text)
+        if any(e.kind == "CICS" for e in p.execs):
+            t = translate(name, text)
+            translations[name] = t
+            table += t.table
+            text = t.text
+        out = work / f"{name}.cbl"
+        out.write_text(text, encoding="latin-1", newline="\n")
+        sources.append(out)
+        queue += [c.target for c in p.calls if c.via == "call" and c.target]
+    (work / f"{MAIN}.cbl").write_text(main_source(programs), encoding="ascii")
+    (work / "CICS.TAB").write_text("\n".join(table) + "\n", encoding="latin-1")
+    flags = (
+        "-std=ibm",
+        *oracle.SIGN_FLAGS[sign],
+        "-fformat=variable",
+        "-fstatic-call",
+        "-I",
+        str(copies),
+        *extra,
+    )
+    lib = staticlib()
+    executable = oracle.compile_executable(
+        work,
+        "cicsrun",
+        [work / f"{MAIN}.cbl", *sources, lib],
+        (*flags, "-lpthread", "-ldl", "-lm"),
+    )
+    return Build(executable, list(programs), work / "CICS.TAB", translations)
+
+
+@dataclass
+class Input:
+    """A terminal input: the transaction typed (None: the one the last
+    task named), the AID key, and the fields typed (map field name to
+    text)."""
+
+    transid: str | None = None
+    aid: str = "ENTER"
+    fields: dict[str, bytes] = field(default_factory=dict)
+    # A program started directly with a commarea, as an XCTL from outside
+    # the region would start it.
+    start: tuple[str, bytes] | None = None
+
+
+@dataclass
+class Session:
+    datasets: dict[str, bytes]  # CICS FILE name -> records, end to end
+    inputs: list[Input]
+    now: tuple[int, int, int, int, int, int] = (2022, 7, 19, 1, 2, 3)
+
+
+def session_text(reg: Region, programs: list[str], s: Session) -> str:
+    lines = [
+        "now " + " ".join(str(v) for v in s.now),
+        f"applid {reg.applid}",
+        f"sysid {reg.sysid}",
+    ]
+    lines += [f"program {p}" for p in programs]
+    lines += [f"transaction {t} {p}" for t, p in sorted(reg.transactions.items())]
+    for name in sorted(s.datasets):
+        f = reg.files[name]
+        lines.append(f"dataset {name} {f.reclen} {f.keyoff} {f.keylen} {name}.IMG")
+    for m in sorted(reg.maps.values(), key=lambda m: m.name):
+        lines.append(f"map {m.name} {m.length}")
+        lines += [
+            f"field {m.name} {f.name} {f.l} {f.f} {f.i} {f.length}" for f in m.fields
+        ]
+    for i in s.inputs:
+        if i.start:
+            program, commarea = i.start
+            lines.append(f"start {program} {i.aid} {commarea.hex().upper() or '-'}")
+        else:
+            lines.append(f"input {i.transid or '-'} {i.aid}")
+        for k, v in i.fields.items():
+            if not v:
+                raise ValueError(f"nothing typed into {k}: leave it out")
+            lines.append(f"type {k} {v.hex().upper()}")
+    return "\n".join(lines) + "\n"
+
+
+def cob_current_date(s: Session) -> str:
+    """The session's time as ``COB_CURRENT_DATE``, for FUNCTION CURRENT-DATE."""
+
+    y, mo, d, h, mi, sec = s.now
+    return f"{y:04d}/{mo:02d}/{d:02d} {h:02d}:{mi:02d}:{sec:02d}.00"
+
+
+@dataclass
+class Outcome:
+    events: list[str]
+    datasets: dict[str, bytes]
+    exit_code: int
+    stderr: bytes
+
+
+def prepare(run_dir: Path, reg: Region, programs: list[str], s: Session) -> None:
+    """The session's files in ``run_dir``, for the cobc build or a port."""
+
+    run_dir.mkdir(parents=True)
+    for name, records in s.datasets.items():
+        (run_dir / f"{name}.IMG").write_bytes(records)
+    (run_dir / "SESSION").write_text(session_text(reg, programs, s), encoding="ascii")
+
+
+def outcome(run_dir: Path, s: Session, exit_code: int, stderr: bytes) -> Outcome:
+    events_file = run_dir / "EVENTS"
+    events = (
+        events_file.read_text(encoding="latin-1").splitlines()
+        if events_file.exists()
+        else []
+    )
+    datasets = {
+        name: (run_dir / f"{name}.OUT").read_bytes()
+        for name in s.datasets
+        if (run_dir / f"{name}.OUT").exists()
+    }
+    return Outcome(events, datasets, exit_code, stderr)
+
+
+def run(
+    b: Build,
+    reg: Region,
+    s: Session,
+    run_dir: Path,
+    timeout: int = 60,
+    trace: Path | None = None,
+) -> Outcome:
+    """Run the session on the cobc build. ``trace``: where a build compiled
+    with ``-ftraceall`` writes the statements it runs."""
+
+    prepare(run_dir, reg, b.programs, s)
+    shutil.copyfile(b.table, run_dir / "CICS.TAB")
+    env = oracle.environment(cob_current_date(s))
+    if trace is not None:
+        env.update(
+            COB_SET_TRACE="Y",
+            COB_TRACE_FILE=str(trace),
+            COB_TRACE_FORMAT=oracle.TRACE_FORMAT,
+        )
+    ran = subprocess.run(
+        [str(b.executable)],
+        cwd=run_dir,
+        env=env,
+        capture_output=True,
+        timeout=timeout,
+    )
+    return outcome(run_dir, s, ran.returncode, ran.stderr)

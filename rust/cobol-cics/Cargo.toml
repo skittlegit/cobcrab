@@ -1,0 +1,11 @@
+[package]
+name = "cobol-cics"
+version = "0.1.0"
+description = "A model of the CICS services CardDemo's online programs use, shared by the GnuCOBOL build of the original and its Rust port"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# rlib for the ports; staticlib for cobc to link into the original's build.
+crate-type = ["rlib", "staticlib"]

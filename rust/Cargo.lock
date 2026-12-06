@@ -65,6 +65,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobol-cics"
+version = "0.1.0"
+
+[[package]]
 name = "cobol-decimal"
 version = "0.1.0"
 dependencies = [
@@ -94,6 +98,15 @@ dependencies = [
 name = "cobswait"
 version = "0.1.0"
 dependencies = [
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "cosgn00c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
  "cobol-record",
  "serde_json",
 ]

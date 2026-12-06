@@ -75,13 +75,14 @@ def test_routes_and_cut_list(small):
     routes = {r.name: r.route for r in small.programs}
     assert routes == {
         "MAINPGM": "scaffold",
-        "ONLINE": "blocked",
+        "ONLINE": "scaffold",
         "ORPHAN": "cut",
         "SUBPGM": "scaffold",
     }
     assert _program(small, "SUBPGM").run_by == ["called by MAINPGM"]
     assert _program(small, "ONLINE").run_by == ["transaction T001"]
-    assert {g.kind for g in _program(small, "ONLINE").gaps} == {"cics", "compile"}
+    # It runs on the CICS model: translated, it compiles.
+    assert {g.kind for g in _program(small, "ONLINE").gaps} == {"cics"}
     assert small.dead_copybooks == ["cpy/NOTUSED.cpy"]
     assert small.missing == ["GHOST: defined in csd/APP.csd:5; no source"]
 
@@ -165,7 +166,8 @@ def test_committed_carddemo_report_is_current(carddemo):
 @needs_carddemo
 def test_carddemo_scanner_agrees_with_cobc(carddemo):
     compiled = [r for r in carddemo.programs if r.compiled]
-    assert len(compiled) == 15
+    # 15 batch programs, and the 17 online ones as the CICS model builds them.
+    assert len(compiled) == 32
     assert [(r.name, r.checks) for r in compiled if r.checks] == []
 
 

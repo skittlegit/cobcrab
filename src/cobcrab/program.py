@@ -186,6 +186,8 @@ class ProgramSpec:
     comparisons: list[Comparison] = field(default_factory=list)
     modelled: list[str] = field(default_factory=list)  # calls with a model
     sysin: list[str] = field(default_factory=list)  # items ACCEPTed from SYSIN
+    # A CICS program: it runs on the CICS model (``cics``), in sessions.
+    online: bool = False
 
     @property
     def reachable(self) -> list[ParagraphSpec]:
@@ -758,7 +760,14 @@ def spec(
 
     callers = callers or []
     records, blockers = _records(program)
-    blockers = [_SUBSYSTEMS[k] for k in program.kinds if k in _SUBSYSTEMS] + blockers
+    # A program whose only subsystem is CICS runs on the CICS model (X1).
+    online = program.kinds == ["CICS"]
+    if online:
+        records = [r for r in records if r.section != "LINKAGE"]
+        blockers = _cics_blockers(program) + blockers
+    blockers = [
+        _SUBSYSTEMS[k] for k in program.kinds if k in _SUBSYSTEMS and not online
+    ] + blockers
     files, file_blockers = _files(program, records)
     blockers += file_blockers
     procedure = estate._split_divisions(program.tokens).get("PROCEDURE", [])
@@ -767,9 +776,10 @@ def spec(
         if t.text == "PROCEDURE" and t.file == program.source.rel:
             procedure_line = t.line
             break
-    calls = sorted({c.target for c in program.calls if c.target})
+    # XCTL and LINK name programs the CICS model runs, not ones linked in.
+    calls = sorted({c.target for c in program.calls if c.target and c.via == "call"})
     for call in program.calls:
-        if call.target is None:
+        if call.target is None and call.via == "call":
             blockers.append(f"dynamic CALL ({call.file}:{call.line})")
     models = modelled_calls()
     for target in calls:
@@ -824,7 +834,20 @@ def spec(
         comparisons=_comparisons(procedure, records, files),
         modelled=[c for c in calls if c in models],
         sysin=_sysin(procedure),
+        online=online,
     )
+
+
+def _cics_blockers(program: Program) -> list[str]:
+    """What stops the CICS translator (``cics``) taking the program."""
+
+    from . import cics  # cics needs oracle, which needs this module
+
+    try:
+        cics.translate(program.name, cics.strip_columns(program.source.text))
+    except cics.TranslationError as error:
+        return [f"EXEC CICS the translator cannot take: {error}"]
+    return []
 
 
 def callers_of(scanned: estate.Estate, name: str) -> list[str]:

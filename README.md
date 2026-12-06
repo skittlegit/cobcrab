@@ -154,6 +154,34 @@ eight: the goldens catch eight, the held-out scenarios seven and CardDemo's
 own data only two. [docs/bench/carddemo.md](docs/bench/carddemo.md) is the
 report, [docs/tasks/X4.md](docs/tasks/X4.md) the details.
 
+## Online programs: the CICS model
+
+cobc cannot compile EXEC CICS, so `cobcrab.cics` translates each command
+into a CALL to a small Rust model of CICS (`rust/cobol-cics`) and keeps
+every line where it was. The same model is linked into the cobc build of
+the original and used by the port as a crate. It is not CICS. It covers
+program control, BMS maps, file control on KSDS images, and the
+assignment and time services CardDemo uses. Every command, with what it
+got back, goes to a log. The original and the port must produce the same
+log, command by command, and leave the files the same.
+
+`cobcrab.online` generates terminal sessions: files, a start, keys pressed
+and fields typed. It keeps the ones that reach new code under
+`cobc -ftraceall`. `scaffold` and `gate` take online programs the same
+way as batch ones.
+
+The sign-on, COSGN00C (`rust/cosgn00c`), is ported on its scaffold and
+passes the gate:
+- 24 golden sessions;
+- 19 held-out sessions;
+- every paragraph, and 70 of its 71 statements;
+- a third of the cobc build's CPU time, with the same model linked into
+  both.
+
+Under the model, all 17 CICS-only programs compile, and 12 can be
+explored. [docs/tasks/X1.md](docs/tasks/X1.md) has the details and what
+the model leaves out.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
@@ -210,7 +238,7 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 ## Licence
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
-The ports in `rust/` (`cbact01c` to `cbtrn03c`, `cobswait`) and the
+The ports in `rust/` (`cbact01c` to `cbtrn03c`, `cobswait`, `cosgn00c`) and the
 routine models in `routines/` are translations of CardDemo code, so they
 are derivative works under Apache-2.0. The ports' `LICENSE` and `NOTICE`
 come from CardDemo. A scaffold generated from CardDemo gets the same.

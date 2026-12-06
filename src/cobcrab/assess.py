@@ -21,6 +21,7 @@ import hashlib
 import json
 import re
 import sys
+import tempfile
 from collections import defaultdict, deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -35,7 +36,13 @@ _TAB_WIDTH_RETRY = 4
 
 # Gap kinds, what they block, and which planned task covers them.
 _GAP_TEXT = {
-    "cics": ("CICS online program (EXEC CICS)", True, "framework", "X1"),
+    "cics": ("CICS online program: runs on the CICS model", False, "framework", "X1"),
+    "cics-untranslated": (
+        "EXEC CICS the translator cannot take",
+        True,
+        "framework",
+        None,
+    ),
     "sql": ("DB2 (EXEC SQL)", True, "framework", None),
     "dli": ("IMS DL/I", True, "framework", None),
     "mq": ("MQ calls", True, "framework", None),
@@ -709,6 +716,10 @@ def _ibm_signs(d: DataResult) -> bool:
 
 
 def _compile(p: Program, e: Estate) -> Compiled:
+    if p.kinds == ["CICS"]:
+        online = _compile_online(p, e)
+        if online is not None:
+            return online
     dirs = e.copybook_dirs
     first = compile_listing(p.source.path, dirs)
     if first.ok:
@@ -724,6 +735,40 @@ def _compile(p: Program, e: Estate) -> Compiled:
             retry.errors = first.errors
             return retry
     return first
+
+
+def _untranslated(p: Program) -> str:
+    from . import cics
+
+    try:
+        cics.translate(p.name, cics.strip_columns(p.source.text))
+    except cics.TranslationError as error:
+        return str(error)
+    return ""
+
+
+def _translates(p: Program) -> bool:
+    """A CICS program the translator takes; one that also uses DB2, IMS
+    or MQ is blocked by those."""
+
+    return not _untranslated(p)
+
+
+def _compile_online(p: Program, e: Estate) -> Compiled | None:
+    """A CICS program as the CICS model compiles it: translated (every
+    line kept where it was), in variable format. None if the translator
+    cannot take it."""
+
+    from . import cics  # cics needs oracle, which needs program, which needs this
+
+    with tempfile.TemporaryDirectory(prefix="online_") as tmp:
+        try:
+            source, copies = cics.translated_source(e, p, Path(tmp))
+        except cics.TranslationError:
+            return None
+        compiled = compile_listing(source, [copies], ("-fformat=variable",))
+    compiled.flags = ()  # not a retry: the format every CICS program is built in
+    return compiled
 
 
 def _message(message: str, e: Estate) -> str:
@@ -743,6 +788,25 @@ def _estate_path(path: str, e: Estate) -> str:
     return program.rel if program else Path(path).name
 
 
+def _abend_labels(p: Program) -> set[str]:
+    """The labels a CICS program's HANDLE ABEND commands name: the
+    translation drops them, as the CICS model ends a task that abends."""
+
+    from . import cics
+
+    try:
+        t = cics.translate(p.name, cics.strip_columns(p.source.text))
+    except cics.TranslationError:
+        return set()
+    return {
+        value.strip("'")
+        for c in t.commands
+        if c.name == "HANDLE" and c.has("ABEND")
+        for option, value in c.options
+        if option == "LABEL" and value
+    }
+
+
 def _check_labels(p: Program, c: Compiled) -> list[str]:
     """Disagreements between the scanner's paragraphs and cobc's labels."""
 
@@ -757,6 +821,7 @@ def _check_labels(p: Program, c: Compiled) -> list[str]:
                 referenced.add(thru)
         referenced.update(x.gotos)
         referenced.update(x.mentions)
+    abend_labels = _abend_labels(p) if p.kinds == ["CICS"] else set()
     for label in c.listing.labels:
         if label.kind not in "PS" or label.name.startswith("L$"):
             continue
@@ -771,6 +836,8 @@ def _check_labels(p: Program, c: Compiled) -> list[str]:
                 )
                 continue
             name = match[0]
+        if not label.refs and name in abend_labels:
+            continue  # the CICS model never branches to a HANDLE ABEND label
         if bool(label.refs) != (name in referenced):
             issues.append(
                 f"{name}: cobc says {'referenced' if label.refs else 'unreferenced'}, "
@@ -1055,13 +1122,12 @@ def _scan_data_sets(
 def _gaps(r: ProgramResult, p: Program, c: Compiled, e: Estate) -> None:
     for kind in p.kinds:
         first = next((x for x in p.execs if x.kind == kind), None)
-        r.gaps.append(
-            Gap(
-                kind.lower(),
-                _GAP_TEXT[kind.lower()][0],
-                [f"{first.file}:{first.line}"] if first else [],
-            )
-        )
+        where = [f"{first.file}:{first.line}"] if first else []
+        key = kind.lower()
+        if key == "cics" and not _translates(p):
+            r.gaps.append(Gap("cics-untranslated", _untranslated(p), where))
+            continue
+        r.gaps.append(Gap(key, _GAP_TEXT[key][0], where))
     if not c.ok:
         r.gaps.append(Gap("compile", r.compile_note))
     for copy in p.copies:

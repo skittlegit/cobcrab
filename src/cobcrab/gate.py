@@ -382,6 +382,10 @@ def gate(
     """Every check on the port in ``crate``; stops after the build checks
     if it does not build."""
 
+    if spec.online:
+        from . import estate, online
+
+        return online.gate(estate.load(root), spec, crate, work, sign, seed=seed)
     work = work.resolve()
     target = work / "target"
     checks: list[Check] = []
@@ -539,6 +543,15 @@ def cutover(
                 rows.append(Row(r.name, "ready", "every check passes", v))
             else:
                 rows.append(Row(r.name, "failing", ", ".join(v.failed()), v))
+            continue
+        if spec.online:
+            from . import online
+
+            ctx = online.context(scanned, spec)
+            reached = online.explore(scanned, ctx, work / r.name / "explore", sign)
+            rows.append(
+                Row(r.name, "to translate", f"goldens reach {reached.report.line()}")
+            )
             continue
         base = scenarios.scenarios(spec, sign)
         explored = cover.explore(spec, root, work / r.name / "explore", base, sign)

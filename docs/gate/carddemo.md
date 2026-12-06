@@ -11,10 +11,10 @@ IBM Enterprise COBOL on z/OS.
 
 | State | Programs |
 | --- | ---: |
-| ready | 8 |
+| ready | 9 |
 | failing | 0 |
-| to translate | 0 |
-| blocked | 35 |
+| to translate | 11 |
+| blocked | 23 |
 | cut | 1 |
 
 | Program | State | Detail |
@@ -27,37 +27,37 @@ IBM Enterprise COBOL on z/OS.
 | CBTRN02C | ready | every check passes |
 | CBTRN03C | ready | every check passes |
 | COBSWAIT | ready | every check passes |
+| COSGN00C | ready | every check passes |
+| COACTVWC | to translate | goldens reach 21/31 paragraphs, 130/271 statements |
+| COBIL00C | to translate | goldens reach 9/16 paragraphs, 91/190 statements |
+| COCRDLIC | to translate | goldens reach 34/35 paragraphs, 316/495 statements |
+| COCRDSLC | to translate | goldens reach 23/32 paragraphs, 151/262 statements |
+| COCRDUPC | to translate | goldens reach 26/44 paragraphs, 178/489 statements |
+| COTRN00C | to translate | goldens reach 16/16 paragraphs, 227/294 statements |
+| COTRN01C | to translate | goldens reach 9/9 paragraphs, 93/95 statements |
+| COUSR00C | to translate | goldens reach 16/16 paragraphs, 222/288 statements |
+| COUSR01C | to translate | goldens reach 9/9 paragraphs, 93/94 statements |
+| COUSR02C | to translate | goldens reach 11/11 paragraphs, 133/148 statements |
+| COUSR03C | to translate | goldens reach 11/11 paragraphs, 110/115 statements |
 | CBEXPORT | blocked | compile: cbl/CBEXPORT.cbl:68: error: 'EXPORT-SEQUENCE-NUM' is not defined |
 | CBIMPORT | blocked | compile: cbl/CBIMPORT.cbl:40: error: 'EXPORT-SEQUENCE-NUM' is not defined |
 | CBPAUP0C | blocked | dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:223: error: 'EXEC' is a reserved word, but isn't supported |
 | CBSTM03A | blocked | cpy/CUSTREC.cpy:6: a tab takes the code past column 72 (cobc expands tabs to 8 columns and rejects the program); reads z/OS control blocks: SET ADDRESS OF PSA-BLOCK TO PSAPTR (cbl/CBSTM03A.CBL:266), and nothing sets PSAPTR: address 0, the PSA on z/OS, no storage under GnuCOBOL |
 | CBSTM03B | blocked | a subprogram (USING LK-M03B-AREA), called by CBSTM03A: port it with its caller |
-| COACCT01 | blocked | cics: CICS online program (EXEC CICS); mq: MQ calls |
-| COACTUPC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COACTUPC.cbl:615: error: DFHBMSCA: No such file or directory |
-| COACTVWC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COACTVWC.cbl:221: error: DFHBMSCA: No such file or directory |
-| COADM01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COADM01C.cbl:60: error: DFHAID: No such file or directory |
-| COBIL00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COBIL00C.cbl:84: error: DFHAID: No such file or directory |
+| COACCT01 | blocked | cics-untranslated: a LINKAGE SECTION without DFHCOMMAREA; mq: MQ calls |
+| COACTUPC | blocked | CALL CSUTLDTC: no stub, model or port |
+| COADM01C | blocked | WS-VARIABLES (cbl/COADM01C.cbl:35): cbl/COADM01C.cbl:45: JUSTIFIED |
 | COBTUPDT | blocked | sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COBTUPDT.cbl:52: error: syntax error, unexpected Word or Literal, expecting . |
-| COCRDLIC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COCRDLIC.cbl:267: error: DFHBMSCA: No such file or directory |
-| COCRDSLC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COCRDSLC.cbl:208: error: DFHBMSCA: No such file or directory |
-| COCRDUPC | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COCRDUPC.cbl:327: error: DFHBMSCA: No such file or directory |
-| CODATE01 | blocked | cics: CICS online program (EXEC CICS); mq: MQ calls |
-| COMEN01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COMEN01C.cbl:60: error: DFHAID: No such file or directory |
-| COPAUA0C | blocked | cics: CICS online program (EXEC CICS); dli: IMS DL/I |
-| COPAUS0C | blocked | cics: CICS online program (EXEC CICS); dli: IMS DL/I |
-| COPAUS1C | blocked | cics: CICS online program (EXEC CICS); dli: IMS DL/I |
-| COPAUS2C | blocked | cics: CICS online program (EXEC CICS); sql: DB2 (EXEC SQL) |
-| CORPT00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/CORPT00C.cbl:148: error: DFHAID: No such file or directory |
-| COSGN00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COSGN00C.cbl:57: error: DFHAID: No such file or directory |
-| COTRN00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COTRN00C.cbl:80: error: DFHAID: No such file or directory |
-| COTRN01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COTRN01C.cbl:71: error: DFHAID: No such file or directory |
-| COTRN02C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COTRN02C.cbl:92: error: DFHAID: No such file or directory |
-| COTRTLIC | blocked | cics: CICS online program (EXEC CICS); sql: DB2 (EXEC SQL) |
-| COTRTUPC | blocked | cics: CICS online program (EXEC CICS); sql: DB2 (EXEC SQL) |
-| COUSR00C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR00C.cbl:83: error: DFHAID: No such file or directory |
-| COUSR01C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR01C.cbl:55: error: DFHAID: No such file or directory |
-| COUSR02C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR02C.cbl:67: error: DFHAID: No such file or directory |
-| COUSR03C | blocked | cics: CICS online program (EXEC CICS); compile: cbl/COUSR03C.cbl:67: error: DFHAID: No such file or directory |
+| CODATE01 | blocked | cics-untranslated: a LINKAGE SECTION without DFHCOMMAREA; mq: MQ calls |
+| COMEN01C | blocked | WS-VARIABLES (cbl/COMEN01C.cbl:35): cbl/COMEN01C.cbl:45: JUSTIFIED |
+| COPAUA0C | blocked | dli: IMS DL/I; mq: MQ calls |
+| COPAUS0C | blocked | dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:168: error: DFHAID: No such file or directory |
+| COPAUS1C | blocked | dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:148: error: DFHAID: No such file or directory |
+| COPAUS2C | blocked | sql: DB2 (EXEC SQL); compile: app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:67: error: syntax error, unexpected Word or Literal, expecting . |
+| CORPT00C | blocked | CALL CSUTLDTC: no stub, model or port |
+| COTRN02C | blocked | CALL CSUTLDTC: no stub, model or port |
+| COTRTLIC | blocked | sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COTRTLIC.cbl:304: error: syntax error, unexpected Word or Literal, expecting . |
+| COTRTUPC | blocked | sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COTRTUPC.cbl:257: error: DFHBMSCA: No such file or directory |
 | CSUTLDTC | blocked | CALL CEEDAYS: no stub, model or port; a subprogram (USING LS-DATE, LS-DATE-FORMAT, LS-RESULT), called by COACTUPC, CORPT00C, COTRN02C: port it with its caller |
 | DBUNLDGS | blocked | dli: IMS DL/I |
 | PAUDBLOD | blocked | dli: IMS DL/I |
@@ -73,7 +73,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 33 new scenarios |
 | shadow | yes | equal on the estate's data (ACCTFILE 50 records) |
 | coverage | yes | 17/17 paragraphs, 144/190 statements |
-| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.56x, budget 1.5x); peak 3.3 MiB against 6.4 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.006 s against cobc's 0.014 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT02C
 
@@ -84,7 +84,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 27 new scenarios |
 | shadow | yes | equal on the estate's data (CARDFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 48/63 statements |
-| budget | yes | CPU 0.009 s against cobc's 0.024 s (0.38x, budget 1.5x); peak 3.0 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.006 s against cobc's 0.012 s (0.45x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT03C
 
@@ -95,7 +95,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (XREFFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.009 s against cobc's 0.020 s (0.46x, budget 1.5x); peak 3.0 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.004 s against cobc's 0.010 s (0.40x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C
 
@@ -106,7 +106,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 41 new scenarios |
 | shadow | yes | equal on the estate's data (TCATBALF 50 records, XREFFILE 50 records, ACCTFILE 50 records, DISCGRP 51 records) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.018 s against cobc's 0.035 s (0.52x, budget 1.5x); peak 3.1 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.016 s against cobc's 0.026 s (0.60x, budget 1.5x); peak 3.6 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBCUS01C
 
@@ -117,7 +117,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (CUSTFILE 50 records) |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.011 s against cobc's 0.023 s (0.49x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.57x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C
 
@@ -128,7 +128,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 57 new scenarios |
 | shadow | yes | equal on the estate's data (DALYTRAN 300 records, XREFFILE 50 records, ACCTFILE 50 records, TCATBALF 50 records) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.030 s against cobc's 0.058 s (0.52x, budget 1.5x); peak 3.5 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.024 s against cobc's 0.035 s (0.68x, budget 1.5x); peak 3.6 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN03C
 
@@ -139,7 +139,7 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 48 new scenarios |
 | shadow | n/a | TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP <- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS <- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT <- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM |
 | coverage | yes | 27/27 paragraphs, 259/314 statements |
-| budget | yes | CPU 0.021 s against cobc's 0.045 s (0.45x, budget 1.5x); peak 3.3 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.033 s against cobc's 0.067 s (0.48x, budget 1.5x); peak 3.6 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
 
 ## COBSWAIT
 
@@ -150,4 +150,15 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 25 new scenarios |
 | shadow | yes | equal on the estate's data (SYSIN 1 line(s)) |
 | coverage | yes | 1/1 paragraphs, 4/4 statements |
-| budget | yes | CPU 0.008 s against cobc's 0.015 s (0.55x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.002 s against cobc's 0.010 s (0.19x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
+
+## COSGN00C
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 19 new sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 6/6 paragraphs, 70/71 statements |
+| budget | yes | CPU 0.003 s against cobc's 0.006 s (0.53x, budget 1.5x); peak 3.3 MiB against 6.1 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

@@ -322,10 +322,10 @@ def _parse_entry(
     return level, name, clauses
 
 
-def parse_all(text: str, source: str) -> list[Layout]:
+def parse_all(text: str, source: str, edited_as_text: bool = False) -> list[Layout]:
     """Every ``01`` record in a copybook."""
 
-    return parse_entries(_entries(text), source)
+    return parse_entries(_entries(text), source, edited_as_text)
 
 
 def parse_entries(
