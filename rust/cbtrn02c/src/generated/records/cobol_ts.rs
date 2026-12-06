@@ -7,7 +7,7 @@
 use cobol_record::{Kind, Layout, RecordError, Spec};
 
 /// Every item occurrence, in record order.
-pub static SPECS: [Spec; 9] = [
+pub const SPECS: [Spec; 9] = [
     Spec {
         name: "COBOL-TS",
         offset: 0,

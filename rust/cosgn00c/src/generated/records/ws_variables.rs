@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec};
 const SIGN: SignStyle = SignStyle::Ebcdic;
 
 /// Every item occurrence, in record order.
-pub static SPECS: [Spec; 10] = [
+pub const SPECS: [Spec; 10] = [
     Spec {
         name: "WS-VARIABLES",
         offset: 0,

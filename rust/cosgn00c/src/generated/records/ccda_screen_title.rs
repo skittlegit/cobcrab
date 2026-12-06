@@ -7,7 +7,7 @@
 use cobol_record::{Kind, Layout, RecordError, Spec};
 
 /// Every item occurrence, in record order.
-pub static SPECS: [Spec; 4] = [
+pub const SPECS: [Spec; 4] = [
     Spec {
         name: "CCDA-SCREEN-TITLE",
         offset: 0,

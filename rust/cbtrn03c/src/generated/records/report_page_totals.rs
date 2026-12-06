@@ -8,7 +8,7 @@ use cobol_record::cobol_decimal::Field;
 use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
 
 /// Every item occurrence, in record order.
-pub static SPECS: [Spec; 4] = [
+pub const SPECS: [Spec; 4] = [
     Spec {
         name: "REPORT-PAGE-TOTALS",
         offset: 0,

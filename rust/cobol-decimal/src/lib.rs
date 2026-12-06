@@ -236,10 +236,11 @@ fn pow10(n: i64) -> BigInt {
     BigInt::from(10u32).pow(n as u32)
 }
 
-/// Everything beyond `i128`: `I256` and then `BigInt` arithmetic. Under
-/// Kani (X3) it is a panic instead, so CBMC never sees 256-bit or
-/// arbitrary-precision loops, and a proof that passes also shows that no
-/// value it covers leaves `i128`.
+/// Everything off the fixed-width paths: `I256` and then `BigInt`
+/// arithmetic beyond `i128`, and digit strings for a value wider than its
+/// field. Under Kani (X3) it is a panic instead, so CBMC never sees those
+/// loops, and a proof that passes also shows that no value it covers
+/// needs them.
 #[inline(always)]
 fn spill<T>(fallback: impl FnOnce() -> T) -> T {
     #[cfg(kani)]
@@ -719,6 +720,51 @@ fn four_digits_meets_its_contract() {
     four_digits(kani::any());
 }
 
+/// `n` split into everything above its last four digits and those four
+/// digits: `(n / 10^4, n % 10^4)`. Public only so that the ports' proofs
+/// can use its contract in place of its body (X3): a division is the
+/// costliest circuit CBMC builds, and the contract is two linear facts.
+///
+/// It is long division in base 2^16, one [`four_digit_step`] per 16 bits,
+/// because a 64-bit division is beyond what CBMC proves in half an hour
+/// while each 32-bit step takes seconds.
+#[doc(hidden)]
+#[cfg_attr(kani, kani::ensures(|&(high, low): &(u64, u16)| low < 10_000
+    && u128::from(high) * 10_000 + u128::from(low) == u128::from(n)))]
+pub fn last_four_digits(n: u64) -> (u64, u16) {
+    let (q3, r) = four_digit_step((n >> 48) as u32);
+    let (q2, r) = four_digit_step((u32::from(r) << 16) | u32::from((n >> 32) as u16));
+    let (q1, r) = four_digit_step((u32::from(r) << 16) | u32::from((n >> 16) as u16));
+    let (q0, r) = four_digit_step((u32::from(r) << 16) | u32::from(n as u16));
+    let high = u64::from(q3) << 48 | u64::from(q2) << 32 | u64::from(q1) << 16 | u64::from(q0);
+    (high, r)
+}
+
+/// One step of [`last_four_digits`]: `(r / 10^4, r % 10^4)` for `r` below
+/// 10^4 * 2^16, so the quotient fits 16 bits.
+#[doc(hidden)]
+#[cfg_attr(kani, kani::requires(r < 10_000 << 16))]
+#[cfg_attr(kani, kani::ensures(|&(q, rest): &(u16, u16)| rest < 10_000
+    && u32::from(q) * 10_000 + u32::from(rest) == r))]
+pub fn four_digit_step(r: u32) -> (u16, u16) {
+    ((r / 10_000) as u16, (r % 10_000) as u16)
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(four_digit_step)]
+#[kani::solver(cadical)]
+fn four_digit_step_meets_its_contract() {
+    four_digit_step(kani::any());
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(last_four_digits)]
+#[kani::stub_verified(four_digit_step)]
+#[kani::solver(cadical)]
+fn last_four_digits_meets_its_contract() {
+    last_four_digits(kani::any());
+}
+
 /// A numeric data item: a picture and the storage bytes that hold it.
 ///
 /// The bytes are the source of truth, as in COBOL. Values are decoded from
@@ -768,10 +814,33 @@ impl Field {
     }
 
     /// Take a field's storage bytes as they are (for example from a record).
+    ///
+    /// Under Kani (X3) bytes that are not valid for the picture are an
+    /// assertion failure instead of an `Err`. CBMC merges the two outcomes
+    /// where the function returns, which makes every part of the field,
+    /// its picture included, depend on the bytes, and a whole port step no
+    /// longer fits in memory; a failed path is dropped, not merged. Every
+    /// proof treats an `Err` here as a failure anyway.
     pub fn from_bytes(pic: Pic, bytes: &[u8]) -> Result<Self, FieldError> {
-        let bad = |why: &str| FieldError::BadBytes(format!("{why}: {bytes:02X?}"));
+        let invalid = Self::invalid(pic, bytes);
+        #[cfg(kani)]
+        if invalid.is_some() {
+            panic!("the bytes are not valid for the picture")
+        }
+        #[cfg(not(kani))]
+        if let Some(why) = invalid {
+            return Err(FieldError::BadBytes(format!("{why}: {bytes:02X?}")));
+        }
+        Ok(Field {
+            pic,
+            bytes: bytes.to_vec(),
+        })
+    }
+
+    /// Why `bytes` cannot be a field of picture `pic`, if they cannot.
+    fn invalid(pic: Pic, bytes: &[u8]) -> Option<&'static str> {
         if bytes.len() != pic.byte_len() {
-            return Err(bad("wrong length"));
+            return Some("wrong length");
         }
         match pic.usage {
             Usage::Display => {
@@ -783,23 +852,22 @@ impl Field {
                         byte.is_ascii_digit()
                     };
                     if !ok {
-                        return Err(bad("not a zoned digit"));
+                        return Some("not a zoned digit");
                     }
                 }
             }
             Usage::Comp3 => {
-                let (last, body) = bytes.split_last().ok_or_else(|| bad("empty"))?;
+                let Some((last, body)) = bytes.split_last() else {
+                    return Some("empty");
+                };
                 let digits_ok = body.iter().all(|b| b >> 4 <= 9 && b & 0xF <= 9) && last >> 4 <= 9;
                 if !digits_ok || last & 0xF < 0xA {
-                    return Err(bad("not packed decimal"));
+                    return Some("not packed decimal");
                 }
             }
             Usage::Comp => {}
         }
-        Ok(Field {
-            pic,
-            bytes: bytes.to_vec(),
-        })
+        None
     }
 
     /// The digit positions (`pic.digits()` of them) and the stored sign of a
@@ -850,7 +918,10 @@ impl Field {
             }
             Usage::Display => {
                 // digits_and_sign without the allocation: this is the hot path.
-                let last = self.bytes.len() - 1;
+                // The length comes from the picture (`from_bytes` checked
+                // the bytes against it), a constant Kani can see (X3).
+                let len = self.pic.byte_len();
+                let last = len - 1;
                 let mut negative = false;
                 let digits = self.bytes.iter().enumerate().map(|(i, &b)| {
                     if i == last && self.pic.signed {
@@ -865,7 +936,7 @@ impl Field {
                         b & 0x0F
                     }
                 });
-                let magnitude = Self::number(digits, self.bytes.len());
+                let magnitude = Self::number(digits, len);
                 if negative {
                     magnitude.neg()
                 } else {
@@ -887,23 +958,32 @@ impl Field {
     /// The number whose decimal digits (each 0..=15, as libcob reads a
     /// digit position's low nibble) are `digits`, `count` of them.
     fn number(digits: impl Iterator<Item = u8>, count: usize) -> Int {
-        if count <= 38 {
-            // At most 38 positions of at most 15 each stay below 2^128.
-            // Four digits at a time, aligned on the last digit as
-            // `digits_of` writes them: one wide step per four digits (X3).
-            let mut value = 0u128;
-            let mut chunk = 0u16;
-            let mut left = (count.max(1) - 1) % 4 + 1;
-            for digit in digits {
-                chunk = chunk * 10 + u16::from(digit);
-                left -= 1;
-                if left == 0 {
-                    value = value * 10_000 + u128::from(chunk);
-                    chunk = 0;
-                    left = 4;
+        // Four digits at a time, aligned on the last digit as `digits_of`
+        // writes them: one wide step per four digits, in a `u64` while the
+        // digits fit one (X3: half the circuit for Kani).
+        macro_rules! chunked {
+            ($wide:ty) => {{
+                let mut value: $wide = 0;
+                let mut chunk = 0u16;
+                let mut left = (count.max(1) - 1) % 4 + 1;
+                for digit in digits {
+                    chunk = chunk * 10 + u16::from(digit);
+                    left -= 1;
+                    if left == 0 {
+                        value = value * 10_000 + <$wide>::from(chunk);
+                        chunk = 0;
+                        left = 4;
+                    }
                 }
-            }
-            Int::from_u128(value)
+                value
+            }};
+        }
+        if count <= 19 {
+            // At most 19 positions of at most 15 each stay below 2^64.
+            Int::Small(i128::from(chunked!(u64)))
+        } else if count <= 38 {
+            // At most 38 positions of at most 15 each stay below 2^128.
+            Int::from_u128(chunked!(u128))
         } else {
             spill(|| {
                 Int::from_big(digits.fold(BigInt::zero(), |acc, d| acc * 10u32 + u32::from(d)))
@@ -971,34 +1051,48 @@ impl Field {
         };
     }
 
-    /// The decimal digits of a magnitude, zero-filled on the left to at
-    /// least `width` (`format!("{:0>width$}")` as digit values).
+    /// The last `width` decimal digits of a magnitude, zero-filled on the
+    /// left: the magnitude modulo 10^width, as COBOL's high-order
+    /// truncation keeps it.
     fn digits_of(magnitude: &Int, width: usize) -> Vec<u8> {
         let width = width.max(1);
-        // The usual case, a magnitude that fits its width: four digits at
-        // a time, so one wide division per four digits (X3: what Kani can
-        // check, given the contract on `four_digits`).
-        if let (Int::Small(m), Some(limit)) = (magnitude, small_pow10(width as i64)) {
-            if (0..limit).contains(m) {
-                let chunks = width.div_ceil(4);
-                let mut digits = vec![0u8; 4 * chunks];
-                if width <= 19 {
-                    let mut rest = *m as u64;
+        // The usual case: four digits at a time from the right, with one
+        // wide division per four digits, and the chunks left of the field
+        // never computed, so truncation costs no division at all (X3: what
+        // Kani can check, given the contracts on `last_four_digits` and
+        // `four_digits`).
+        if let Int::Small(m) = magnitude {
+            let chunks = width.div_ceil(4);
+            let mut digits = vec![0u8; 4 * chunks];
+            let done = match u64::try_from(*m) {
+                Ok(mut rest) if width <= 19 => {
                     for chunk in digits.as_chunks_mut::<4>().0.iter_mut().rev() {
-                        *chunk = four_digits((rest % 10_000) as u16);
-                        rest /= 10_000;
+                        let (high, low) = last_four_digits(rest);
+                        *chunk = four_digits(low);
+                        rest = high;
                     }
-                } else {
+                    true
+                }
+                _ if width > 19 && width <= 38 && *m >= 0 => {
                     let mut rest = *m as u128;
                     for chunk in digits.as_chunks_mut::<4>().0.iter_mut().rev() {
                         *chunk = four_digits((rest % 10_000) as u16);
                         rest /= 10_000;
                     }
+                    true
                 }
-                digits.drain(..4 * chunks - width);
-                return digits;
+                _ => false,
+            };
+            if done {
+                // A copy, not `drain`: Kani models it in a fraction of the steps.
+                return digits[4 * chunks - width..].to_vec();
             }
         }
+        spill(|| Self::digits_of_any(magnitude, width))
+    }
+
+    /// [`Field::digits_of`] for any magnitude: one digit at a time.
+    fn digits_of_any(magnitude: &Int, width: usize) -> Vec<u8> {
         let mut digits = match magnitude.to_u128() {
             Some(mut m) => {
                 let mut reversed = Vec::with_capacity(width);
@@ -1012,16 +1106,16 @@ impl Field {
                 reversed.reverse();
                 reversed
             }
-            None => spill(|| {
-                magnitude
-                    .big()
-                    .to_string()
-                    .bytes()
-                    .map(|b| b - b'0')
-                    .collect()
-            }),
+            None => magnitude
+                .big()
+                .to_string()
+                .bytes()
+                .map(|b| b - b'0')
+                .collect(),
         };
-        if digits.len() < width {
+        if digits.len() > width {
+            digits.drain(..digits.len() - width);
+        } else if digits.len() < width {
             digits.splice(0..0, std::iter::repeat_n(0, width - digits.len()));
         }
         digits
@@ -1043,14 +1137,12 @@ impl Field {
         let units = value.rescale(self.pic.scale as i64, mode.rounded).value;
         match self.pic.usage {
             Usage::Display | Usage::Comp3 => {
-                let mut magnitude = units.abs();
-                let digits = self.pic.digits() as i64;
-                if magnitude.abs_reaches_pow10(digits) {
-                    if mode.on_size_error {
-                        return Err(SizeError);
-                    }
-                    magnitude = magnitude.div_rem_pow10(digits).1;
+                let magnitude = units.abs();
+                if mode.on_size_error && magnitude.abs_reaches_pow10(self.pic.digits() as i64) {
+                    return Err(SizeError);
                 }
+                // Without ON SIZE ERROR the digits left of the field are
+                // dropped as they are written (`digits_of`).
                 self.write(&magnitude, units.is_negative());
             }
             Usage::Comp => {
@@ -1925,7 +2017,9 @@ mod proofs {
     #[kani::proof]
     #[kani::stub(std::fmt::write, no_formatting)]
     #[kani::stub_verified(four_digits)]
+    #[kani::stub_verified(last_four_digits)]
     #[kani::unwind(13)]
+    #[kani::solver(cadical)]
     fn money_fields_store_what_they_read() {
         let pic = Pic::new(9, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
         let mut bytes = [0u8; 11];
@@ -1962,6 +2056,21 @@ mod proofs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The long division in `last_four_digits` is `/` and `%` by 10^4.
+    #[test]
+    fn last_four_digits_divides() {
+        let mut x: u64 = 3;
+        for n in [0, 1, 9_999, 10_000, 655_359_999, u64::MAX - 1, u64::MAX] {
+            assert_eq!(last_four_digits(n), (n / 10_000, (n % 10_000) as u16));
+        }
+        for _ in 0..100_000 {
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            assert_eq!(last_four_digits(x), (x / 10_000, (x % 10_000) as u16));
+        }
+    }
 
     fn d(text: &str) -> Decimal {
         text.parse().unwrap()

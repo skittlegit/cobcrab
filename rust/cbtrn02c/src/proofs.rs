@@ -1,9 +1,9 @@
-//! X3: a Kani harness stating that the port's credit check equals a
+//! X3: Kani harnesses stating that the port's credit check equals a
 //! reference for every value the pictures hold, where the goldens only
-//! sample. Kani does not finish it on this machine: even with the inputs
-//! cut to 4 free digits, CBMC runs out of memory (6.8 GB, the WSL limit)
-//! after 14 minutes (`docs/tasks/X3.md`). `cargo test` runs the same
-//! check on samples.
+//! sample. `credit_check_up_to_4_digits` is proved (2,667 checks, about
+//! 3 minutes and 9.6 GB); `credit_check_every_value` does not finish in 50
+//! minutes (`docs/tasks/X3.md`). `cargo test` runs the same check on
+//! samples.
 //!
 //! The reference is integer arithmetic on cents, written from the COBOL
 //! rules. Inputs are built from any digits through
@@ -19,10 +19,11 @@ use super::*;
 use cobol_record::cobol_decimal::SignStyle;
 use cobol_record::reference::{unzoned, zoned};
 
-/// `S9(int)V99` as CardDemo stores it.
-fn money(bytes: &[u8]) -> AcctCurrBal {
-    let pic = Pic::new(bytes.len() as u32 - 2, 2, true, Usage::Display)
-        .with_sign_style(SignStyle::Ebcdic);
+/// `S9(int)V99` as CardDemo stores it. The picture is built from the
+/// constant `int`, not from the length of `bytes`, so that Kani sees it as
+/// a constant and builds one store path, not one for every picture.
+fn money(int: u32, bytes: &[u8]) -> AcctCurrBal {
+    let pic = Pic::new(int, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
     // Plain panics and asserts throughout: a formatted one (`unwrap`,
     // `assert_eq!`) would have Kani explore every Debug impl in the program.
     let Ok(field) = Field::from_bytes(pic, bytes) else {
@@ -37,17 +38,31 @@ fn money(bytes: &[u8]) -> AcctCurrBal {
 /// (`S9(09)V99`) gets the exact sum with its high-order digits dropped and
 /// its sign kept, and the transaction is over the limit when the limit is
 /// below it.
+///
+/// "The sum with its high-order digits dropped and its sign kept" is said
+/// without a division, which a SAT solver handles worst: the stored value
+/// differs from the sum by a whole multiple of 10^11, has at most 11
+/// digits (its picture), and is zero or has the sum's sign. Only the sum
+/// truncated toward zero meets all three.
 fn check_credit(credit: &[u8], debit: &[u8], amount: &[u8], limit: &[u8]) {
     let mut counters = WsCounters::spaces();
-    let Ok(temp) = temp_balance(&mut counters, &money(credit), &money(debit), &money(amount))
-    else {
+    let Ok(temp) = temp_balance(
+        &mut counters,
+        &money(10, credit),
+        &money(10, debit),
+        &money(9, amount),
+    ) else {
         panic!("WS-TEMP-BAL does not read back")
     };
-    let over = money(limit).compare(&temp).is_lt();
+    let over = money(10, limit).compare(&temp).is_lt();
 
-    let want = (unzoned(credit) - unzoned(debit) + unzoned(amount)) % 100_000_000_000;
-    assert!(unzoned(&temp.0.to_bytes()) == want);
-    assert!(over == (unzoned(limit) < want));
+    let sum = unzoned(credit) - unzoned(debit) + unzoned(amount);
+    let got = unzoned(&temp.0.to_bytes());
+    // |sum| < 2.1 * 10^12, so the multiple is at most 21 either way.
+    let dropped = sum - got;
+    assert!((-21..=21).any(|k| dropped == k * 100_000_000_000));
+    assert!(got == 0 || (got < 0) == (sum < 0));
+    assert!(over == (unzoned(limit) < got));
 }
 
 /// Formatting builds only error messages, which no value under proof
@@ -70,12 +85,29 @@ fn any_zoned(len: usize, free: usize) -> Vec<u8> {
     cobol_record::reference::overpunch(&digits, kani::any())
 }
 
-/// The contract the proofs below use in place of `four_digits`' body.
-/// `cobol-decimal` proves it too; Kani wants it proved in this crate.
+/// The contracts the proofs below use in place of `four_digits`' and
+/// `last_four_digits`' bodies (and `last_four_digits`' proof uses in place
+/// of `four_digit_step`'s). `cobol-decimal` proves them too; Kani wants
+/// them proved in this crate.
 #[cfg(kani)]
 #[kani::proof_for_contract(cobol_record::cobol_decimal::four_digits)]
 fn four_digits_meets_its_contract() {
     cobol_record::cobol_decimal::four_digits(kani::any());
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(cobol_record::cobol_decimal::four_digit_step)]
+#[kani::solver(cadical)]
+fn four_digit_step_meets_its_contract() {
+    cobol_record::cobol_decimal::four_digit_step(kani::any());
+}
+
+#[cfg(kani)]
+#[kani::proof_for_contract(cobol_record::cobol_decimal::last_four_digits)]
+#[kani::stub_verified(cobol_record::cobol_decimal::four_digit_step)]
+#[kani::solver(cadical)]
+fn last_four_digits_meets_its_contract() {
+    cobol_record::cobol_decimal::last_four_digits(kani::any());
 }
 
 /// Every credit, debit, amount and limit of up to `free` digits.
@@ -93,7 +125,9 @@ fn credit_check_up_to(free: usize) {
 #[kani::proof]
 #[kani::stub(std::fmt::write, no_formatting)]
 #[kani::stub_verified(cobol_record::cobol_decimal::four_digits)]
-#[kani::unwind(14)]
+#[kani::stub_verified(cobol_record::cobol_decimal::last_four_digits)]
+#[kani::unwind(44)]
+#[kani::solver(cadical)]
 fn credit_check_up_to_4_digits() {
     credit_check_up_to(4);
 }
@@ -102,7 +136,9 @@ fn credit_check_up_to_4_digits() {
 #[kani::proof]
 #[kani::stub(std::fmt::write, no_formatting)]
 #[kani::stub_verified(cobol_record::cobol_decimal::four_digits)]
-#[kani::unwind(14)]
+#[kani::stub_verified(cobol_record::cobol_decimal::last_four_digits)]
+#[kani::unwind(44)]
+#[kani::solver(cadical)]
 fn credit_check_every_value() {
     credit_check_up_to(12);
 }

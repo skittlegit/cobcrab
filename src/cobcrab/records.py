@@ -229,7 +229,9 @@ def rust_module(
         *_imports(fields, bool(selectors), sign),
         "",
         "/// Every item occurrence, in record order.",
-        f"pub static SPECS: [Spec; {len(fields)}] = [",
+        # A `const`, not a `static`: Kani (X3) reads a static's values as
+        # unknowns, and then builds every picture's store path for one MOVE.
+        f"pub const SPECS: [Spec; {len(fields)}] = [",
     ]
     for f in fields:
         out += [
