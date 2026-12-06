@@ -147,6 +147,13 @@ on the way:
 
 [docs/tasks/R9.md](docs/tasks/R9.md) has the details.
 
+Does the gate notice a translator that quietly "fixes" the original?
+`python -m cobcrab.bench carddemo` plants eight such fixes, each at a
+defect a port documents, and runs the full gate on each. It catches all
+eight: the goldens catch eight, the held-out scenarios seven and CardDemo's
+own data only two. [docs/bench/carddemo.md](docs/bench/carddemo.md) is the
+report, [docs/tasks/X4.md](docs/tasks/X4.md) the details.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
