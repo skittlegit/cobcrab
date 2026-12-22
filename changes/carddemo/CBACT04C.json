@@ -5,5 +5,9 @@
   "why": "Each category is charged at its own rate, and payments carry 0%, so a payment never lowers the interest on purchases. The patch caps each account's interest at its balance net of payments, refunds and reversals, times the highest rate charged on a debit, and writes the difference as one more interest transaction.",
   "patch": "data/fix/CBACT04C.json",
   "patch_sha256": "aa540862c5efe66e96f0e2f60e5b4ffd97bd824ae648d1ba0c06b2836598675d",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-22",
+    "patch_sha256": "aa540862c5efe66e96f0e2f60e5b4ffd97bd824ae648d1ba0c06b2836598675d"
+  }
 }
