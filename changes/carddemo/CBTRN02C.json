@@ -1,0 +1,9 @@
+{
+  "program": "CBTRN02C",
+  "rule": "over-limit-consent",
+  "cite": "RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5)",
+  "why": "The projected balance is held in WS-TEMP-BAL, PIC S9(09)V99. A balance of 1,000,000,000.00 or more loses its top digit there and passes the credit-limit check, so the transaction is posted without the cardholder's consent. The patch widens WS-TEMP-BAL to PIC S9(11)V99.",
+  "patch": "data/fix/CBTRN02C.json",
+  "patch_sha256": "b220e37ff34a6d33f232523f1976d7069a70d03e935056cb6b2a8b270b4de632",
+  "approved": null
+}

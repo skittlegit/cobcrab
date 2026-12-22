@@ -6,6 +6,11 @@ when every gate check passes (`cobcrab.gate`): it builds clean, its
 goldens pass, it equals the GnuCOBOL build of the original on held-out
 scenarios and on the estate's own data, those scenarios enter every
 reachable paragraph, and it stays within the CPU and memory budget.
+Where a regulation rule is bound to the program, the port also equals
+the build on the inputs at the rule's boundaries. *decide* marks a rule
+the original breaks, and so the port: a person decides whether to fix
+it (`cobcrab.changes`). No finding does not mean compliant: only the
+rule named was checked.
 Speed and memory are measured against GnuCOBOL 3.2 on x86, not
 IBM Enterprise COBOL on z/OS.
 
@@ -22,9 +27,9 @@ IBM Enterprise COBOL on z/OS.
 | CBACT01C | ready | every check passes |
 | CBACT02C | ready | every check passes |
 | CBACT03C | ready | every check passes |
-| CBACT04C | ready | every check passes |
+| CBACT04C | ready | every check passes; the original breaks a regulation rule, to be decided |
 | CBCUS01C | ready | every check passes |
-| CBTRN02C | ready | every check passes |
+| CBTRN02C | ready | every check passes; the original breaks a regulation rule, to be decided |
 | CBTRN03C | ready | every check passes |
 | COBSWAIT | ready | every check passes |
 | COSGN00C | ready | every check passes |
@@ -72,8 +77,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 33 new scenarios |
 | shadow | yes | equal on the estate's data (ACCTFILE 50 records) |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 17/17 paragraphs, 144/190 statements |
-| budget | yes | CPU 0.014 s against cobc's 0.029 s (0.48x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.006 s against cobc's 0.014 s (0.41x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT02C
 
@@ -83,8 +89,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 27 new scenarios |
 | shadow | yes | equal on the estate's data (CARDFILE 50 records) |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 48/63 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.024 s (0.42x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.002 s against cobc's 0.007 s (0.31x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT03C
 
@@ -94,8 +101,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (XREFFILE 50 records) |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.025 s (0.42x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.018 s against cobc's 0.041 s (0.45x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C
 
@@ -105,8 +113,10 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 41 new scenarios |
 | shadow | yes | equal on the estate's data (TCATBALF 50 records, XREFFILE 50 records, ACCTFILE 50 records, DISCGRP 51 records) |
+| rule inputs | yes | equal on 1404 inputs of rule interest-base |
+| rule | decide | interest-base: 577 of 1404 runs break every reading; rule-0011: outstanding=1000.00, payments=0, refunds=250.00, reversals=99.99, rate_pct=1.25 gives interest=8.14 (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 23(6)) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.022 s against cobc's 0.044 s (0.51x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.035 s against cobc's 0.093 s (0.37x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBCUS01C
 
@@ -116,8 +126,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 28 new scenarios |
 | shadow | yes | equal on the estate's data (CUSTFILE 50 records) |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.011 s against cobc's 0.025 s (0.46x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.009 s against cobc's 0.015 s (0.56x, budget 1.5x); peak 3.1 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C
 
@@ -127,8 +138,10 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 57 new scenarios |
 | shadow | yes | equal on the estate's data (DALYTRAN 300 records, XREFFILE 50 records, ACCTFILE 50 records, TCATBALF 50 records) |
+| rule inputs | yes | equal on 789 inputs of rule over-limit-consent |
+| rule | decide | over-limit-consent: 2 of 789 runs break every reading; rule-0785: projected_balance=1000000001.00, credit_limit=5000, consent=False gives posted=True (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5)) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.027 s against cobc's 0.063 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.028 s against cobc's 0.066 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN03C
 
@@ -138,8 +151,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 48 new scenarios |
 | shadow | n/a | TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP <- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS <- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT <- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 27/27 paragraphs, 259/314 statements |
-| budget | yes | CPU 0.024 s against cobc's 0.041 s (0.57x, budget 1.5x); peak 3.4 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.020 s against cobc's 0.032 s (0.64x, budget 1.5x); peak 3.4 MiB against 6.3 (budget 64); 48 runs, GnuCOBOL 3.2 on x86 |
 
 ## COBSWAIT
 
@@ -149,8 +163,9 @@ IBM Enterprise COBOL on z/OS.
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 25 new scenarios |
 | shadow | yes | equal on the estate's data (SYSIN 1 line(s)) |
+| rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 1/1 paragraphs, 4/4 statements |
-| budget | yes | CPU 0.008 s against cobc's 0.022 s (0.36x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.009 s against cobc's 0.024 s (0.36x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
 
 ## COSGN00C
 
@@ -161,4 +176,4 @@ IBM Enterprise COBOL on z/OS.
 | held out | yes | equal on 19 new sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 6/6 paragraphs, 70/71 statements |
-| budget | yes | CPU 0.007 s against cobc's 0.019 s (0.36x, budget 1.5x); peak 3.1 MiB against 6.2 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.010 s against cobc's 0.019 s (0.49x, budget 1.5x); peak 3.1 MiB against 6.2 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

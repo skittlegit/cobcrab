@@ -18,6 +18,14 @@ model or a reviewer:
    ``BUDGET_CPU`` times the GnuCOBOL build's, and its peak memory within
    ``BUDGET_RSS_MIB`` (measured on GnuCOBOL on x86, not on z/OS).
 
+Two more run when a regulation rule is bound to the program (H2,
+``rules``). **rule inputs**: the port equals the build on the inputs at the
+rule's boundaries too, which held-out scenarios can miss. **rule**: whether
+the program breaks the rule there. A faithful port breaks it where the
+original does, and a person decides what to do. A decision to fix is an
+intended change (``changes``): the baseline becomes the patched original, the
+change must be **approved**, and the rule may no longer be broken.
+
 "Equal" is byte for byte: stdout, the exit code, and every output file
 (indexed ones in key order). A difference is reported down to the record
 and the field.
@@ -32,12 +40,17 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import cover, oracle, scenarios
 from .copybook import Layout
 from .oracle import Golden, Outcome
 from .program import ProgramSpec
 from .scenarios import _data_layout
+
+if TYPE_CHECKING:
+    from .changes import Change
+    from .rules import Bound
 
 # --------------------------------------------------------------------------
 # running a port
@@ -331,6 +344,13 @@ class Check:
     name: str
     passed: bool | None  # None: not applicable (no estate data)
     detail: str
+    decide: bool = False  # not a failure: a person has to decide something
+
+    @property
+    def mark(self) -> str:
+        if self.decide:
+            return "decide"
+        return {True: "pass", False: "FAIL", None: "n/a"}[self.passed]
 
 
 @dataclass
@@ -345,6 +365,9 @@ class Verdict:
 
     def failed(self) -> list[str]:
         return [c.name for c in self.checks if c.passed is False]
+
+    def undecided(self) -> list[str]:
+        return [c.name for c in self.checks if c.decide]
 
 
 def _cargo(crate: Path, target: Path, *args: str) -> subprocess.CompletedProcess:
@@ -370,6 +393,62 @@ def _first(found: dict[str, list[str]]) -> str:
     return f"{name}: {diffs[0]}"
 
 
+def rule_checks(
+    binary: Path,
+    spec: ProgramSpec,
+    build: oracle.Build,
+    work: Path,
+    rules: Bound | str,
+    changed: bool,
+) -> list[Check]:
+    """H2: the port on the inputs at the boundaries of the regulation rule
+    bound to the program, and whether what it does there breaks the rule.
+
+    The held-out scenarios can enter every paragraph and still miss a rule's
+    boundary, so these inputs count for a faithful port too. ``rules`` is
+    why there are none, when there are none. A rule the original breaks is
+    not the port's failure: a person decides, and a fix is an intended
+    change (``changed``), after which no input may break the rule."""
+
+    from . import rules as engine
+
+    if isinstance(rules, str):
+        return [Check("rule inputs", None, f"not checked: {rules}")]
+    cases = engine.record(build, rules.scenarios(), work / "rule-cobc")
+    found = differential(binary, spec, cases, work / "port-rules")
+    same = Check(
+        "rule inputs",
+        not found,
+        f"equal on {len(cases)} inputs of rule {rules.rule}"
+        if not found
+        else f"{len(found)} of {len(cases)} differ; {_first(found)}",
+    )
+    if found:
+        return [same, Check("rule", None, "not judged: the port differs")]
+    judged = rules.judge({c.name: c for c in cases})
+    line = f"{judged.line()} ({rules.cite})"
+    if changed:
+        return [same, Check("rule", not judged.breaks, line)]
+    return [
+        same,
+        Check("rule", None if judged.breaks else True, line, bool(judged.breaks)),
+    ]
+
+
+def bound_rule(root: Path, name: str) -> Bound | str:
+    """The rule bound to the program, or why there is none to check."""
+
+    from . import rules as engine
+    from .scaffold import CARDDEMO
+
+    if root != CARDDEMO:
+        return "rules are bound to CardDemo's programs only"
+    try:
+        return engine.bound(name) or "no rule is bound to this program"
+    except engine.EngineMissing as exc:
+        return str(exc)
+
+
 def gate(
     spec: ProgramSpec,
     root: Path,
@@ -378,9 +457,26 @@ def gate(
     sign: str = "ebcdic",
     budget: int = cover.BUDGET,
     seed: int = HELD_OUT_SEED,
+    rules: Bound | str | None = None,
+    change: Change | None = None,
 ) -> Verdict:
     """Every check on the port in ``crate``; stops after the build checks
-    if it does not build."""
+    if it does not build.
+
+    ``rules``: the rule bound to the program, or why there is none to check;
+    None leaves the rule checks out. With an intended ``change`` the baseline
+    is the original with the change's COBOL patch applied. The checks stay the
+    same: the port must equal it."""
+
+    if change is not None and not hasattr(rules, "scenarios"):
+        raise ValueError(f"an intended change needs its rule: {rules}")
+    if change is not None and (change.program, change.rule) != (spec.name, rules.rule):
+        raise ValueError(
+            f"{change.path} changes {change.program} for rule {change.rule}, "
+            f"not {spec.name} for {rules.rule}"
+        )
+    if change is not None and spec.online:
+        raise ValueError("an intended change to an online program: not supported")
 
     if spec.online:
         from . import estate, online
@@ -389,6 +485,19 @@ def gate(
     work = work.resolve()
     target = work / "target"
     checks: list[Check] = []
+    if change is not None:
+        from . import changes, program
+
+        by = change.approved_by()
+        checks.append(
+            Check(
+                "approved",
+                by is not None,
+                f"{by}: {change.why}" if by else f"nobody approved: {change.why}",
+            )
+        )
+        root = changes.baseline(change, root, work / "baseline")
+        spec = program.load(root, spec.name)
     package = package_name(crate)
     built = _cargo(crate, target, "build", "--quiet", "--release", "--bins")
     fmt = _cargo(crate, target, "fmt", "--check")
@@ -456,6 +565,9 @@ def gate(
                 f"equal on the estate's data ({sizes})" if not found else _first(found),
             )  # fmt: skip
         )
+
+    if rules is not None:
+        checks += rule_checks(binary, spec, build, work, rules, change is not None)
 
     r = explored.report
     checks.append(
@@ -538,9 +650,16 @@ def cutover(
             continue
         crate = ports / crate_name(r.name)
         if (crate / "Cargo.toml").exists():
-            v = gate(spec, root, crate, work / r.name, sign)
+            v = gate(
+                spec, root, crate, work / r.name, sign, rules=bound_rule(root, r.name)
+            )
             if v.ready:
-                rows.append(Row(r.name, "ready", "every check passes", v))
+                detail = "every check passes" + (
+                    "; the original breaks a regulation rule, to be decided"
+                    if v.undecided()
+                    else ""
+                )
+                rows.append(Row(r.name, "ready", detail, v))
             else:
                 rows.append(Row(r.name, "failing", ", ".join(v.failed()), v))
             continue
@@ -579,6 +698,11 @@ def cutover_md(rows: list[Row], estate_name: str) -> str:
         "goldens pass, it equals the GnuCOBOL build of the original on held-out",
         "scenarios and on the estate's own data, those scenarios enter every",
         "reachable paragraph, and it stays within the CPU and memory budget.",
+        "Where a regulation rule is bound to the program, the port also equals",
+        "the build on the inputs at the rule's boundaries. *decide* marks a rule",
+        "the original breaks, and so the port: a person decides whether to fix",
+        "it (`cobcrab.changes`). No finding does not mean compliant: only the",
+        "rule named was checked.",
         "Speed and memory are measured against GnuCOBOL 3.2 on x86, not",
         "IBM Enterprise COBOL on z/OS.",
         "",
@@ -597,7 +721,7 @@ def cutover_md(rows: list[Row], estate_name: str) -> str:
         out += ["", f"## {r.name}", "", "| Check | Passed | Detail |"]
         out.append("| --- | --- | --- |")
         for c in r.verdict.checks:
-            passed = {True: "yes", False: "**no**", None: "n/a"}[c.passed]
+            passed = {"pass": "yes", "FAIL": "**no**"}.get(c.mark, c.mark)
             out.append(f"| {c.name} | {passed} | {c.detail.replace('|', '/')} |")
     return "\n".join(out) + "\n"
 
@@ -615,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("program")
     p.add_argument("--crate", type=Path, required=True)
     p.add_argument("--seed", type=int, default=HELD_OUT_SEED, help="held-out seed")
+    p.add_argument("--change", type=Path, help="an intended change (cobcrab.changes)")
     p = sub.add_parser("report", help="the cutover report for every program")
     p.add_argument("estate")
     p.add_argument("--ports", type=Path, help="where the port crates are")
@@ -628,14 +753,24 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         work = args.work or Path(tmp)
         if args.command == "check":
-            from . import program
+            from . import changes, program
 
             spec = program.load(root, args.program)
-            v = gate(spec, root, args.crate, work, args.sign, seed=args.seed)
+            v = gate(
+                spec,
+                root,
+                args.crate,
+                work,
+                args.sign,
+                seed=args.seed,
+                rules=bound_rule(root, args.program),
+                change=changes.load(args.change) if args.change else None,
+            )
             for c in v.checks:
-                passed = {True: "pass", False: "FAIL", None: "n/a "}[c.passed]
-                print(f"{passed}  {c.name}: {c.detail}")
+                print(f"{c.mark:6}  {c.name}: {c.detail}")
             print("ready" if v.ready else f"not ready: {', '.join(v.failed())}")
+            if v.ready and v.undecided():
+                print(f"to be decided: {', '.join(v.undecided())}")
             return 0 if v.ready else 1
         ports = args.ports or (ROOT / "rust" if carddemo else root)
         out = args.out or (ROOT / "docs" / "gate" / "carddemo.md" if carddemo else None)

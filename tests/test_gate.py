@@ -1,15 +1,29 @@
 """R7: coverage of the original, coverage-guided scenarios, and the gate.
 R8: comparison boundaries, and a second port through the gate.
-R9: every runnable CardDemo batch program ported and through the gate."""
+R9: every runnable CardDemo batch program ported and through the gate.
+H2: the inputs of a bound regulation rule, and intended changes."""
 
 from __future__ import annotations
 
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from cobcrab import cobc, cover, gate, oracle, pilot, program, scaffold, scenarios
+from cobcrab import (
+    changes,
+    cobc,
+    cover,
+    gate,
+    oracle,
+    pilot,
+    program,
+    rules,
+    scaffold,
+    scenarios,
+)
 from cobcrab.oracle import Golden, Outcome
 
 FIXTURE = Path(__file__).parent / "data" / "estate"
@@ -346,3 +360,141 @@ def test_the_r9_ports_pass_the_gate(name, tmp_path):
     if name == "COBSWAIT":  # the JCL's in-stream SYSIN, its one card
         shadow = next(c for c in v.checks if c.name == "shadow")
         assert "SYSIN 1 line(s)" in shadow.detail
+
+
+# --------------------------------------------------------------------------
+# H2: rule inputs and intended changes
+# --------------------------------------------------------------------------
+
+
+class FakeRule:
+    """A rule the original breaks on ``breaks`` of its two inputs."""
+
+    program, rule, cite = "X", "a-rule", "para 1"
+
+    def __init__(self, breaks: int):
+        self.breaks = breaks
+
+    def scenarios(self):
+        return []
+
+    def judge(self, outcomes):
+        assert set(outcomes) == {"rule-0000", "rule-0001"}
+        return SimpleNamespace(
+            breaks=self.breaks, line=lambda: f"a-rule: {self.breaks} break it"
+        )
+
+
+def _rule_checks(monkeypatch, breaks, found=None, changed=False):
+    cases = [
+        Golden(f"rule-000{n}", "", "", {}, b"", 0, {"OUT": b"1"}) for n in range(2)
+    ]
+    monkeypatch.setattr(rules, "record", lambda *a, **k: cases)
+    monkeypatch.setattr(gate, "differential", lambda *a, **k: found or {})
+    return gate.rule_checks(None, None, None, Path(), FakeRule(breaks), changed)
+
+
+def test_a_rule_the_original_breaks_is_for_a_person_to_decide(monkeypatch):
+    same, rule = _rule_checks(monkeypatch, breaks=1)
+    assert (same.mark, rule.mark) == ("pass", "decide")
+    assert rule.detail == "a-rule: 1 break it (para 1)"
+    v = gate.Verdict("X", Path(), [same, rule])
+    assert v.ready and v.undecided() == ["rule"]
+
+
+def test_after_an_intended_change_the_rule_must_hold(monkeypatch):
+    assert _rule_checks(monkeypatch, breaks=1, changed=True)[1].mark == "FAIL"
+    assert _rule_checks(monkeypatch, breaks=0, changed=True)[1].mark == "pass"
+
+
+def test_a_port_that_differs_on_a_rule_input_fails_and_is_not_judged(monkeypatch):
+    same, rule = _rule_checks(monkeypatch, breaks=0, found={"rule-0001": ["OUT: x"]})
+    assert same.mark == "FAIL" and "1 of 2 differ" in same.detail
+    assert rule.mark == "n/a"
+
+
+def test_a_change_for_another_program_is_refused():
+    spec = SimpleNamespace(name="X", online=False)
+    change = SimpleNamespace(program="Y", rule="a-rule", path="Y.json")
+    with pytest.raises(ValueError, match="not X for a-rule"):
+        gate.gate(spec, None, None, Path(), rules=FakeRule(0), change=change)
+    with pytest.raises(ValueError, match="needs its rule"):
+        gate.gate(spec, None, None, Path(), rules="none bound", change=change)
+
+
+def test_a_program_without_a_rule_says_so():
+    (check,) = gate.rule_checks(None, None, None, Path(), "no rule is bound", False)
+    assert check.mark == "n/a" and "no rule is bound" in check.detail
+
+
+CHANGED = ["CBTRN02C", "CBACT04C"]
+
+
+@pytest.fixture(scope="module")
+def h2(tmp_path_factory):
+    """Each program's gate four ways, run side by side: the faithful port and
+    the port with the Rust side of the change, each with and without the
+    change on record."""
+
+    if not (HAVE_CORPUS and _have_cobc() and shutil.which("cargo")):
+        pytest.skip("needs the CardDemo corpus, cobc and cargo")
+    work = tmp_path_factory.mktemp("h2")
+    shutil.copytree(
+        scaffold.ROOT / "rust", work / "rust", ignore=shutil.ignore_patterns("target")
+    )
+    where = scaffold.ROOT / "changes" / "carddemo"
+    calls, records = {}, {}
+    for name in CHANGED:
+        rule = gate.bound_rule(scaffold.CARDDEMO, name)
+        if isinstance(rule, str):
+            pytest.skip(rule)
+        fixed = work / "rust" / name.lower()
+        changes.apply_port(where / f"{name}.port.diff", fixed)
+        change = records[name] = changes.load(where / f"{name}.json")
+        faithful = scaffold.ROOT / "rust" / name.lower()
+        for port, crate in (("faithful", faithful), ("fixed", fixed)):
+            for on_record in (change, None):
+                calls[name, port, on_record is not None] = (crate, rule, on_record)
+
+    def run(key):
+        crate, rule, change = calls[key]
+        spec = program.load(scaffold.CARDDEMO, key[0])
+        out = work / "-".join(map(str, key))
+        return gate.gate(spec, scaffold.CARDDEMO, crate, out, rules=rule, change=change)
+
+    with ThreadPoolExecutor(4) as pool:
+        verdicts = dict(zip(calls, pool.map(run, calls), strict=True))
+    return verdicts, records
+
+
+def _said(v):
+    return [(c.name, c.mark, c.detail) for c in v.checks]
+
+
+@pytest.mark.parametrize("name", CHANGED)
+def test_an_intended_change_moves_the_baseline(h2, name):
+    """The fixed port equals the patched original and keeps the rule; it is
+    ready once somebody has approved the change, and only then."""
+
+    verdicts, records = h2
+    v = verdicts[name, "fixed", True]
+    assert v.failed() == ([] if records[name].approved_by() else ["approved"]), _said(v)
+    assert next(c for c in v.checks if c.name == "rule").passed
+
+
+@pytest.mark.parametrize("name", CHANGED)
+def test_only_rule_inputs_tell_the_faithful_port_from_the_patch(h2, name):
+    v = h2[0][name, "faithful", True]
+    assert set(v.failed()) - {"approved"} == {"rule inputs"}, _said(v)
+
+
+@pytest.mark.parametrize("name", CHANGED)
+def test_the_same_fix_without_a_change_is_caught(h2, name):
+    v = h2[0][name, "fixed", False]
+    assert "rule inputs" in v.failed(), _said(v)
+
+
+@pytest.mark.parametrize("name", CHANGED)
+def test_a_faithful_port_is_ready_with_a_decision_to_make(h2, name):
+    v = h2[0][name, "faithful", False]
+    assert v.ready and v.undecided() == ["rule"], _said(v)

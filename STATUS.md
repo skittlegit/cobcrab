@@ -45,7 +45,7 @@ stops after H2 and after H5 for a decision to go on.
 | ID | Task | State | Result |
 | --- | --- | --- | --- |
 | H1 | Rule check on ports: COBOL Archaeologist's rules run on a Rust port | done | `python -m cobcrab.rules check` runs a program's rule on the original and its port. CBTRN02C (789 runs) and CBACT04C (1,404): port and original are byte-equal on every run, so the port breaks the rule exactly where the original does (2 and 577 runs). [H1](docs/tasks/H1.md) |
-| H2 | Rule inputs in the gate, and intended changes | to do | |
+| H2 | Rule inputs in the gate, and intended changes | done | The gate runs a port on its rule's inputs and marks a rule the original breaks *decide*. A fix is a recorded change: the port must equal the patched COBOL, the change must be approved, and the rule must hold. The silent-fix benchmark has 10 fixes and catches all; the rule inputs alone catch CBTRN02C's wider balance. All 9 ready ports are still ready. Waiting on the user: approve or reject the two changes in `changes/carddemo/`. [H2](docs/tasks/H2.md) |
 | H3 | Regulation packs, RBI the first | to do | |
 | H4 | From an uploaded document to a pack | to do | |
 | H5 | A second regulator: US Regulation Z | to do | |

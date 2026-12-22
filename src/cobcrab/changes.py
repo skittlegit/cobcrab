@@ -1,0 +1,248 @@
+"""H2: intended changes to a program's behaviour.
+
+A port must do what the original does. An *intended change* is the one
+exception: a record saying that this program is meant to differ, in exactly
+this way, because the original breaks a rule. The gate is not relaxed for
+it. The change is a patch to the COBOL, and the port must equal the patched
+COBOL (the *baseline*) byte for byte.
+
+A record (``changes/<estate>/<PROGRAM>.json``) holds:
+
+- ``program``, ``rule``, ``cite``, ``why``: what changes and the rule it is for;
+- ``patch``: the COBOL patch, a path in the rule engine's checkout. The
+  engine's own patch gate must have passed it;
+- ``patch_sha256``: the patch the record was written for (:func:`digest`);
+- ``approved``: null, or who approved that patch and when. An approval
+  names the hash of the patch, so changing the patch voids it.
+
+    python -m cobcrab.changes show changes/carddemo/CBTRN02C.json
+    python -m cobcrab.changes approve changes/carddemo/CBTRN02C.json --by NAME
+    python -m cobcrab.changes baseline changes/carddemo/CBTRN02C.json \\
+        --estate carddemo --out <dir>    # the estate with the patch applied
+
+The record is a file, so whoever can edit files can forge an approval. It
+documents a decision; it does not authenticate one.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from .rules import EngineMissing, engine_root
+
+CHANGES = Path(__file__).resolve().parents[2] / "changes"
+FIELDS = {"program", "rule", "cite", "why", "patch", "patch_sha256", "approved"}
+
+
+def digest(patch: dict[str, Any]) -> str:
+    """sha256 of a patch's content, whatever its layout and line endings."""
+
+    text = json.dumps(patch, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Change:
+    program: str
+    rule: str
+    cite: str
+    why: str
+    patch: str  # in the engine's checkout
+    patch_sha256: str
+    approved: dict[str, str] | None
+    path: Path  # of the record
+    content: dict[str, Any]  # the patch itself
+
+    def approved_by(self) -> str | None:
+        """Who approved this patch, and when; None if nobody did, or what
+        they approved was another version of it."""
+
+        a = self.approved or {}
+        if a.get("patch_sha256") != self.patch_sha256:
+            return None
+        if not (a.get("by") and a.get("on")):
+            return None
+        return f"{a['by']}, {a['on']}"
+
+
+def _read(path: Path, what: str) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: {what} is not JSON: {exc}") from exc
+
+
+def load(path: Path, engine: Path | None = None) -> Change:
+    """The change recorded in ``path``; ValueError if its patch is missing,
+    is not the one recorded, or has not passed the engine's patch gate."""
+
+    path = Path(path)
+    record = _read(path, "the record")
+    if set(record) != FIELDS:
+        raise ValueError(f"{path}: fields must be {', '.join(sorted(FIELDS))}")
+    engine = (engine or engine_root()).resolve()
+    where = (engine / record["patch"]).resolve()
+    if not where.is_relative_to(engine):
+        raise ValueError(f"{path}: patch {record['patch']} is outside the rule engine")
+    if not where.is_file():
+        raise ValueError(f"{path}: no patch {record['patch']} in {engine}")
+    patch = _read(where, "the patch")
+    if patch.get("program") != record["program"]:
+        raise ValueError(
+            f"{path}: patch {record['patch']} is for {patch.get('program')}, "
+            f"not {record['program']}"
+        )
+    if digest(patch) != record["patch_sha256"]:
+        raise ValueError(
+            f"{path}: patch {record['patch']} has changed since it was recorded"
+        )
+    results = engine / "data" / "fix" / "results.json"
+    rows = _read(results, "the patch gate's results") if results.is_file() else []
+    if not any(r["program"] == record["program"] and r["pass"] is True for r in rows):
+        raise ValueError(
+            f"{path}: the rule engine's patch gate has not passed {record['program']}"
+        )
+    return Change(**record, path=path, content=patch)
+
+
+def approve(
+    path: Path, by: str, engine: Path | None = None, on: str | None = None
+) -> Change:
+    """Record that ``by`` approves the change as it stands. Only a person
+    decides this: nothing in the framework calls it."""
+
+    if not by.strip():
+        raise ValueError("say who approves the change")
+    change = load(path, engine)
+    record = _read(Path(path), "the record")
+    record["approved"] = {
+        "by": by.strip(),
+        "on": on or dt.date.today().isoformat(),
+        "patch_sha256": change.patch_sha256,
+    }
+    text = json.dumps(record, indent=2, ensure_ascii=False) + "\n"
+    Path(path).write_text(text, encoding="utf-8", newline="\n")
+    return load(path, engine)
+
+
+def _edit(source: Path, edits: list[dict[str, Any]]) -> None:
+    """Apply line edits to ``source``, keeping its bytes and line endings
+    everywhere else."""
+
+    text = source.read_bytes().decode("latin-1")  # any byte survives
+    newline = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(newline)
+    last = len(lines) + 1
+    for e in sorted(edits, key=lambda e: -e["line"]):  # bottom up
+        start, end = e["line"], e["end"]
+        if end >= last:
+            raise ValueError(f"{source.name} line {start}: two edits overlap")
+        here = [line.rstrip() for line in lines[start - 1 : end]]
+        want = [line.rstrip() for line in e["before"].split("\n")]
+        if here != want:
+            raise ValueError(
+                f"{source.name} line {start}: the patch was written for other source"
+            )
+        lines[start - 1 : end] = e["after"].split("\n")
+        last = start
+    source.write_bytes(newline.join(lines).encode("latin-1"))
+
+
+def baseline(change: Change, root: Path, out: Path) -> Path:
+    """A copy of the estate ``root`` at ``out`` (which must not exist) with
+    the change's COBOL patch applied: what a port with this change must
+    equal."""
+
+    unsupported = {"add", "binding"} & set(change.content)
+    if unsupported:
+        raise ValueError(
+            f"{change.program}: the patch has {', '.join(sorted(unsupported))} "
+            "(new files, or new inputs), which a baseline does not support"
+        )
+    by_file: dict[str, list[dict[str, Any]]] = {}
+    for e in change.content["edits"]:
+        by_file.setdefault(e["file"], []).append(e)
+    out = Path(out)
+    shutil.copytree(root, out, ignore=shutil.ignore_patterns(".git"))
+    files = [p for p in out.rglob("*") if p.is_file()]
+    for name, edits in by_file.items():
+        found = [p for p in files if p.name.upper() == name.upper()]
+        if len(found) != 1:
+            raise ValueError(f"the estate has {len(found)} files named {name}")
+        _edit(found[0], edits)
+    return out
+
+
+def apply_port(diff: Path, crate: Path) -> None:
+    """Apply a git diff (paths from the crate's root) to a copy of a crate.
+    All of it applies, or ValueError and nothing changes."""
+
+    crate = Path(crate).resolve()
+    # Inside a repository git takes paths from its top and silently skips
+    # the rest; the ceiling keeps it from finding one above the crate.
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(crate.parent)}
+    done = subprocess.run(
+        ["git", "apply", "--whitespace=nowarn", str(Path(diff).resolve())],
+        cwd=crate,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode != 0:
+        raise ValueError(f"{diff} does not apply: {done.stderr.strip()}")
+
+
+def describe(change: Change) -> str:
+    by = change.approved_by()
+    return "\n".join(
+        [
+            f"{change.program}: {change.rule} ({change.cite})",
+            change.why,
+            f"patch: {change.patch}, {len(change.content['edits'])} edits, "
+            f"sha256 {change.patch_sha256[:12]}",
+            f"approved by {by}" if by else "not approved",
+        ]
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    from .scaffold import _estate_root
+
+    parser = argparse.ArgumentParser(prog="cobcrab.changes")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("show", help="what changes, why, and who approved it")
+    p.add_argument("file", type=Path)
+    p = sub.add_parser("approve", help="record a person's approval")
+    p.add_argument("file", type=Path)
+    p.add_argument("--by", required=True, help="who approves it")
+    p = sub.add_parser("baseline", help="write the estate with the patch applied")
+    p.add_argument("file", type=Path)
+    p.add_argument("--estate", required=True, help="carddemo, or a root directory")
+    p.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "approve":
+            print(describe(approve(args.file, args.by)))
+        elif args.command == "show":
+            print(describe(load(args.file)))
+        else:
+            out = baseline(load(args.file), _estate_root(args.estate), args.out)
+            print(f"wrote {out}")
+    except (ValueError, EngineMissing, FileExistsError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

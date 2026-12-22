@@ -1,0 +1,175 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 62feba7..00f886d 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -97,7 +97,7 @@ CALLs: CEE3ABD.
+ | FILLER | cbl/CBTRN02C.cbl:160 | WORKING-STORAGE | 26 | `s.filler_160()`, a view of `db2_format_ts` |
+ | REJECT-RECORD | cbl/CBTRN02C.cbl:176 | WORKING-STORAGE | 430 | `s.reject_record` |
+ | WS-VALIDATION-TRAILER | cbl/CBTRN02C.cbl:180 | WORKING-STORAGE | 80 | `s.ws_validation_trailer` |
+-| WS-COUNTERS | cbl/CBTRN02C.cbl:184 | WORKING-STORAGE | 29 | `s.ws_counters` |
++| WS-COUNTERS | cbl/CBTRN02C.cbl:184 | WORKING-STORAGE | 31 | `s.ws_counters` |
+ | WS-FLAGS | cbl/CBTRN02C.cbl:189 | WORKING-STORAGE | 1 | `s.ws_flags` |
+ 
+ ## Paragraphs
+diff --git a/src/generated/images/ws_counters.bin b/src/generated/images/ws_counters.bin
+index 0113d465f3ad3ad85e233b428aa64d21e6fbb483..a20012092ef6515e3b18939f08cc169adfadb1c8 100644
+GIT binary patch
+literal 31
+NcmXpoKnD!S002x617QFF
+
+delta 4
+Lcmb1_ogfPU0u%u1
+
+diff --git a/src/generated/records/ws_counters.rs b/src/generated/records/ws_counters.rs
+index bbc5071..600c21d 100644
+--- a/src/generated/records/ws_counters.rs
++++ b/src/generated/records/ws_counters.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 4] = [
+     Spec {
+         name: "WS-COUNTERS",
+         offset: 0,
+-        len: 29,
++        len: 31,
+         kind: Kind::Group,
+         views: &[],
+         line: 184,
+@@ -38,8 +38,8 @@ pub const SPECS: [Spec; 4] = [
+     Spec {
+         name: "WS-TEMP-BAL",
+         offset: 18,
+-        len: 11,
+-        kind: Kind::Numeric(Pic::new(9, 2, true, Usage::Display).with_sign_style(SIGN)),
++        len: 13,
++        kind: Kind::Numeric(Pic::new(11, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+         line: 187,
+     },
+@@ -47,15 +47,15 @@ pub const SPECS: [Spec; 4] = [
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-COUNTERS",
+-    len: 29,
++    len: 31,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-COUNTERS` (`cbl/CBTRN02C.cbl:184`), 29 bytes.
++/// `01 WS-COUNTERS` (`cbl/CBTRN02C.cbl:184`), 31 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsCounters {
+-    bytes: [u8; 29],
++    bytes: [u8; 31],
+ }
+ 
+ impl Default for WsCounters {
+@@ -65,11 +65,11 @@ impl Default for WsCounters {
+ }
+ 
+ impl WsCounters {
+-    pub const LEN: usize = 29;
++    pub const LEN: usize = 31;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 29] }
++        Self { bytes: [b' '; 31] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -164,7 +164,7 @@ impl WsCounters {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `WS-TEMP-BAL` PIC S9(9)V9(2) (`cbl/CBTRN02C.cbl:187`).
++    /// `WS-TEMP-BAL` PIC S9(11)V9(2) (`cbl/CBTRN02C.cbl:187`).
+     pub fn ws_temp_bal(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[3])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index 147db70..56b37e6 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -66,7 +66,7 @@ pub struct Storage {
+     pub reject_record: reject_record::RejectRecord,
+     /// `01 WS-VALIDATION-TRAILER` (`cbl/CBTRN02C.cbl:180`, WORKING-STORAGE), 80 bytes.
+     pub ws_validation_trailer: ws_validation_trailer::WsValidationTrailer,
+-    /// `01 WS-COUNTERS` (`cbl/CBTRN02C.cbl:184`, WORKING-STORAGE), 29 bytes.
++    /// `01 WS-COUNTERS` (`cbl/CBTRN02C.cbl:184`, WORKING-STORAGE), 31 bytes.
+     pub ws_counters: ws_counters::WsCounters,
+     /// `01 WS-FLAGS` (`cbl/CBTRN02C.cbl:189`, WORKING-STORAGE), 1 bytes.
+     pub ws_flags: ws_flags::WsFlags,
+diff --git a/src/lib.rs b/src/lib.rs
+index 442ad18..8d11bca 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -92,13 +92,16 @@ fn add(target: &Field, source: &Field) -> Field {
+ }
+ 
+ /// WS-TEMP-BAL's picture (`cbl/CBTRN02C.cbl:187`), as the build stores it.
+-const WS_TEMP_BAL: Pic = Pic::new(9, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
++/// COBOL Archaeologist's patch `CBTRN02C.json` widens it from `S9(09)V99`
++/// to `S9(11)V99`, so that a balance of 1,000,000,000.00 or more keeps its
++/// top digit and is held to the credit limit.
++const WS_TEMP_BAL: Pic = Pic::new(11, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+ 
+ /// Lines 403-405: `COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT -
+ /// ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT`. As cobc does a COMPUTE, the
+ /// expression is evaluated exactly and stored once, in WS-TEMP-BAL
+-/// (`S9(09)V99`) with its high-order digits truncated; returns the value
+-/// it then holds. `proofs` states it, and the credit check after it, as a
++/// (`S9(11)V99`, wide enough for every sum of the three items); returns
++/// the value it then holds. `proofs` states it, and the credit check after it, as a
+ /// Kani harness (X3), and checks both on samples under `cargo test`.
+ pub fn temp_balance(
+     counters: &mut WsCounters,
+diff --git a/src/proofs.rs b/src/proofs.rs
+index ae10777..8674e65 100644
+--- a/src/proofs.rs
++++ b/src/proofs.rs
+@@ -1,9 +1,8 @@
+ //! X3: Kani harnesses stating that the port's credit check equals a
+ //! reference for every value the pictures hold, where the goldens only
+-//! sample. `credit_check_up_to_4_digits` is proved (2,667 checks, about
+-//! 3 minutes and 9.6 GB); `credit_check_every_value` does not finish in 50
+-//! minutes (`docs/tasks/X3.md`). `cargo test` runs the same check on
+-//! samples.
++//! sample. X3's Kani results (`docs/tasks/X3.md`) are for the port of the
++//! original program; they have not been rerun since WS-TEMP-BAL was
++//! widened. `cargo test` runs the same check on samples.
+ //!
+ //! The reference is integer arithmetic on cents, written from the COBOL
+ //! rules. Inputs are built from any digits through
+@@ -35,15 +34,9 @@ fn money(int: u32, bytes: &[u8]) -> AcctCurrBal {
+ /// Lines 403-414 on one account and transaction, given as their zoned
+ /// bytes: ACCT-CURR-CYC-CREDIT, ACCT-CURR-CYC-DEBIT and ACCT-CREDIT-LIMIT
+ /// are `S9(10)V99`, DALYTRAN-AMT `S9(09)V99`. In cents, WS-TEMP-BAL
+-/// (`S9(09)V99`) gets the exact sum with its high-order digits dropped and
+-/// its sign kept, and the transaction is over the limit when the limit is
+-/// below it.
+-///
+-/// "The sum with its high-order digits dropped and its sign kept" is said
+-/// without a division, which a SAT solver handles worst: the stored value
+-/// differs from the sum by a whole multiple of 10^11, has at most 11
+-/// digits (its picture), and is zero or has the sum's sign. Only the sum
+-/// truncated toward zero meets all three.
++/// (`S9(11)V99` in the patched COBOL) gets the exact sum: it is below
++/// 2.1 * 10^12, and the item holds 13 digits. The transaction is over the
++/// limit when the limit is below the sum.
+ fn check_credit(credit: &[u8], debit: &[u8], amount: &[u8], limit: &[u8]) {
+     let mut counters = WsCounters::spaces();
+     let Ok(temp) = temp_balance(
+@@ -58,11 +51,8 @@ fn check_credit(credit: &[u8], debit: &[u8], amount: &[u8], limit: &[u8]) {
+ 
+     let sum = unzoned(credit) - unzoned(debit) + unzoned(amount);
+     let got = unzoned(&temp.0.to_bytes());
+-    // |sum| < 2.1 * 10^12, so the multiple is at most 21 either way.
+-    let dropped = sum - got;
+-    assert!((-21..=21).any(|k| dropped == k * 100_000_000_000));
+-    assert!(got == 0 || (got < 0) == (sum < 0));
+-    assert!(over == (unzoned(limit) < got));
++    assert!(got == sum);
++    assert!(over == (unzoned(limit) < sum));
+ }
+ 
+ /// Formatting builds only error messages, which no value under proof

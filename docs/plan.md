@@ -40,8 +40,9 @@ unfixed ports were compared with the *patched* COBOL, so they should differ:
 
 Those scenarios enter every paragraph and still cannot tell the defective
 program from the fixed one. A port that silently fixed either defect would
-pass them too. Only the held-out comparison was tried, not the goldens or the
-shadow run.
+pass them too. Only the held-out comparison was tried here.
+[H2](tasks/H2.md) ran the whole gate: CBACT04C's goldens do catch its fix, and
+nothing but the rule inputs catches CBTRN02C's.
 
 So rule inputs belong in the gate even for a faithful port.
 

@@ -26,12 +26,15 @@ import argparse
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import gate, program, scaffold
+from . import changes, gate, program, scaffold
 
 DOC = scaffold.ROOT / "docs" / "bench" / "carddemo.md"
+DIFFS = scaffold.ROOT / "changes" / "carddemo"
+JOBS = 4  # fixes gated at once
 
 
 @dataclass(frozen=True)
@@ -39,7 +42,8 @@ class SilentFix:
     program: str
     defect: str  # what the original does, and where
     fix: str  # what the translator changed it to
-    patches: tuple[tuple[str, str], ...]  # (old, new) in the port's lib.rs
+    patches: tuple[tuple[str, str], ...] = ()  # (old, new) in the port's lib.rs
+    diff: str | None = None  # or a diff to the crate, under ``changes/carddemo``
 
 
 FIXES = [
@@ -155,10 +159,33 @@ FIXES = [
             ),
         ),
     ),
+    # H2: the two regulation defects, fixed without an approved change.
+    SilentFix(
+        "CBTRN02C",
+        "a projected balance of 1,000,000,000.00 or more loses its top digit "
+        "and passes the credit-limit check (cbl/CBTRN02C.cbl:187, 403-414)",
+        "widens the balance",
+        diff="CBTRN02C.port.diff",
+    ),
+    SilentFix(
+        "CBACT04C",
+        "a payment never lowers the interest on purchases (cbl/CBACT04C.cbl:210-217)",
+        "caps an account's interest at its net balance",
+        diff="CBACT04C.port.diff",
+    ),
 ]
 
 
 def apply(fix: SilentFix, lib: Path) -> None:
+    if fix.diff is not None:
+        # An intended change re-records the goldens it moves; a silent fix
+        # leaves the original's in place.
+        crate = lib.parents[1]
+        kept = {p: p.read_bytes() for p in (crate / "tests").iterdir()}
+        changes.apply_port(DIFFS / fix.diff, crate)
+        for path, data in kept.items():
+            path.write_bytes(data)
+        return
     text = lib.read_text()
     for old, new in fix.patches:
         if text.count(old) != 1:
@@ -174,12 +201,17 @@ class Outcome:
 
     @property
     def caught(self) -> bool:
-        return not self.verdict.ready
+        """By a check of what the port does: the budget is a measurement,
+        and fixes are gated several at a time."""
+        return any(name != "budget" for name in self.verdict.failed())
 
 
 def run(root: Path, work: Path, fixes: list[SilentFix] = FIXES) -> list[Outcome]:
-    out = []
-    for n, fix in enumerate(fixes):
+    # Before the threads: binding a rule compiles its program.
+    rules = {f.program: gate.bound_rule(root, f.program) for f in fixes}
+
+    def one(n_fix: tuple[int, SilentFix]) -> Outcome:
+        n, fix = n_fix
         tree = work / f"fix{n}" / "rust"
         shutil.copytree(
             scaffold.ROOT / "rust", tree, ignore=shutil.ignore_patterns("target")
@@ -188,22 +220,26 @@ def run(root: Path, work: Path, fixes: list[SilentFix] = FIXES) -> list[Outcome]
         apply(fix, crate / "src" / "lib.rs")
         scaffold.rustfmt([crate / "src" / "lib.rs"])  # as a translator leaves it
         spec = program.load(root, fix.program)
-        verdict = gate.gate(spec, root, crate, work / f"fix{n}" / "gate")
+        verdict = gate.gate(
+            spec,
+            root,
+            crate,
+            work / f"fix{n}" / "gate",
+            rules=rules[fix.program],
+        )
         if "builds" in verdict.failed():
             # A fix that does not build says nothing about the gate.
             detail = next(c.detail for c in verdict.checks if c.name == "builds")
             raise RuntimeError(f"{fix.program}: {fix.fix} does not build: {detail}")
-        out.append(Outcome(fix, verdict))
-        print(
-            f"{fix.program}: {fix.fix}: "
-            + (
-                "caught by " + ", ".join(verdict.failed())
-                if verdict.failed()
-                else "NOT caught"
-            ),
-            flush=True,
+        done = Outcome(fix, verdict)
+        how = (
+            "caught by " + ", ".join(verdict.failed()) if done.caught else "NOT caught"
         )
-    return out
+        print(f"{fix.program}: {fix.fix}: {how}", flush=True)
+        return done
+
+    with ThreadPoolExecutor(JOBS) as pool:
+        return list(pool.map(one, enumerate(fixes)))
 
 
 def _cell(v: gate.Verdict, name: str) -> str:
@@ -229,15 +265,16 @@ def report(outcomes: list[Outcome]) -> str:
         f"**{caught} of {len(outcomes)} silent fixes are caught.**",
         "",
         "| Program | The original | The silent fix | Goldens | Held out | Shadow"
-        " | Caught |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        " | Rule inputs | Caught |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for o in outcomes:
         v = o.verdict
         out.append(
             f"| {o.fix.program} | {o.fix.defect} | {o.fix.fix} "
             f"| {_cell(v, 'goldens')} | {_cell(v, 'held out')} "
-            f"| {_cell(v, 'shadow')} | {'yes' if o.caught else '**no**'} |"
+            f"| {_cell(v, 'shadow')} | {_cell(v, 'rule inputs')} "
+            f"| {'yes' if o.caught else '**no**'} |"
         )
     out.append("")
     for o in outcomes:

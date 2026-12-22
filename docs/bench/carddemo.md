@@ -6,29 +6,34 @@ Each row plants one well-meant change in a port that passes the gate:
 it fixes a defect of the original, which a faithful port must keep.
 Then the whole gate runs on it. Baseline: GnuCOBOL 3.2 on x86.
 
-**8 of 8 silent fixes are caught.**
+**10 of 10 silent fixes are caught.**
 
-| Program | The original | The silent fix | Goldens | Held out | Shadow | Caught |
-| --- | --- | --- | --- | --- | --- | --- |
-| CBACT04C | the last account never gets its interest added (cbl/CBACT04C.cbl:219) | updates the last account after the loop | **fails** | **fails** | passes | yes |
-| CBACT04C | interest is truncated: no ROUNDED (cbl/CBACT04C.cbl:464) | rounds the interest | **fails** | **fails** | passes | yes |
-| CBACT04C | STRING into TRAN-DESC does not pad: the description ends in LOW-VALUES (cbl/CBACT04C.cbl:486-489) | pads the description with spaces | **fails** | **fails** | **fails** | yes |
-| CBTRN02C | a transaction over the limit and after expiry gets reason 103 alone: the second check overwrites the first (cbl/CBTRN02C.cbl:410-417) | keeps the first reason | **fails** | **fails** | passes | yes |
-| CBTRN02C | INITIALIZE TRAN-CAT-BAL-RECORD keeps its FILLER: a new category balance carries bytes of the record read before it (cbl/CBTRN02C.cbl:504) | clears the whole record | **fails** | **fails** | **fails** | yes |
-| CBTRN03C | the first transaction outside the date range ends the run: NEXT SENTENCE leaves the loop (cbl/CBTRN03C.cbl:177) | skips that transaction and goes on | **fails** | **fails** | n/a | yes |
-| CBTRN03C | at the end of the file the last transaction's amount is added to the totals a second time (cbl/CBTRN03C.cbl:197-202) | does not add it again | **fails** | passes | n/a | yes |
-| CBACT01C | OUT-ACCT-CURR-CYC-DEBIT is set (to 2525.00) only when the cycle debit is zero, else it keeps the previous account's (cbl/CBACT01C.cbl:235-237) | copies the account's cycle debit otherwise | **fails** | **fails** | passes | yes |
+| Program | The original | The silent fix | Goldens | Held out | Shadow | Rule inputs | Caught |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CBACT04C | the last account never gets its interest added (cbl/CBACT04C.cbl:219) | updates the last account after the loop | **fails** | **fails** | passes | **fails** | yes |
+| CBACT04C | interest is truncated: no ROUNDED (cbl/CBACT04C.cbl:464) | rounds the interest | **fails** | **fails** | passes | **fails** | yes |
+| CBACT04C | STRING into TRAN-DESC does not pad: the description ends in LOW-VALUES (cbl/CBACT04C.cbl:486-489) | pads the description with spaces | **fails** | **fails** | **fails** | **fails** | yes |
+| CBTRN02C | a transaction over the limit and after expiry gets reason 103 alone: the second check overwrites the first (cbl/CBTRN02C.cbl:410-417) | keeps the first reason | **fails** | **fails** | passes | passes | yes |
+| CBTRN02C | INITIALIZE TRAN-CAT-BAL-RECORD keeps its FILLER: a new category balance carries bytes of the record read before it (cbl/CBTRN02C.cbl:504) | clears the whole record | **fails** | **fails** | **fails** | passes | yes |
+| CBTRN03C | the first transaction outside the date range ends the run: NEXT SENTENCE leaves the loop (cbl/CBTRN03C.cbl:177) | skips that transaction and goes on | **fails** | **fails** | n/a | n/a | yes |
+| CBTRN03C | at the end of the file the last transaction's amount is added to the totals a second time (cbl/CBTRN03C.cbl:197-202) | does not add it again | **fails** | passes | n/a | n/a | yes |
+| CBACT01C | OUT-ACCT-CURR-CYC-DEBIT is set (to 2525.00) only when the cycle debit is zero, else it keeps the previous account's (cbl/CBACT01C.cbl:235-237) | copies the account's cycle debit otherwise | **fails** | **fails** | passes | n/a | yes |
+| CBTRN02C | a projected balance of 1,000,000,000.00 or more loses its top digit and passes the credit-limit check (cbl/CBTRN02C.cbl:187, 403-414) | widens the balance | passes | passes | passes | **fails** | yes |
+| CBACT04C | a payment never lowers the interest on purchases (cbl/CBACT04C.cbl:210-217) | caps an account's interest at its net balance | **fails** | passes | passes | **fails** | yes |
 
 - CBACT04C, updates the last account after the loop:
   - goldens: error: test failed, to rerun pass `--test goldens`
   - held out: 11 of 41 differ; random-008: ACCTFILE record 1 ACCT-CURR-BAL (offset 22): cobc b'3I00000072663I000000', port b'2E00000072663I000000'
+  - rule inputs: 1369 of 1404 differ; rule-0001: ACCTFILE record 1 ACCT-CURR-BAL (offset 21): cobc b'40{00000020200{00000', port b'27F00000020200{00000'
 - CBACT04C, rounds the interest:
   - goldens: error: test failed, to rerun pass `--lib`
   - held out: 11 of 41 differ; random-013: TRANSACT record 1 TRAN-AMT (offset 142): cobc b'G000000000          ', port b'H000000000          '
+  - rule inputs: 1103 of 1404 differ; rule-0001: TRANSACT record 3 TRAN-AMT (offset 142): cobc b'M000000000          ', port b'N000000000          '
 - CBACT04C, pads the description with spaces:
   - goldens: error: test failed, to rerun pass `--test goldens`
   - held out: 14 of 41 differ; random-008: TRANSACT record 1 TRAN-DESC (offset 56): cobc b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', port b'                    '
   - shadow: estate-data: TRANSACT record 1 TRAN-DESC (offset 56): cobc b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', port b'                    '
+  - rule inputs: 1404 of 1404 differ; rule-0000: TRANSACT record 1 TRAN-DESC (offset 56): cobc b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', port b'                    '
 - CBTRN02C, keeps the first reason:
   - goldens: error: test failed, to rerun pass `--test goldens`
   - held out: 24 of 57 differ; random-001: DALYREJS record 3 VALIDATION-TRAILER (offset 353): cobc b'3TRANSACTION RECEIVE', port b'2OVERLIMIT TRANSACTI'
@@ -44,3 +49,8 @@ Then the whole gate runs on it. Baseline: GnuCOBOL 3.2 on x86.
 - CBACT01C, copies the account's cycle debit otherwise:
   - goldens: error: test failed, to rerun pass `--test goldens`
   - held out: 29 of 33 differ; random-000: OUTFILE record 1 OUT-ACCT-CURR-CYC-DEBIT (offset 93): cobc b'\x00\x00\x00\x004799588624', port b'\x07\x89U\x9c4799588624'
+- CBTRN02C, widens the balance:
+  - rule inputs: 2 of 789 differ; rule-0785: exit code: cobc 0, port 4
+- CBACT04C, caps an account's interest at its net balance:
+  - goldens: error: test failed, to rerun pass `--test goldens`
+  - rule inputs: 577 of 1404 differ; rule-0011: TRANSACT: cobc 3 records, port 4

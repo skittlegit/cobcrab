@@ -148,11 +148,29 @@ on the way:
 [docs/tasks/R9.md](docs/tasks/R9.md) has the details.
 
 Does the gate notice a translator that quietly "fixes" the original?
-`python -m cobcrab.bench carddemo` plants eight such fixes, each at a
-defect a port documents, and runs the full gate on each. It catches all
-eight: the goldens catch eight, the held-out scenarios seven and CardDemo's
-own data only two. [docs/bench/carddemo.md](docs/bench/carddemo.md) is the
+`python -m cobcrab.bench carddemo` plants ten such fixes, each at a known
+defect, and runs the full gate on each. It catches all ten: the goldens
+catch nine, the held-out scenarios seven and CardDemo's own data only two.
+One is caught by the regulation rule's inputs alone (next section).
+[docs/bench/carddemo.md](docs/bench/carddemo.md) is the
 report, [docs/tasks/X4.md](docs/tasks/X4.md) the details.
+
+## Regulation rules
+
+A faithful port keeps the original's defects, including those that break a
+regulation. With [COBOL Archaeologist](https://github.com/skittlegit/cobol)
+checked out next to this repository, the gate also runs a port on the inputs
+at the boundaries of the rule bound to its program. On CardDemo that is two
+programs, and the original breaks its rule in both: CBTRN02C can post a
+transaction over the credit limit, and CBACT04C charges interest on amounts
+already paid. The gate marks each *decide*.
+
+If the decision is to fix, `cobcrab.changes` records the change and who
+approved it. The baseline becomes the patched COBOL, which the port must
+equal byte for byte. The same fix without a record fails the gate.
+[docs/tasks/H2.md](docs/tasks/H2.md) has the details,
+[docs/plan.md](docs/plan.md) what comes next. "No finding" means the rules
+checked were kept; it does not mean compliant.
 
 ## Online programs: the CICS model
 
