@@ -44,7 +44,7 @@ stops after H2 and after H5 for a decision to go on.
 
 | ID | Task | State | Result |
 | --- | --- | --- | --- |
-| H1 | Rule check on ports: COBOL Archaeologist's rules run on a Rust port | in progress | |
+| H1 | Rule check on ports: COBOL Archaeologist's rules run on a Rust port | done | `python -m cobcrab.rules check` runs a program's rule on the original and its port. CBTRN02C (789 runs) and CBACT04C (1,404): port and original are byte-equal on every run, so the port breaks the rule exactly where the original does (2 and 577 runs). [H1](docs/tasks/H1.md) |
 | H2 | Rule inputs in the gate, and intended changes | to do | |
 | H3 | Regulation packs, RBI the first | to do | |
 | H4 | From an uploaded document to a pack | to do | |
