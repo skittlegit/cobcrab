@@ -172,6 +172,25 @@ equal byte for byte. The same fix without a record fails the gate.
 [docs/plan.md](docs/plan.md) what comes next. "No finding" means the rules
 checked were kept; it does not mean compliant.
 
+### Add a regulation
+
+`python -m cobcrab.regulations` turns a regulation into a pack of rules:
+
+```bash
+python -m cobcrab.regulations new my-pack policy.pdf --title "Card policy" --effective 2026-01-01
+python -m cobcrab.regulations sort my-pack --send      # which clauses a run can check
+python -m cobcrab.regulations draft my-pack --send     # each rule's inputs and outputs
+python -m cobcrab.regulations encode my-pack --send    # every rule, written twice
+python -m cobcrab.regulations review my-pack           # the page to decide from
+python -m cobcrab.regulations approve my-pack RULE --by "Your name"
+```
+
+`--send` sends the document's text to Claude; without it nothing leaves the
+machine. **The result is a draft.** Against US Regulation Z's own worked examples,
+105 of 110 cases were right before review, and both versions of a rule made the
+same five mistakes. Until a person who knows the regulation approves a rule, it
+proves nothing. Results: [H4](docs/tasks/H4.md), [H5](docs/tasks/H5.md).
+
 ## Online programs: the CICS model
 
 cobc cannot compile EXEC CICS, so `cobcrab.cics` translates each command
