@@ -39,8 +39,8 @@ Tasks run in this order; each depends on the ones before it unless noted.
 ## Regulation checks
 
 The plan is [docs/plan.md](docs/plan.md): the same framework, with an
-optional check of each program against regulations the user supplies. Work
-stops after H2 and after H5 for a decision to go on.
+optional check of each program against regulations the user supplies. The
+user agreed to go on after H2 and after H5.
 
 | ID | Task | State | Result |
 | --- | --- | --- | --- |
@@ -49,9 +49,9 @@ stops after H2 and after H5 for a decision to go on.
 | H3 | Regulation packs, RBI the first | done | A regulation is a folder: documents, paragraphs, one file per rule, approvals. The 29 RBI rules load as the first pack with every result unchanged (81,156 rule inputs, 97 programs). An unapproved rule proves nothing. [H3](docs/tasks/H3.md) |
 | H4 | From an uploaded document to a pack | done, 1 of 4 bars passes | `python -m cobcrab.regulations` turns a PDF into draft rules, each written twice, for a person to review. On the RBI Directions it finds 29 of 30 known clauses, but only 22 of 58 encodings match our rulebook on every point, and comparing the two versions flags only 7 of the 19 rules that differ. No wrong number or period was found; three rules are stricter than the text. [H4](docs/tasks/H4.md) |
 | H5 | A second regulator: US Regulation Z | run; the after-review bar waits on a person | 105 of 110 cases from the regulator's own examples are right before review. The five misses are shared by both versions and all too lenient. [H5](docs/tasks/H5.md) |
-| H6 | The guide: each program's state, next step and brief | to do | |
-| H7 | Does the harness help? The same agent with and without it | to do | |
-| H8 | One report per estate | to do | |
+| H6 | The guide: each program's state, next step and brief | done | `cobcrab.guide` works each state out from checks it ran on the port as it is, and stores none. A wrong port with doctored goldens, tests and status files still comes out as *fix*. Also MCP tools for an agent; none records a decision. [H6](docs/tasks/H6.md) |
+| H7 | Does the harness help? The same agent with and without it | pilot fixed | 6 programs, two arms, scored on inputs neither has seen. Design and scoring are fixed before any session. [H7](docs/tasks/H7.md) |
+| H8 | One report per estate | done | `cobcrab.report` replaces the cutover report: same or not, rule checked, finding, decision, and a section on what was not checked. CardDemo: 9 ready, 11 not started, 23 blocked, 1 cut. [H8](docs/tasks/H8.md) |
 
 ## Later (optional, not on the critical path)
 

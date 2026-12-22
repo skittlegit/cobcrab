@@ -20,8 +20,15 @@ A record (``changes/<estate>/<PROGRAM>.json``) holds:
     python -m cobcrab.changes baseline changes/carddemo/CBTRN02C.json \\
         --estate carddemo --out <dir>    # the estate with the patch applied
 
-The record is a file, so whoever can edit files can forge an approval. It
-documents a decision; it does not authenticate one.
+A person can also decide to **keep** what the original does. That is a record
+too (``changes/<estate>/<PROGRAM>.keep.json``), for that rule and that COBOL
+source; if either changes it no longer counts.
+
+    python -m cobcrab.changes keep carddemo CBTRN02C --by NAME --why "..."
+
+A record is a file, so whoever can edit files can forge one. It documents a
+decision; it does not authenticate one. The guide (``cobcrab.guide``) reads
+records from this folder only, never from the folder an agent works in.
 """
 
 from __future__ import annotations
@@ -34,7 +41,7 @@ import os
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -135,6 +142,63 @@ def approve(
     return load(path, engine)
 
 
+@dataclass(frozen=True)
+class Keep:
+    """A person's decision to leave a broken rule broken."""
+
+    program: str
+    rule: str
+    why: str
+    by: str
+    on: str
+    source_sha256: str
+
+
+def source_digest(source: Path) -> str:
+    """sha256 of a COBOL source, whatever its line endings."""
+
+    return hashlib.sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def keep_path(estate: str, name: str, folder: Path | None = None) -> Path:
+    return (folder or CHANGES) / estate / f"{name.upper()}.keep.json"
+
+
+def kept(path: Path, rule: str, source: Path) -> Keep | None:
+    """The decision in ``path`` to keep breaking ``rule``; None if there is
+    none, or it was made about another rule or another version of the source."""
+
+    if not path.is_file():
+        return None
+    try:
+        k = Keep(**_read(path, "the decision"))
+    except TypeError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
+    if not (k.by.strip() and k.on and k.why.strip()):
+        return None
+    return k if (k.rule, k.source_sha256) == (rule, source_digest(source)) else None
+
+
+def keep(path: Path, name: str, rule: str, source: Path, by: str, why: str) -> Keep:
+    """Record that ``by`` keeps the original's behaviour. Only a person
+    decides this: nothing in the framework calls it."""
+
+    if not by.strip() or not why.strip():
+        raise ValueError("say who decided, and why")
+    k = Keep(
+        name.upper(),
+        rule,
+        why.strip(),
+        by.strip(),
+        dt.date.today().isoformat(),
+        source_digest(source),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(asdict(k), indent=2, ensure_ascii=False) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return k
+
+
 def _edit(source: Path, edits: list[dict[str, Any]]) -> None:
     """Apply line edits to ``source``, keeping its bytes and line endings
     everywhere else."""
@@ -229,9 +293,25 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("file", type=Path)
     p.add_argument("--estate", required=True, help="carddemo, or a root directory")
     p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("keep", help="record a person's decision to change nothing")
+    p.add_argument("estate", choices=["carddemo"])
+    p.add_argument("program")
+    p.add_argument("--by", required=True, help="who decided it")
+    p.add_argument("--why", required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == "approve":
+        if args.command == "keep":
+            from . import gate, program
+
+            root = _estate_root(args.estate)
+            rule = gate.bound_rule(root, args.program)
+            if isinstance(rule, str):
+                raise ValueError(rule)
+            source = root / program.load(root, args.program).path
+            path = keep_path(args.estate, args.program)
+            k = keep(path, args.program, rule.rule, source, args.by, args.why)
+            print(f"{k.program}: {k.rule} is kept as it is, by {k.by}, {k.on}")
+        elif args.command == "approve":
             print(describe(approve(args.file, args.by)))
         elif args.command == "show":
             print(describe(load(args.file)))

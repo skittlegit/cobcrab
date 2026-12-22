@@ -115,9 +115,10 @@ whether a port is ready, with no reviewer in the loop:
 - those scenarios enter every reachable paragraph of the original;
 - its CPU time and memory stay within budget.
 
-`python -m cobcrab.gate report <estate>` writes the cutover report: every
-program ready, failing (and on what), to translate, blocked (and why), or
-cut. [docs/gate/carddemo.md](docs/gate/carddemo.md) is CardDemo's.
+`python -m cobcrab.report <estate>` writes the estate's report: whether each
+port is the same as its original, the regulation rule checked on it, what was
+found, what a person decided, and what nobody checked.
+[docs/gate/carddemo.md](docs/gate/carddemo.md) is CardDemo's.
 
 The CBACT04C port passes every check. A copy with one plausible mistake (the
 defect R4 found, quietly "fixed") fails on the held-out scenarios. The
@@ -154,6 +155,26 @@ catch nine, the held-out scenarios seven and CardDemo's own data only two.
 One is caught by the regulation rule's inputs alone (next section).
 [docs/bench/carddemo.md](docs/bench/carddemo.md) is the
 report, [docs/tasks/X4.md](docs/tasks/X4.md) the details.
+
+## The guide
+
+`python -m cobcrab.guide next <estate> <PROGRAM>` says where a program stands
+and what to do next. An agent can use the same guide as MCP tools (`status`,
+`next`, `scaffold`, `test`, `check`):
+
+```json
+{"mcpServers": {"cobcrab": {
+  "command": "wsl",
+  "args": ["-d", "Ubuntu", "--", "bash", "/path/to/cobcrab/scripts/wsl.sh",
+           "python", "-m", "cobcrab.guide", "serve", "carddemo", "--ports", "/path/to/ports"]
+}}}
+```
+
+No status is stored: a program is ready only when this process has run the
+gate on the port exactly as it is. The gate brings its own goldens and new
+runs of the original, so editing a test or a report in the folder changes
+nothing. No tool records a person's decision.
+[docs/tasks/H6.md](docs/tasks/H6.md) has the details and the limits.
 
 ## Regulation rules
 
