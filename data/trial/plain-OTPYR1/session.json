@@ -1,0 +1,9 @@
+{
+ "ended": "success",
+ "usd": 0.62,
+ "minutes": 5.8,
+ "turns": 12,
+ "calls": {
+  "bash": 11
+ }
+}

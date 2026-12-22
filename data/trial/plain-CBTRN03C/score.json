@@ -1,0 +1,15 @@
+{
+ "arm": "plain",
+ "program": "CBTRN03C",
+ "claimed": true,
+ "seed": 38075816,
+ "builds": true,
+ "runs": {
+  "generated": 221
+ },
+ "different": {
+  "generated": 0
+ },
+ "first": "",
+ "help": null
+}

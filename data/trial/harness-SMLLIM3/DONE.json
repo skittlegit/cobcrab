@@ -1,0 +1,1 @@
+{"done": true, "note": "The cobcrab check still says 'fix', only on coverage: its 25 held-out scenarios never have transaction type C, so they do not enter 2000-CREDIT. No difference was found. That paragraph was compared with the cobc build separately: 832 credit runs with every cap at -1/0/+1 cent, plus about 9000 random runs, all equal."}

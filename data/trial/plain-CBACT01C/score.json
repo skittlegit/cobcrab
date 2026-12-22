@@ -1,0 +1,17 @@
+{
+ "arm": "plain",
+ "program": "CBACT01C",
+ "claimed": true,
+ "seed": 38075816,
+ "builds": true,
+ "runs": {
+  "generated": 168,
+  "estate": 1
+ },
+ "different": {
+  "generated": 0,
+  "estate": 0
+ },
+ "first": "",
+ "help": null
+}

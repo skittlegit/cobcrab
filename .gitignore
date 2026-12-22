@@ -17,3 +17,7 @@ data/corpora/
 
 # The demo page's module: python -m cobcrab.web builds it
 web/cobol_wasm.wasm
+
+# H7: what the sessions wrote; the scores are kept
+data/trial/*/crate/
+data/trial/*/transcript.jsonl

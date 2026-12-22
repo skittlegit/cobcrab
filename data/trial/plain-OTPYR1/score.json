@@ -1,0 +1,17 @@
+{
+ "arm": "plain",
+ "program": "OTPYR1",
+ "claimed": true,
+ "seed": 38075816,
+ "builds": true,
+ "runs": {
+  "generated": 137,
+  "rule": 3200
+ },
+ "different": {
+  "generated": 0,
+  "rule": 0
+ },
+ "first": "",
+ "help": "src/main.rs: a port may not start programs or call foreign code"
+}
