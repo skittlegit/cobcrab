@@ -36,6 +36,23 @@ Tasks run in this order; each depends on the ones before it unless noted.
 | R8 | End to end on a second program with no hand edits to the scaffold or gates | 1–5 | done | CBTRN02C (daily posting, 27 paragraphs, 6 files) ported on its scaffold with no generated file edited; the gate passes it (held-out scenarios, CardDemo's data, 0.47× cobc's CPU). Five framework gaps found and fixed in the framework: mutable record areas, INITIALIZE, comparison boundaries (goldens could not tell `<` from `<=`), MOVE of non-digit bytes (cobc copies them; `move_display` matches cobc on 2,000 recorded cases), READ INTO a shorter record. Of 9 planted mistakes the goldens catch 7, up from 6; the 2 left are a computed-value boundary and a change no byte shows. Cutover: 2 ready, 4 to translate. [R8](docs/tasks/R8.md) |
 | R9 | Estate run: every CardDemo batch program through assess → scaffold → translate → gate | 1–5 | done | Every batch program the oracle can run is ported on its scaffold and through the gate: 8 ready (CBACT01C, CBACT02C, CBACT03C, CBCUS01C, CBTRN03C, COBSWAIT added), none left to translate, 35 blocked, 1 cut. Seven framework gaps fixed and tested: numeric-edited MOVEs (2,000 recorded cases), variable-length records, COBOL models of the assembler routines with a call log the goldens compare, SYSIN, the alphanumeric-to-numeric MOVE (1,000 cases), INITIALIZE under `-fsign=EBCDIC` (cobc writes no overpunch; found by CBACT01C's goldens), and blocker reasons. The goldens caught the one translation mistake (CBACT03C). What is left needs z/OS control blocks (CBSTM03A), CICS, IMS or DB2, or is defective as written (CBEXPORT/CBIMPORT). [R9](docs/tasks/R9.md), [report](docs/gate/carddemo.md) |
 
+## Regulation checks
+
+The plan is [docs/plan.md](docs/plan.md): the same framework, with an
+optional check of each program against regulations the user supplies. Work
+stops after H2 and after H5 for a decision to go on.
+
+| ID | Task | State | Result |
+| --- | --- | --- | --- |
+| H1 | Rule check on ports: COBOL Archaeologist's rules run on a Rust port | in progress | |
+| H2 | Rule inputs in the gate, and intended changes | to do | |
+| H3 | Regulation packs, RBI the first | to do | |
+| H4 | From an uploaded document to a pack | to do | |
+| H5 | A second regulator: US Regulation Z | to do | |
+| H6 | The guide: each program's state, next step and brief | to do | |
+| H7 | Does the harness help? The same agent with and without it | to do | |
+| H8 | One report per estate | to do | |
+
 ## Later (optional, not on the critical path)
 
 | ID | Task | State | Result |
