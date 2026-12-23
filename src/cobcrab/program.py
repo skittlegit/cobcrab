@@ -27,15 +27,16 @@ from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
 
-from . import assess, estate
+from . import assess, estate, sql
 from .copybook import Field, Layout, Unsupported, parse_entries
 from .estate import Program, Token
 
 # Programs the oracle provides a stub for (see ``oracle``).
 STUBBED_CALLS = {"CEE3ABD"}
 
-# Language Environment services the CICS model provides (``cobol_cics::le``).
-SERVICES = {"CEEDAYS"}
+# What the CICS model provides: Language Environment services
+# (``cobol_cics::le``) and Db2's message routine.
+SERVICES = {"CEEDAYS", "DSNTIAC"}
 
 # COBOL models of the estate's assembler routines, one per file: the
 # oracle links them in, and each logs its calls (``oracle.CALL_LOG``).
@@ -49,7 +50,6 @@ def modelled_calls() -> set[str]:
 # Subsystems a batch run under cobc does not have.
 _SUBSYSTEMS = {
     "CICS": "EXEC CICS: an online program, needs a CICS runtime",
-    "SQL": "EXEC SQL: needs DB2",
     "DLI": "IMS DL/I calls: needs IMS",
     "MQ": "MQ calls: needs IBM MQ",
 }
@@ -105,6 +105,8 @@ class FileSpec:
     views: list[str] = field(default_factory=list)  # READ INTO / WRITE FROM
     # RECORD IS VARYING IN SIZE FROM min TO max DEPENDING ON item
     varying: tuple[int, int, str] | None = None
+    # A Db2 table (organization "table"): its rows' layout.
+    layout: Layout | None = None
 
 
 @dataclass
@@ -196,6 +198,12 @@ class ProgramSpec:
     online: bool = False
     # The estate's subprograms it CALLs, each a port of its own.
     linked: list[str] = field(default_factory=list)
+    # Its EXEC SQL, translated, and its Db2 tables as files are described.
+    sql: sql.Prepared | None = None
+    tables: list[FileSpec] = field(default_factory=list)
+    # An online program others LINK to, and no transaction starts: what it
+    # leaves in DFHCOMMAREA is what they get.
+    given_back: bool = False
 
     @property
     def subprogram(self) -> bool:
@@ -232,8 +240,20 @@ class ProgramSpec:
         return next((f for f in self.files if f.select == select), None)
 
 
+def _without_exec(tokens: list[Token]) -> list[Token]:
+    """An EXEC SQL needs no period: without one it would hide the 01 after it."""
+
+    out, inside = [], False
+    for t in tokens:
+        inside = inside or t.text == "EXEC"
+        if not inside:
+            out.append(t)
+        inside = inside and t.text != "END-EXEC"
+    return out
+
+
 def _records(program: Program) -> tuple[list[Record], list[str]]:
-    data = estate._split_divisions(program.tokens).get("DATA", [])
+    data = _without_exec(estate._split_divisions(program.tokens).get("DATA", []))
     groups: list[tuple[str, str | None, list[list[Token]]]] = []
     blockers: list[str] = []
     section = ""
@@ -415,11 +435,21 @@ def _paragraphs(program: Program, procedure_line: int) -> list[ParagraphSpec]:
 
 
 def _statements(procedure: list[Token]) -> list[tuple[str, int]]:
-    """The lines statements start on (cobc's trace reports each one)."""
+    """The lines statements start on (cobc's trace reports each one). An
+    EXEC SQL is one, whatever its lines start with (SET, DELETE)."""
 
-    return sorted(
-        {(t.file, t.line) for t in procedure if not t.literal and t.text in _VERBS}
-    )
+    out = set()
+    inside = False
+    for i, t in enumerate(procedure):
+        if t.literal:
+            continue
+        if t.text in _VERBS and not inside:
+            out.add((t.file, t.line))
+        if t.text == "EXEC" and i + 1 < len(procedure):
+            inside = procedure[i + 1].text == "SQL"
+        elif t.text == "END-EXEC":
+            inside = False
+    return sorted(out)
 
 
 def _tabs(program: Program) -> list[str]:
@@ -477,7 +507,8 @@ def _sysin(procedure: list[Token]) -> list[str]:
 
 
 def _moved_to(procedure: list[Token], name: str) -> list[str]:
-    """The first item each ``MOVE name [OF record] TO item`` moves to."""
+    """The first item each ``MOVE name [OF record] [(subscript)] TO item``
+    moves to."""
 
     out = []
     for i, t in enumerate(procedure[:-4]):
@@ -486,6 +517,10 @@ def _moved_to(procedure: list[Token], name: str) -> list[str]:
         j = i + 2
         if procedure[j].text in {"OF", "IN"}:
             j += 2
+        if procedure[j].text == "(":
+            while j + 1 < len(procedure) and procedure[j].text != ")":
+                j += 1
+            j += 1
         if j + 1 < len(procedure) and procedure[j].text == "TO":
             out.append(procedure[j + 1].text)
     return sorted(set(out) - {name})
@@ -839,7 +874,8 @@ _CONDITION_STARTS = {"IF", "UNTIL", "WHEN", "AND", "OR", "NOT", "("}
 def _comparisons(
     procedure: list[Token], records: list[Record], files: list[FileSpec]
 ) -> list[Comparison]:
-    """Every relational condition (in IF, UNTIL, WHEN) comparing bytes an
+    """Every relational condition (in IF, UNTIL, WHEN), and every WHEN of an
+    EVALUATE of an item, comparing bytes an
     input file supplies (a field of its FD record or of a record it is
     read into) with another such field or a literal. Conditions on
     computed values or on storage no file fills are not listed."""
@@ -969,6 +1005,21 @@ def _comparisons(
         op = " ".join(text(k) for k in range(start, end)).replace("> =", ">=")
         op = op.replace("< =", "<=")
         out.append(Comparison(f"{at[0]}:{at[1]}", op, a, b, literal))
+    for i in range(n - 1):  # EVALUATE item WHEN literal is item = literal
+        got = forward(i + 1) if text(i) == "EVALUATE" else None
+        if got is None or got[0] is None:
+            continue
+        a, _, k = got
+        depth = 0
+        for j in range(k, n - 1):
+            depth += (text(j) == "EVALUATE") - (text(j) == "END-EVALUATE")
+            if depth < 0:
+                break
+            if depth == 0 and text(j) == "WHEN":
+                case = forward(j + 1)
+                if case is not None and case[1] is not None:
+                    where = f"{procedure[i].file}:{procedure[i].line}"
+                    out.append(Comparison(where, "=", a, None, case[1]))
     return out
 
 
@@ -978,23 +1029,38 @@ def spec(
     parm: tuple[str, str] | None = None,
     called_online: bool = False,
     linked: dict[str, list[str]] | None = None,
+    prepared: sql.Prepared | str | None = None,
+    linked_to: bool = False,
 ) -> ProgramSpec:
     """``parm``: the PARM a JCL step passes, and where that step is.
     ``called_online``: CICS programs CALL it, and no other. ``linked``: the
-    estate's subprograms it CALLs, with what blocks each."""
+    estate's subprograms it CALLs, with what blocks each. ``prepared``: its
+    EXEC SQL, or why the model of Db2 does not take it. ``linked_to``: other
+    programs LINK to it, and no transaction starts it."""
 
     callers, linked = callers or [], linked or {}
     records, blockers = _records(program)
     # A program whose only subsystem is CICS runs on the CICS model (X1),
     # and so does a subprogram that uses none and that only those CALL (X8).
     called_online = called_online and not program.kinds and bool(program.using)
-    online = program.kinds == ["CICS"] or called_online
+    online = program.kinds in sql.KINDS or called_online
     if online and not called_online:
-        records = [r for r in records if r.section != "LINKAGE"]
-        blockers = _cics_blockers(program) + blockers
+        area = next((r for r in records if r.name == "DFHCOMMAREA" and r.layout), None)
+        linked_to = linked_to and area is not None
+        records = [
+            r for r in records if r.section != "LINKAGE" or (linked_to and r is area)
+        ]
+        text = cics_text(program, prepared)
+        blockers = _cics_blockers(program.name, text) + blockers
     blockers = [
         _SUBSYSTEMS[k] for k in program.kinds if k in _SUBSYSTEMS and not online
     ] + blockers
+    if isinstance(prepared, str):
+        blockers = [f"EXEC SQL the model does not take: {prepared}"] + blockers
+        prepared = None
+    if prepared and not online and "CEE3ABD" in {c.target for c in program.calls}:
+        blockers += ["CALL 'CEE3ABD' with EXEC SQL: an abend's rollback"]
+    tables = [_table_file(t) for t in prepared.tables] if prepared else []
     files, file_blockers = _files(program, records)
     blockers += file_blockers
     procedure = estate._split_divisions(program.tokens).get("PROCEDURE", [])
@@ -1036,6 +1102,8 @@ def spec(
     for r in records:
         if r.layout is None:
             blockers.append(f"{r.name} ({r.file}:{r.line}): {r.unsupported}")
+    if not online:
+        files += tables
     return ProgramSpec(
         name=program.name,
         path=program.source.rel,
@@ -1069,16 +1137,49 @@ def spec(
         sysin_literals=compared_literals(procedure, records, _sysin(procedure)),
         online=online,
         linked=[c for c in calls if online and c in linked],
+        sql=prepared,
+        tables=tables,
+        given_back=online and not called_online and linked_to,
     )
 
 
-def _cics_blockers(program: Program) -> list[str]:
+def _table_file(t: sql.Table) -> FileSpec:
+    """A table as the oracle's scenarios see it: a keyed file of its rows."""
+
+    return FileSpec(
+        select=t.name,
+        dd=t.short,
+        organization="table",
+        access="random",
+        opens={"I-O"},
+        record=None,
+        record_len=t.layout.length,
+        status=None,
+        key=Key(" ".join(t.key), 0, t.key_length, f"X({t.key_length})"),
+        alternates=[],
+        file=t.where,
+        line=1,
+        layout=t.layout,
+    )
+
+
+def cics_text(program: Program, prepared: sql.Prepared | str | None) -> str:
+    """What the CICS translator gets: the source without its EXEC SQL."""
+
+    from . import cics
+
+    if isinstance(prepared, sql.Prepared):
+        return prepared.source
+    return cics.strip_columns(program.source.text)
+
+
+def _cics_blockers(name: str, text: str) -> list[str]:
     """What stops the CICS translator (``cics``) taking the program."""
 
     from . import cics  # cics needs oracle, which needs this module
 
     try:
-        cics.translate(program.name, cics.strip_columns(program.source.text))
+        cics.translate(name, text)
     except cics.TranslationError as error:
         return [f"EXEC CICS the translator cannot take: {error}"]
     return []
@@ -1116,12 +1217,25 @@ def of(scanned: estate.Estate, name: str) -> ProgramSpec:
         callee = scanned.program(target)
         if callee is not None and callee.using and target != name:
             linked[target] = of(scanned, target).blockers
+    prepared: sql.Prepared | str | None = None
+    if sql.uses(found):
+        try:
+            prepared = sql.prepare(scanned, found)
+        except sql.SqlError as error:
+            prepared = str(error)
     return spec(
         found,
         callers,
         parm_of(scanned, name),
-        bool(kinds) and all(k == ["CICS"] for k in kinds),
+        bool(kinds) and all(k in sql.KINDS for k in kinds),
         linked,
+        prepared,
+        any(
+            c.target == name and c.via == "link"
+            for p in scanned.programs
+            for c in p.calls
+        )
+        and all(e.attrs.get("PROGRAM") != name for e in scanned.csd),
     )
 
 

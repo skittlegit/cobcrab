@@ -17,6 +17,9 @@
 //! type USERID 41444D494E303031      a field typed for that input, in hex
 //! ```
 //!
+//! The lines `cobol_sql::Db::parse` takes (`table`, `column`, `foreign`,
+//! `db2`) define the region's Db2 tables.
+//!
 //! A data set's image is its records, end to end.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -82,6 +85,9 @@ pub struct Session {
     pub paths: BTreeMap<String, Path>,
     pub maps: BTreeMap<String, Map>,
     pub inputs: Vec<Input>,
+    /// The database's definition and its tables' images, by their names.
+    pub db: String,
+    pub images: BTreeMap<String, Vec<u8>>,
 }
 
 fn unhex(text: &str) -> Result<Vec<u8>, String> {
@@ -193,10 +199,28 @@ impl Session {
                     let input = s.inputs.last_mut().ok_or_else(bad)?;
                     input.fields.push((field.to_string(), unhex(value)?));
                 }
+                ["table" | "column" | "foreign" | "db2", ..] => {
+                    if let ["table", _, file] = words.as_slice() {
+                        if *file != "-" {
+                            s.images.insert(file.to_string(), image(file)?);
+                        }
+                    }
+                    s.db += line;
+                    s.db.push('\n');
+                }
                 _ => return Err(bad()),
             }
         }
+        s.database()?;
         Ok(s)
+    }
+
+    /// The database as the session starts.
+    pub fn database(&self) -> Result<cobol_sql::Db, String> {
+        let mut db = cobol_sql::Db::parse(&self.db, &|file| Ok(self.images[file].clone()))?;
+        let (y, mo, d, ..) = self.now;
+        db.today = format!("{y:04}-{mo:02}-{d:02}");
+        Ok(db)
     }
 
     /// EIBDATE (0CYYDDD) and EIBTIME (0HHMMSS), as numbers.

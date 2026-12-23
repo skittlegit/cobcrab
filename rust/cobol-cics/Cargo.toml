@@ -9,3 +9,6 @@ publish = false
 [lib]
 # rlib for the ports; staticlib for cobc to link into the original's build.
 crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+cobol-sql = { path = "../cobol-sql" }

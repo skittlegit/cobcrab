@@ -1,0 +1,15 @@
+[package]
+name = "cobtupdt"
+version = "0.1.0"
+description = "AWS CardDemo's COBTUPDT transaction type batch update in Rust, ported on its cobcrab scaffold and run on the model of Db2"
+edition.workspace = true
+# A translation of CardDemo's COBTUPDT.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-sql = { path = "../cobol-sql" }
+
+[dev-dependencies]
+serde_json = "1"

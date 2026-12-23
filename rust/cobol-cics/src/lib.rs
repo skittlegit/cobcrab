@@ -29,13 +29,16 @@
 //!   (`elsewhere`) takes an XCTL and is not run;
 //! - HANDLE ABEND LABEL: an abend (a condition not handled, ABEND) goes to
 //!   the label once, not to the end of the task; a program check does not;
+//! - EXEC SQL runs on a model of Db2 (`cobol_sql`), whose tables are the
+//!   session's;
 //! - a commarea is followed by low-values: what a program finds past
 //!   EIBCALEN is not defined in CICS;
 //! - CEEDAYS, the one Language Environment service, is in [`le`];
 //! - a subprogram keeps its storage from one CALL to the next in a task,
 //!   and starts the next task with fresh storage; a session can start one
 //!   alone, on the bytes of its commarea (`returned`);
-//! - no recovery: SYNCPOINT ROLLBACK and abends back nothing out.
+//! - no recovery of files: SYNCPOINT ROLLBACK and abends back out what was
+//!   done to Db2 tables, and nothing done to files.
 //!
 //! Everything a program asks of CICS is a line of the session's log, with
 //! the response; the log and the files afterwards are what a run is
@@ -48,6 +51,7 @@ pub mod ffi;
 pub mod le;
 pub mod session;
 
+pub use cobol_sql::{Host, Into, Sqlca};
 pub use session::{Dataset, Input, Map, MapField, Path, Session};
 
 /// RESP values (IBM's DFHRESP).
@@ -276,6 +280,9 @@ pub struct Cics {
     pending: Option<(Vec<u8>, Vec<u8>)>,
     browses: BTreeMap<String, Browse>,
     locks: BTreeMap<String, Vec<u8>>,
+    /// The region's Db2 tables (`cobol_sql`). A unit of work ends with the
+    /// task that began it: RETURN commits, an abend rolls back.
+    db: cobol_sql::Db,
     /// HANDLE ABEND LABEL is in force in the program running.
     abend_exit: bool,
     /// XCTLs in the task so far.
@@ -301,7 +308,9 @@ impl Cics {
                 (d.name.clone(), records)
             })
             .collect();
+        let db = session.database().expect("Session::parse has read it");
         Cics {
+            db,
             session,
             log: Vec::new(),
             displayed: Vec::new(),
@@ -320,12 +329,16 @@ impl Cics {
         }
     }
 
-    /// The files as they stand: each data set's records in key order.
+    /// The files as they stand, each data set's records in key order, and
+    /// the Db2 tables, each one's rows in key order.
     pub fn datasets(&self) -> Vec<(String, Vec<u8>)> {
-        self.files
+        let files = self
+            .files
             .iter()
-            .map(|(name, records)| (name.clone(), records.values().flatten().copied().collect()))
-            .collect()
+            .map(|(name, records)| (name.clone(), records.values().flatten().copied().collect()));
+        let tables = self.db.tables();
+        let tables = tables.filter_map(|t| Some((t.short().to_string(), t.image()?)));
+        files.chain(tables).collect()
     }
 
     fn event(&mut self, line: String) {
@@ -346,6 +359,12 @@ impl Cics {
             return None;
         }
         self.abend_exit = false;
+        self.db.start();
+        match &self.ending {
+            Some(Ending::Xctl { .. }) => {}
+            Some(Ending::Abend(_)) => self.db.rollback(),
+            _ => self.db.commit(),
+        }
         match self.ending.take() {
             Some(Ending::Xctl { program, commarea }) => {
                 self.xctls += 1;
@@ -573,7 +592,13 @@ impl Cics {
         self.displayed.push(b'\n');
     }
 
+    /// SYNCPOINT, with or without ROLLBACK, for the Db2 tables.
     pub fn syncpoint(&mut self, rollback: bool) {
+        if rollback {
+            self.db.rollback();
+        } else {
+            self.db.commit();
+        }
         self.event(
             if rollback {
                 "SYNCPOINT ROLLBACK"
@@ -928,6 +953,35 @@ impl Cics {
         (lilian.to_be_bytes(), code.token())
     }
 
+    /// EXEC SQL: `text` with a `?` for each host variable of `hosts`; the
+    /// row a SELECT or a FETCH gives goes `into` those named. OPEN names its
+    /// cursor's query: `OPEN C FOR SELECT ...`. The SQLCODE; the rest is in
+    /// `sqlca()`.
+    pub fn sql(&mut self, text: &str, hosts: &[Host], into: &mut [Into]) -> i32 {
+        let line = self.db.execute(text, hosts, into);
+        self.event(line);
+        self.db.sqlca.code()
+    }
+
+    /// The program's SQLCA, as its last EXEC SQL left it.
+    pub fn sqlca(&self) -> &cobol_sql::Sqlca {
+        &self.db.sqlca
+    }
+
+    /// CALL 'DSNTIAC', which writes the message of a SQLCODE in lines of
+    /// `lrecl` bytes: its return code. The length is a fullword, 72 to 240;
+    /// with any other it is 8 and nothing is written. The messages
+    /// themselves are not modelled.
+    pub fn dsntiac(&mut self, lrecl: [u8; 4]) -> i32 {
+        let length = i32::from_be_bytes(lrecl);
+        assert!(
+            !(72..=240).contains(&length),
+            "DSNTIAC with a valid length ({length}): its messages are not in the model"
+        );
+        self.event(format!("CALL DSNTIAC lrecl={length} code=8"));
+        8
+    }
+
     /// WRITEQ TD: recorded.
     pub fn writeq_td(&mut self, queue: &[u8], from: &[u8]) -> i32 {
         let line = format!("WRITEQ TD queue={} from={}", text(queue), show(from));
@@ -949,6 +1003,15 @@ impl Cics {
         let value = packed(self.session.abstime(), abstime.len());
         abstime.copy_from_slice(&value);
         self.answer("ASKTIME".into(), resp::NORMAL)
+    }
+
+    /// FORMATTIME MMDDYY of the session's time, with DATESEP.
+    pub fn formattime_mmddyy(&mut self, into: &mut [u8], sep: Option<u8>) -> i32 {
+        let (y, mo, d, ..) = self.session.now;
+        let sep = sep.map_or(String::new(), |c| (c as char).to_string());
+        let value = format!("{mo:02}{sep}{d:02}{sep}{:02}", y % 100);
+        put(into, value.as_bytes(), b' ');
+        self.answer("FORMATTIME".into(), resp::NORMAL)
     }
 
     /// FORMATTIME of the session's time: YYYYMMDD (with DATESEP) and TIME

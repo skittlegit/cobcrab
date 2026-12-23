@@ -15,6 +15,9 @@ The behaviour oracle for every scaffold, as R4 built it for CBACT04C:
 - every indexed file it reads is built from its unloaded form
   (``<DD>.IMG``, records in key order) by a generated loader that declares
   the same keys, IDCAMS REPRO's job; sequential inputs are used as they are;
+- a program with EXEC SQL is compiled from its translation (``sql``) with
+  the model of Db2 linked in; its tables are files of their rows in key
+  order, read when it starts and written when it ends;
 - afterwards every indexed file it writes is unloaded in key order to
   ``<DD>.OUT``, so outputs compare as plain bytes.
 
@@ -26,11 +29,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cobc
+from . import cobc, sql
 from .program import ROUTINES, FileSpec, ProgramSpec
 
 NOW = "2022/07/19 01:02:03.00"  # the fraction makes cobc's hundredths 00
@@ -297,6 +301,15 @@ def build(
         arg for d in spec.include_dirs for arg in ("-I", str((root / d).resolve()))
     )
     sources = [(root / spec.path).resolve()]
+    model: list[Path] = []
+    if spec.sql:
+        from . import cics
+
+        dirs = [(root / d).resolve() for d in spec.include_dirs]
+        sources = [sql.source_files(spec.sql, spec.name, dirs, work)]
+        includes = ("-I", str(work / "copy"), *sql.FLAGS)
+        includes += ("-lpthread", "-ldl", "-lm")
+        model = [cics.staticlib()]
     for call in spec.calls:
         if call in spec.modelled:
             sources.append(ROUTINES / f"{call}.cbl")
@@ -304,14 +317,17 @@ def build(
         stub = work / f"{call}.cbl"
         stub.write_text(stub_source(call), encoding="ascii", newline="\n")
         sources.append(stub)
-    linking = ("-fstatic-call",) if spec.calls else ()
+    linking = ("-fstatic-call",) if spec.calls or spec.sql else ()
     if spec.takes_parm:
         driver = work / "PARMDRV.cbl"
         driver.write_text(driver_source(spec.name), encoding="ascii", newline="\n")
         sources.insert(0, driver)
         linking = ("-fstatic-call",)
     program = compile_executable(
-        work, name or spec.name.lower(), sources, (*flags, *extra, *linking, *includes)
+        work,
+        name or spec.name.lower(),
+        [*sources, *model],
+        (*flags, *extra, *linking, *includes),
     )
 
     def helper(out: str, text: str) -> Path:
@@ -326,6 +342,15 @@ def build(
         helper("loadksds", loader_source(load)) if load else None,
         helper("unload", unloader_source(unload)) if unload else None,
     )
+
+
+def _write_tables(prepared: sql.Prepared, where: Path) -> None:
+    """What the model of Db2 reads the statements and tables from."""
+
+    text = "".join(line + "\n" for line in prepared.table)
+    (where / "SQL.TAB").write_text(text, encoding="latin-1", newline="\n")
+    text = sql.definitions(prepared.tables)
+    (where / "TABLES").write_text(text, encoding="ascii", newline="\n")
 
 
 @dataclass
@@ -378,6 +403,8 @@ def run(
             raise RuntimeError(f"load failed: {done.stdout!r}")
         for dd in indexed & set(files):
             (run_dir / f"{dd}.IMG").unlink()
+    if b.spec.sql:
+        _write_tables(b.spec.sql, run_dir)
     command = [str(b.program)] + ([parm or ""] if b.spec.takes_parm else [])
     ran = subprocess.run(
         command,
@@ -387,6 +414,8 @@ def run(
         capture_output=True,
         timeout=timeout,
     )
+    if missing := re.search(rb"module '\S+' not found", ran.stderr):
+        raise RuntimeError(f"{b.spec.name}: {missing[0].decode()}")
     if b.unloader is not None:
         subprocess.run([str(b.unloader)], cwd=run_dir, check=True, capture_output=True)
     written = {f.dd for f in unloaded(b.spec)}

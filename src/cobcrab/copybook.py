@@ -319,7 +319,8 @@ def _parse_entry(
         elif word == "REDEFINES":
             clauses["redefines"] = take().upper()
         elif word in ("VALUE", "VALUES"):
-            take("IS", "ARE", "ALL")
+            if take("IS", "ARE", "ALL") in {"+", "-"}:
+                i += 1  # the scanner has the sign of an integer apart
         elif word in ("INDEXED", "ASCENDING", "DESCENDING"):
             # Index and key names until the next clause.
             while i < len(rest) and rest[i].upper() not in _CLAUSE_WORDS:

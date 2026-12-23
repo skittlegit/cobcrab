@@ -258,3 +258,41 @@ fn a_program_elsewhere_takes_control_and_clear_sends_no_fields() {
         "no transaction to run: the last task ended without TRANSID"
     );
 }
+
+fn deletes(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
+    use cobol_sql::Host;
+    assert_eq!(cics.sqlca().code(), 0);
+    let text = "DELETE FROM D.T WHERE K = ?";
+    assert_eq!(cics.sql(text, &[Host::char(&commarea[..2])], &mut []), 0);
+    match commarea[2] {
+        b'A' => return finished(Err(cics.abend(b"9999").into())),
+        b'S' => cics.syncpoint(false),
+        b'R' => cics.syncpoint(true),
+        _ => {}
+    }
+    assert_eq!(cics.dsntiac(*b"\0\x48DS"), 8);
+    cics.return_(None, b"");
+    Ok(())
+}
+
+#[test]
+fn a_task_is_a_unit_of_work_on_the_tables() {
+    let starts = |last: &[u8]| {
+        let mut text = "table D.T T.IMG\ncolumn K CHAR 2 key\n".to_string();
+        for commarea in [b"AAx", b"BBR", last] {
+            let hex: String = commarea.iter().map(|b| format!("{b:02X}")).collect();
+            text += &format!("start ONE ENTER {hex}\n");
+        }
+        let find = |_: &str| Some(deletes as Program);
+        let cics = run(session(&text), &find);
+        let tables = cics.datasets();
+        let left = tables.iter().find(|(name, _)| name == "T").unwrap();
+        (String::from_utf8(left.1.clone()).unwrap(), cics.log)
+    };
+    // The image is AA01BB02CC03DD04, two bytes a row.
+    let (left, log) = starts(b"CCS");
+    assert_eq!(left, "01020304BBDD");
+    assert_eq!(log[1], "SQL DELETE FROM D.T WHERE K = \"AA\" sqlcode=0");
+    assert_eq!(log[2], "CALL DSNTIAC lrecl=4736083 code=8");
+    assert_eq!(starts(b"CCA").0, "01020304BBCCDD");
+}

@@ -21,7 +21,7 @@ import random
 import re
 from dataclasses import dataclass
 
-from . import oracle
+from . import oracle, sql
 from .copybook import Field, Item, Layout
 from .program import FileSpec, ProgramSpec
 
@@ -211,8 +211,11 @@ class Values:
 
 def _data_layout(spec: ProgramSpec, f: FileSpec) -> Layout | None:
     """The layout a file's data is read with: a WORKING-STORAGE record it
-    is read into (or written from) of its length, else its FD's longest."""
+    is read into (or written from) of its length, else its FD's longest; a
+    table's rows have their own."""
 
+    if f.layout is not None:
+        return f.layout
     for name in f.views:
         r = spec.record(name)
         if r and r.layout and r.layout.length == f.record_len:
@@ -290,6 +293,14 @@ def sysin_lines(
     return "".join(line(first + n) + "\n" for n in range(count)).encode("ascii")
 
 
+def possible(spec: ProgramSpec, files: dict[str, bytes]) -> dict[str, bytes]:
+    """The inputs with tables Db2 could hold."""
+
+    if spec.sql is None:
+        return files
+    return sql.valid(spec.sql.tables, files)
+
+
 @dataclass
 class Scenario:
     name: str
@@ -316,7 +327,8 @@ def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = 
             f.dd: driving if f.access == "sequential" else 3 * driving for f in inputs
         }
         files = {f.dd: _file_data(spec, f, values, sizes[f.dd]) for f in inputs}
-        return {f.dd: files[f.dd] for f in spec.files if f.dd in files}
+        files = {f.dd: files[f.dd] for f in spec.files if f.dd in files}
+        return possible(spec, files)
 
     def sysin(files: dict[str, bytes]) -> dict[str, bytes]:
         if spec.sysin:

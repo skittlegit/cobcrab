@@ -43,7 +43,8 @@ _GAP_TEXT = {
         "framework",
         None,
     ),
-    "sql": ("DB2 (EXEC SQL)", True, "framework", None),
+    "sql": ("DB2 (EXEC SQL): runs on the model of Db2", False, "framework", "X9"),
+    "sql-untranslated": ("EXEC SQL the model cannot take", True, "framework", None),
     "dli": ("IMS DL/I", True, "framework", None),
     "mq": ("MQ calls", True, "framework", None),
     "compile": ("does not compile under cobc -std=ibm", True, "estate", None),
@@ -77,7 +78,7 @@ _GAP_TEXT = {
     "invalid-data": ("input data with invalid numeric bytes", False, "estate", "R4"),
     "tabs": ("tabs in fixed-format source", False, "estate", None),
 }
-_LE_COVERED = {"CEE3ABD": "R4", "CEEDAYS": "X8"}
+_LE_COVERED = {"CEE3ABD": "R4", "CEEDAYS": "X8", "DSNTIAC": "X9"}
 # Features that are no gap: the scaffold takes them.
 _HANDLED = {"GO TO DEPENDING", "variable-length records", "JUSTIFIED"}
 
@@ -717,7 +718,7 @@ def _ibm_signs(d: DataResult) -> bool:
 
 
 def _compile(p: Program, e: Estate) -> Compiled:
-    if p.kinds == ["CICS"]:
+    if p.kinds in (["CICS"], ["CICS", "SQL"], ["SQL"]):
         online = _compile_online(p, e)
         if online is not None:
             return online
@@ -738,37 +739,62 @@ def _compile(p: Program, e: Estate) -> Compiled:
     return first
 
 
-def _untranslated(p: Program) -> str:
+def _no_sql(p: Program, e: Estate) -> str:
+    """The source without its EXEC SQL, columns past 72 blank."""
+
+    from . import cics, sql
+
+    if not sql.uses(p):
+        return cics.strip_columns(p.source.text)
+    try:
+        return sql.prepare(e, p).source
+    except sql.SqlError:
+        return cics.strip_columns(p.source.text)
+
+
+def _unmodelled(p: Program, e: Estate) -> str:
+    """Why the model of Db2 cannot take a program."""
+
+    from . import sql
+
+    try:
+        sql.prepare(e, p)
+    except sql.SqlError as error:
+        return str(error)
+    return ""
+
+
+def _untranslated(p: Program, e: Estate) -> str:
     from . import cics
 
     try:
-        cics.translate(p.name, cics.strip_columns(p.source.text))
+        cics.translate(p.name, _no_sql(p, e))
     except cics.TranslationError as error:
         return str(error)
     return ""
 
 
-def _translates(p: Program) -> bool:
-    """A CICS program the translator takes; one that also uses DB2, IMS
-    or MQ is blocked by those."""
+def _translates(p: Program, e: Estate) -> bool:
+    """A CICS program the translator takes; one that also uses IMS or MQ is
+    blocked by those."""
 
-    return not _untranslated(p)
+    return not _untranslated(p, e)
 
 
 def _compile_online(p: Program, e: Estate) -> Compiled | None:
-    """A CICS program as the CICS model compiles it: translated (every
+    """A CICS or DB2 program as the models compile it: translated (every
     line kept where it was), in variable format. None if the translator
     cannot take it."""
 
-    from . import cics  # cics needs oracle, which needs program, which needs this
+    from . import cics, sql  # cics needs oracle, which needs program, which needs this
 
     with tempfile.TemporaryDirectory(prefix="online_") as tmp:
         try:
             source, copies = cics.translated_source(e, p, Path(tmp))
-        except cics.TranslationError:
+        except (cics.TranslationError, sql.SqlError):
             return None
-        compiled = compile_listing(source, [copies], ("-fformat=variable",))
-    compiled.flags = ()  # not a retry: the format every CICS program is built in
+        compiled = compile_listing(source, [copies], sql.FLAGS)
+    compiled.flags = ()  # not a retry: the format every such program is built in
     return compiled
 
 
@@ -789,14 +815,14 @@ def _estate_path(path: str, e: Estate) -> str:
     return program.rel if program else Path(path).name
 
 
-def _abend_labels(p: Program) -> set[str]:
+def _abend_labels(p: Program, e: Estate) -> set[str]:
     """The labels a CICS program's HANDLE ABEND commands name: the
     translation drops them, as the CICS model ends a task that abends."""
 
     from . import cics
 
     try:
-        t = cics.translate(p.name, cics.strip_columns(p.source.text))
+        t = cics.translate(p.name, _no_sql(p, e))
     except cics.TranslationError:
         return set()
     return {
@@ -808,7 +834,7 @@ def _abend_labels(p: Program) -> set[str]:
     }
 
 
-def _check_labels(p: Program, c: Compiled) -> list[str]:
+def _check_labels(p: Program, c: Compiled, e: Estate) -> list[str]:
     """Disagreements between the scanner's paragraphs and cobc's labels."""
 
     assert c.listing is not None
@@ -822,7 +848,7 @@ def _check_labels(p: Program, c: Compiled) -> list[str]:
                 referenced.add(thru)
         referenced.update(x.gotos)
         referenced.update(x.mentions)
-    abend_labels = _abend_labels(p) if p.kinds == ["CICS"] else set()
+    abend_labels = _abend_labels(p, e) if "CICS" in p.kinds else set()
     for label in c.listing.labels:
         if label.kind not in "PS" or label.name.startswith("L$"):
             continue
@@ -959,7 +985,7 @@ def assess(root: Path, name: str) -> Assessment:
                         f"tab width 8 it fails: {first}",
                     )
                 )
-            r.checks = _check_labels(p, c)
+            r.checks = _check_labels(p, c, e)
             r.data_items, r.unused_items, r.removable = _data_usage(p, c)
             if r.live:
                 _record_named_fields(p, c, named_fields)
@@ -1125,8 +1151,11 @@ def _gaps(r: ProgramResult, p: Program, c: Compiled, e: Estate) -> None:
         first = next((x for x in p.execs if x.kind == kind), None)
         where = [f"{first.file}:{first.line}"] if first else []
         key = kind.lower()
-        if key == "cics" and not _translates(p):
-            r.gaps.append(Gap("cics-untranslated", _untranslated(p), where))
+        if key == "cics" and not _translates(p, e):
+            r.gaps.append(Gap("cics-untranslated", _untranslated(p, e), where))
+            continue
+        if key == "sql" and (why := _unmodelled(p, e)):
+            r.gaps.append(Gap("sql-untranslated", why, where))
             continue
         r.gaps.append(Gap(key, _GAP_TEXT[key][0], where))
     if not c.ok:

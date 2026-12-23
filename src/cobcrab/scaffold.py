@@ -53,6 +53,7 @@ from . import (
     program,
     records,
     scenarios,
+    sql,
     units,
 )
 from .program import FileSpec, ParagraphSpec, ProgramSpec, Record
@@ -60,6 +61,7 @@ from .program import FileSpec, ParagraphSpec, ProgramSpec, Record
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "rust" / "cobol-record"
 CICS_RUNTIME = ROOT / "rust" / "cobol-cics"  # the CICS model, for online programs
+SQL_RUNTIME = ROOT / "rust" / "cobol-sql"  # the model of Db2, for batch programs
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
 CARDDEMO_NOTICE = ROOT / "rust" / "cbact04c"  # its LICENSE and NOTICE
 
@@ -156,7 +158,7 @@ def slots(spec: ProgramSpec, sign: str) -> list[Slot]:
         if layout is not None and layout.root.redefines:
             base = by_name.get(layout.root.redefines)
             if base is not None:
-                s.view_of = base.ident
+                s.view_of = base.view_of or base.ident
     # The records of one FD share its record area: the longest is the area.
     fds: dict[str, list[Slot]] = {}
     for s in out:
@@ -181,7 +183,11 @@ def probe_source(spec: ProgramSpec, root: Path, names: list[str]) -> str:
     DISPLAYs each record in hex. A FILLER ``01`` in the program's own source
     gets a name of the same width (``F`` and its line), so it can be shown."""
 
-    lines = (root / spec.path).read_text(encoding="latin-1").splitlines()
+    lines = (
+        spec.sql.source
+        if spec.sql
+        else (root / spec.path).read_text(encoding="latin-1")
+    ).splitlines()
     head = lines[: spec.procedure_line - 1]
     for r in spec.records:
         if r.name == "FILLER" and r.file == spec.path and probe_name(r) in names:
@@ -219,10 +225,12 @@ def probe(
         text = re.sub(
             r"(\bLINKAGE\s+SECTION\s*\.)", r"\1 COPY DFHEIBLK.", text, count=1
         )
+    dirs = [(root / d).resolve() for d in spec.include_dirs]
+    includes = tuple(arg for d in dirs for arg in ("-I", str(d)))
+    if spec.sql:
+        sql.source_files(spec.sql, spec.name, dirs, work.resolve())
+        includes = ("-I", str(work.resolve() / "copy"), *sql.FLAGS)
     source.write_text(text, encoding="latin-1")
-    includes = tuple(
-        arg for d in spec.include_dirs for arg in ("-I", str((root / d).resolve()))
-    )
     if spec.online:  # DFHAID, DFHBMSCA: the CICS model's copybooks
         includes += ("-I", str(cics.CICS))
     flags = ("-std=ibm", *oracle.SIGN_FLAGS[sign], *includes)
@@ -326,11 +334,11 @@ def storage_rs(spec: ProgramSpec, items: list[Slot]) -> str:
         base = by_ident[s.view_of]
         r = s.record
         length = s.length or 0
-        kind = "REDEFINES " + (base.record.name if r.section != "FILE" else "")
+        redefined = r.layout.root.redefines if r.layout else base.record.name
         what = (
             f"another record of FD {r.fd}"
             if r.section == "FILE"
-            else f"`01 {r.name} {kind.strip()}`"
+            else f"`01 {r.name} REDEFINES {redefined}`"
         )
         get = (
             f"self.{base.ident}.as_bytes()"
@@ -460,6 +468,8 @@ def files_rs(spec: ProgramSpec) -> str:
     makers: list[str] = []
     for f in spec.files:
         dd = _ident(f.dd)
+        if f.organization == "table":
+            continue
         head = (
             f"/// `SELECT {f.select} ASSIGN TO {f.dd}` (`{f.file}:{f.line}`): "
             f"{f.organization.upper()}, ACCESS {f.access.upper()}"
@@ -511,6 +521,9 @@ def files_rs(spec: ProgramSpec) -> str:
             ]
     if dds:
         uses.add("cobol_record::files::assigned")
+    if spec.tables and not spec.online:
+        uses.add("cobol_sql::Database")
+        makers += _database(spec)
     use_lines = sorted(f"use {u};" for u in uses)
     out = [
         f"//! The files of {spec.name}: where each DD points, and a constructor",
@@ -565,6 +578,26 @@ def files_rs(spec: ProgramSpec) -> str:
         out += makers[:-1] if makers[-1] == "" else makers
         out.append("")
     return "\n".join(out)
+
+
+def _database(spec: ProgramSpec) -> list[str]:
+    assert spec.sql is not None
+    text = sql.definitions(spec.sql.tables)
+    return [
+        "/// The Db2 tables, as the estate's DDL defines them.",
+        f'pub const TABLES: &str = "\\\n{text}";',
+        "",
+        "/// The database: each table is the file of its rows (none: the table",
+        "/// is stopped), read here and written back when this is dropped.",
+        "pub fn database(files: &Files) -> Database {",
+        "    let path = |name: &str| match name {",
+        *[f'        "{t.dd}" => files.{_ident(t.dd)}.clone(),' for t in spec.tables],
+        '        other => unreachable!("table {other}"),',
+        "    };",
+        '    Database::open(TABLES, &path).expect("the tables")',
+        "}",
+        "",
+    ]
 
 
 def generated_mod_rs(spec: ProgramSpec, items: list[Slot]) -> tuple[str, str]:
@@ -737,15 +770,19 @@ def lib_rs(spec: ProgramSpec) -> str:
         "pub mod generated;",
         "",
         "pub use cobol_record::runtime::{exit_code, Clock, Stop};",
+        *(["use cobol_sql::Database;"] if spec.sql else []),
         "pub use generated::files::Files;",
         "use generated::storage::Storage;",
         "use std::io::Write;",
         "",
-        "/// The program: its output, clock, files and storage.",
+        "/// The program: its output, clock, files"
+        + (", database" if spec.sql else "")
+        + " and storage.",
         "pub struct Program<W: Write> {",
         "    out: W,",
         "    clock: Clock,",
         "    files: Files,",
+        *(["    db: Database,"] if spec.sql else []),
         "    s: Storage,",
         "}",
         "",
@@ -755,6 +792,7 @@ def lib_rs(spec: ProgramSpec) -> str:
         "        Program {",
         "            out,",
         "            clock,",
+        *(["            db: generated::files::database(&files),"] if spec.sql else []),
         "            files,",
         "            s: Storage::new(parm),",
         "        }",
@@ -922,6 +960,7 @@ def cargo_toml(
     license: str | None,
     cics_runtime: str | None = None,
     linked: dict[str, str] | None = None,
+    sql_runtime: str | None = None,
 ) -> str:
     lines = [
         "[package]",
@@ -937,6 +976,7 @@ def cargo_toml(
         "[dependencies]",
         f'cobol-record = {{ path = "{runtime}" }}',
         *([f'cobol-cics = {{ path = "{cics_runtime}" }}'] if cics_runtime else []),
+        *([f'cobol-sql = {{ path = "{sql_runtime}" }}'] if sql_runtime else []),
         *[f'{name} = {{ path = "{path}" }}' for name, path in (linked or {}).items()],
         "",
         "[dev-dependencies]",
@@ -1125,6 +1165,53 @@ def brief_md(
     return "\n".join(out)
 
 
+def sql_md(spec: ProgramSpec) -> str:
+    """What the brief adds for a program with EXEC SQL."""
+
+    assert spec.sql is not None
+    on = "self.cics" if spec.online else "self.db"
+    out = f"""
+## EXEC SQL
+
+The original's EXEC SQL runs on `cobol-sql`, a model of Db2 for z/OS that
+says what of it is there; the port runs on the same one. `{on}.sql(text,
+hosts, into)` runs a statement: `text` as below, a `?` for each host
+variable, with those it reads in `hosts` and those it sets in `into`, in
+order, each its item's bytes as the type below (`Host::char(bytes)`,
+`Into::char(bytes)`, `varchar`, `smallint`, `integer`,
+`decimal(bytes, digits, scale)`; a VARCHAR's bytes are its group's, the
+halfword length first). It returns SQLCODE. A host variable keeps what it
+had when the row is not there, or the statement fails.
+
+"""
+    if spec.online:
+        out += """- The SQLCA is `self.cics.sqlca()`: `code()`, `errm()` (the 72 bytes
+  of SQLERRM), `errd(n)`, `state()`; the program's INITIALIZE of it is not
+  modelled, and none is needed: every statement sets it.
+- A program that ends its task commits, one that abends rolls back, and
+  SYNCPOINT does as it says; `self.cics` does all three.
+- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+  item the original passes as the length on, whatever the item's own size.
+"""
+    else:
+        out += """- The SQLCA is `self.db.db.sqlca`: `code()`, `errm()` (the 72 bytes of
+  SQLERRM), `errd(n)`, `state()`.
+- The database commits and writes its tables when `Program` is dropped.
+"""
+    out += """- After a statement RETURN-CODE is 0, whatever it was before.
+
+| At | Statement | Reads | Sets |
+| --- | --- | --- | --- |
+"""
+    types = spec.sql.types
+    for s in spec.sql.statements:
+        hosts, into = (
+            ", ".join(f"{h} {types[h]}" for h in names) for names in (s.hosts, s.into)
+        )
+        out += f"| {s.file}:{s.line} | `{s.text}` | {hosts} | {into} |\n"
+    return out
+
+
 # --------------------------------------------------------------------------
 # generate
 # --------------------------------------------------------------------------
@@ -1204,6 +1291,8 @@ def generate(
     brief = brief_md(spec, items, probe_error, mismatches)
     if spec.online:
         brief += online.brief_md(spec)
+    if spec.sql:
+        brief += sql_md(spec)
     _write(out / "BRIEF.md", brief)
     cics_runtime = _relative(CICS_RUNTIME, out) if spec.online else None
     owned = {
@@ -1214,6 +1303,7 @@ def generate(
             cics_runtime,
             # The ports of the subprograms it CALLs, next to it.
             {crate_name(n): f"../{crate_name(n)}" for n in spec.linked},
+            _relative(SQL_RUNTIME, out) if spec.sql and not spec.online else None,
         ),
         out / "src" / "lib.rs": online.lib_rs(spec) if spec.online else lib_rs(spec),
         out / "src" / "main.rs": (
@@ -1344,9 +1434,9 @@ def record_goldens(
 
 
 def batch_programs(scanned: estate.Estate) -> list[str]:
-    """Programs without EXEC CICS, EXEC SQL, IMS or MQ."""
+    """Programs without EXEC CICS, IMS or MQ."""
 
-    return sorted(p.name for p in scanned.programs if not p.kinds)
+    return sorted(p.name for p in scanned.programs if p.kinds in ([], ["SQL"]))
 
 
 @dataclass

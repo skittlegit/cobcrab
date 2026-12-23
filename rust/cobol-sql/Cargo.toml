@@ -1,0 +1,7 @@
+[package]
+name = "cobol-sql"
+version = "0.1.0"
+description = "A model of the Db2 SQL CardDemo's programs use, shared by the GnuCOBOL build of the original and its Rust port"
+edition.workspace = true
+license.workspace = true
+publish = false

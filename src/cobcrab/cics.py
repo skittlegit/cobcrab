@@ -19,7 +19,8 @@ translator does, for a model of CICS instead of CICS:
 The translated text is compiled in cobc's variable format (columns 8 to
 250), so a CALL longer than the command it replaces still fits on its
 lines; columns 73 to 80 of every source and copybook, sequence numbers in
-CardDemo, are blanked first.
+CardDemo, are blanked first. A program's EXEC SQL is translated before its
+EXEC CICS (``sql``), and its Db2 tables are part of the region.
 
 A subprogram the programs CALL is linked in as it is, and CANCELed after
 each task with the program that CALLed it. A session can also run one
@@ -46,7 +47,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copybook, estate, oracle, program
+from . import copybook, estate, oracle, program, sql
 
 ROOT = Path(__file__).resolve().parents[2]
 CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
@@ -165,13 +166,15 @@ class Block:
     text: str  # between them
 
 
-def blocks(lines: list[str]) -> list[Block]:
+def blocks(lines: list[str], kind: str = "CICS") -> list[Block]:
+    """Every ``EXEC kind`` ... ``END-EXEC``."""
+
     out: list[Block] = []
     i = 0
     while i < len(lines):
         line = lines[i]
         area = line[7:]
-        m = None if _is_comment(line) else re.search(r"\bEXEC\s+CICS\b", area, re.I)
+        m = None if _is_comment(line) else re.search(rf"\bEXEC\s+{kind}\b", area, re.I)
         if not m:
             i += 1
             continue
@@ -188,7 +191,9 @@ def blocks(lines: list[str]) -> list[Block]:
             while i < len(lines) and _is_comment(lines[i]):
                 i += 1
             if i >= len(lines):
-                raise TranslationError(f"line {first + 1}: EXEC CICS without END-EXEC")
+                raise TranslationError(
+                    f"line {first + 1}: EXEC {kind} without END-EXEC"
+                )
             rest = lines[i][7:]
         i += 1
     return out
@@ -393,6 +398,7 @@ class Region:
     sysid: str = "CICS"
     paths: dict[str, PathDef] = field(default_factory=dict)
     programs: list[str] = field(default_factory=list)  # every one defined
+    tables: dict[str, sql.Table] = field(default_factory=dict)  # Db2's, by image
 
 
 def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
@@ -496,13 +502,26 @@ def region(scanned: estate.Estate) -> Region:
 MAIN = "CICSMAIN"
 
 
+def _back(length: int, code: str) -> str:
+    """Tell the model what the program leaves in what it was given."""
+
+    return f"""\
+                       MOVE {code} TO CICS-CODE
+                       MOVE {length} TO CICS-LENGTH
+                       CALL 'CICSBACK' USING CICS-PROGRAM CICS-COMMAREA
+                           CICS-LENGTH CICS-CODE
+"""
+
+
 def main_source(
     programs: list[str],
     linked: Sequence[str] = (),
     linkage: Mapping[str, list[int]] | None = None,
+    given_back: Mapping[str, int] | None = None,
 ) -> str:
     """``linked``: the subprograms the programs CALL. ``linkage``: the
-    lengths of the items each of ``programs`` that is a subprogram takes."""
+    lengths of the items each of ``programs`` that is a subprogram takes.
+    ``given_back``: the length of the commarea of each that others LINK to."""
 
     calls = ""
     for p in programs:
@@ -510,18 +529,15 @@ def main_source(
         calls += f"                   WHEN '{p}'\n"
         if lengths is None:
             calls += f"                       CALL '{p}' USING DFHEIBLK CICS-COMMAREA\n"
+            if p in (given_back or {}):
+                calls += _back((given_back or {})[p], "0")
         else:
             calls += f"                       CALL '{p}' USING\n"
             at = 1
             for n in lengths:
                 calls += f"                           CICS-COMMAREA({at}:{n})\n"
                 at += n
-            calls += f"""\
-                       MOVE RETURN-CODE TO CICS-CODE
-                       MOVE {at - 1} TO CICS-LENGTH
-                       CALL 'CICSBACK' USING CICS-PROGRAM CICS-COMMAREA
-                           CICS-LENGTH CICS-CODE
-"""
+            calls += _back(at - 1, "RETURN-CODE")
         for name in (p, *linked):
             calls += f"                       CANCEL '{name}'\n"
     return f"""\
@@ -566,12 +582,18 @@ def staticlib() -> Path:
     return target / "release" / "libcobol_cics.a"
 
 
-def _copy_copybooks(
+def _translated(
     scanned: estate.Estate, p: estate.Program, copies: Path, copied: dict[str, str]
-) -> None:
-    """The program's copybooks into ``copies``, columns past 72 blanked:
-    the translated source is compiled in variable format."""
+) -> tuple[Translation, list[str]]:
+    """The program translated, and its lines of ``SQL.TAB``; its copybooks
+    into ``copies``, columns past 72 blanked: the translated source is
+    compiled in variable format. Raises TranslationError and SqlError."""
 
+    prepared = sql.prepare(scanned, p) if sql.uses(p) else None
+    text = prepared.source if prepared else strip_columns(p.source.text)
+    done = Translation(text, [], [])
+    if any(e.kind == "CICS" for e in p.execs):
+        done = translate(p.name, text)
     for c in p.copies:
         if c.resolved is None:
             continue
@@ -580,21 +602,23 @@ def _copy_copybooks(
             raise ValueError(f"two copybooks named {path.name}")
         text = strip_columns(path.read_text(encoding="latin-1"))
         (copies / path.name).write_text(text, encoding="latin-1")
+    if prepared:
+        sql.copybook_files(prepared, copies)
+    return done, prepared.table if prepared else []
 
 
 def translated_source(
     scanned: estate.Estate, p: estate.Program, work: Path
 ) -> tuple[Path, Path]:
     """The program translated, and its copybooks, under ``work``, for cobc
-    in variable format (``-fformat=variable -I <copybooks>``): (source,
-    copybook directory). Raises TranslationError."""
+    with ``sql.FLAGS`` and ``-I <copybooks>``: (source, copybook directory).
+    Raises TranslationError and SqlError."""
 
     copies = work / "copy"
     copies.mkdir(parents=True, exist_ok=True)
     for f in CICS.iterdir():
         shutil.copyfile(f, copies / f.name)
-    _copy_copybooks(scanned, p, copies, {})
-    t = translate(p.name, strip_columns(p.source.text))
+    t, _ = _translated(scanned, p, copies, {})
     source = work / f"{p.name}.cbl"
     source.write_text(t.text, encoding="latin-1", newline="\n")
     return source, copies
@@ -606,6 +630,13 @@ class Build:
     programs: list[str]
     table: Path
     translations: dict[str, Translation] = field(default_factory=dict)
+
+    def tables(self, run_dir: Path) -> None:
+        """Put what the model reads the commands from in a run's directory."""
+
+        for name in ("CICS.TAB", "SQL.TAB"):
+            if (self.table.parent / name).exists():
+                shutil.copyfile(self.table.parent / name, run_dir / name)
 
 
 def build(
@@ -627,6 +658,7 @@ def build(
     sources: list[Path] = []
     translations: dict[str, Translation] = {}
     table: list[str] = []
+    statements: list[str] = []
     seen: set[str] = set()
     queue = list(programs)
     while queue:
@@ -637,35 +669,42 @@ def build(
         p = scanned.program(name)
         if p is None:
             raise ValueError(f"{name} is not in the estate")
-        _copy_copybooks(scanned, p, copies, copied)
-        text = strip_columns(p.source.text)
-        if any(e.kind == "CICS" for e in p.execs):
-            t = translate(name, text)
+        t, found = _translated(scanned, p, copies, copied)
+        statements += found
+        if t.commands:
             translations[name] = t
             table += t.table
-            text = t.text
         out = work / f"{name}.cbl"
-        out.write_text(text, encoding="latin-1", newline="\n")
+        out.write_text(t.text, encoding="latin-1", newline="\n")
         sources.append(out)
         queue += [
             c.target
             for c in p.calls
             if c.via == "call" and c.target and c.target not in program.SERVICES
         ]
+    specs = [program.of(scanned, name) for name in programs]
     linkage = {
-        name: [r.layout.length for r in program.of(scanned, name).linkage if r.layout]
-        for name in programs
-        if name not in translations
+        s.name: [r.layout.length for r in s.linkage if r.layout]
+        for s in specs
+        if s.name not in translations
+    }
+    given_back = {
+        s.name: area.layout.length
+        for s in specs
+        if s.given_back and (area := s.record("DFHCOMMAREA")) and area.layout
     }
     linked = sorted(seen - set(programs))
     (work / f"{MAIN}.cbl").write_text(
-        main_source(programs, linked, linkage), encoding="ascii"
+        main_source(programs, linked, linkage, given_back), encoding="ascii"
     )
     (work / "CICS.TAB").write_text("\n".join(table) + "\n", encoding="latin-1")
+    if statements:
+        text = "\n".join(statements) + "\n"
+        (work / "SQL.TAB").write_text(text, encoding="latin-1")
     flags = (
         "-std=ibm",
         *oracle.SIGN_FLAGS[sign],
-        "-fformat=variable",
+        *sql.FLAGS,
         "-fstatic-call",
         "-I",
         str(copies),
@@ -697,12 +736,17 @@ class Input:
 
 @dataclass
 class Session:
-    datasets: dict[str, bytes]  # CICS FILE name -> records, end to end
+    # CICS FILE name or Db2 table -> records, end to end; a file left out is
+    # not in the region, a table left out is stopped.
+    datasets: dict[str, bytes]
     inputs: list[Input]
     now: tuple[int, int, int, int, int, int] = (2022, 7, 19, 1, 2, 3)
     # Whether the region has the programs defined in it: if not, an XCTL to
     # any but the session's own is PGMIDERR.
     others: bool = False
+    # What else is going on in Db2: "", "locked" by another application, or
+    # Db2 is "down" (``cobol_sql::Around``).
+    db2: str = ""
 
 
 def session_text(reg: Region, programs: list[str], s: Session) -> str:
@@ -715,11 +759,16 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
     if s.others:
         lines += [f"elsewhere {p}" for p in reg.programs if p not in programs]
     lines += [f"transaction {t} {p}" for t, p in sorted(reg.transactions.items())]
-    for name in sorted(s.datasets):
+    for name in sorted(s.datasets.keys() - reg.tables.keys()):
         f = reg.files[name]
         lines.append(f"dataset {name} {f.reclen} {f.keyoff} {f.keylen} {name}.IMG")
     for p in sorted(reg.paths.values(), key=lambda p: p.name):
         lines.append(f"path {p.name} {p.base} {p.keyoff} {p.keylen}")
+    for name, t in sorted(reg.tables.items()):
+        image = f"{name}.IMG" if name in s.datasets else "-"
+        lines += t.definition(image).splitlines()
+    if s.db2:
+        lines.append(f"db2 {s.db2}")
     for m in sorted(reg.maps.values(), key=lambda m: m.name):
         lines.append(f"map {m.name} {m.length}")
         lines += [
@@ -794,7 +843,7 @@ def run(
     with ``-ftraceall`` writes the statements it runs."""
 
     prepare(run_dir, reg, b.programs, s)
-    shutil.copyfile(b.table, run_dir / "CICS.TAB")
+    b.tables(run_dir)
     env = oracle.environment(cob_current_date(s))
     if trace is not None:
         env.update(

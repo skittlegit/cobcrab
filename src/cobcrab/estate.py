@@ -24,6 +24,7 @@ PROC_SUFFIXES = {".prc", ".proc"}
 CSD_SUFFIXES = {".csd"}
 ASSEMBLER_SUFFIXES = {".asm"}
 CONTROL_SUFFIXES = {".ctl"}
+DDL_SUFFIXES = {".ddl"}  # Db2 table definitions
 _NOT_DATA = {".md", ".gitkeep"}
 
 # Copybooks and programs supplied by IBM products, never part of an estate.
@@ -1376,6 +1377,7 @@ class Estate:
     assembler: dict[str, SourceFile]
     data_files: list[Path]
     program_files: list[SourceFile]
+    ddl: list[SourceFile] = field(default_factory=list)
 
     def program(self, name: str) -> Program | None:
         return next((p for p in self.programs if p.name == name), None)
@@ -1446,4 +1448,5 @@ def load(root: Path) -> Estate:
         assembler,
         data_files,
         program_files,
+        [_read(p, root) for p in suffixed(DDL_SUFFIXES)],
     )

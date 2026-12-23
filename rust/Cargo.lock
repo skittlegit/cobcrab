@@ -104,6 +104,9 @@ dependencies = [
 [[package]]
 name = "cobol-cics"
 version = "0.1.0"
+dependencies = [
+ "cobol-sql",
+]
 
 [[package]]
 name = "cobol-decimal"
@@ -125,6 +128,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobol-sql"
+version = "0.1.0"
+
+[[package]]
 name = "cobol-wasm"
 version = "0.1.0"
 dependencies = [
@@ -136,6 +143,15 @@ name = "cobswait"
 version = "0.1.0"
 dependencies = [
  "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "cobtupdt"
+version = "0.1.0"
+dependencies = [
+ "cobol-record",
+ "cobol-sql",
  "serde_json",
 ]
 
@@ -168,6 +184,15 @@ dependencies = [
 
 [[package]]
 name = "comen01c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "copaus2c"
 version = "0.1.0"
 dependencies = [
  "cobol-cics",
@@ -219,6 +244,24 @@ dependencies = [
  "cobol-cics",
  "cobol-record",
  "csutldtc",
+ "serde_json",
+]
+
+[[package]]
+name = "cotrtlic"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "cotrtupc"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
  "serde_json",
 ]
 

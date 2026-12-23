@@ -219,6 +219,6 @@ cost come second.
 
 - Automatic approval of rules or fixes.
 - A website for uploads. "Upload" is a command that takes a PDF or text file.
-- DB2, IMS and MQ programs, which cobcrab still reports as blocked.
+- IMS and MQ programs, which cobcrab still reports as blocked. Db2 came with X9.
 - Target languages other than Rust.
 - Any model other than Claude.

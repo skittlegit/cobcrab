@@ -60,6 +60,7 @@ from .scenarios import (
     _data_layout,
     _items,
     negative_zero,
+    possible,
     sysin_lines,
 )
 
@@ -73,10 +74,14 @@ Lines = set[tuple[str, int]]
 # --------------------------------------------------------------------------
 
 
-def parse_trace(text: str, root: Path) -> list[tuple[str, int]]:
+def parse_trace(
+    text: str, root: Path, names: dict[str, str] | None = None
+) -> list[tuple[str, int]]:
     """(file, line) of every statement a ``TRACE_FORMAT`` trace shows ran,
     in the order they ran, with files relative to the estate root (others,
-    such as the PARM driver and stubs, are left out)."""
+    such as the PARM driver and stubs, are left out). ``names``: a compiled
+    file's name to its path in the estate, for a program translated first
+    (every line kept where it was)."""
 
     root = root.resolve()
     current: str | None = None
@@ -84,6 +89,9 @@ def parse_trace(text: str, root: Path) -> list[tuple[str, int]]:
     for line in text.splitlines():
         if line.startswith("Source:"):
             path = line.split("'")[1] if "'" in line else ""
+            if names is not None:
+                current = names.get(Path(path).name)
+                continue
             try:
                 current = Path(path).resolve().relative_to(root).as_posix()
             except ValueError:
@@ -139,7 +147,11 @@ def traced_run(
         shutil.rmtree(run_dir, ignore_errors=True)
     text = trace.read_text(errors="replace") if trace.exists() else ""
     trace.unlink(missing_ok=True)
-    return outcome, paths(parse_trace(text, root))
+    names = None
+    if build.spec.sql:
+        names = {Path(f).name: f for f, _ in build.spec.statements}
+        names[f"{build.spec.name}.cbl"] = build.spec.path
+    return outcome, paths(parse_trace(text, root, names))
 
 
 # --------------------------------------------------------------------------
@@ -246,6 +258,8 @@ class Mutator:
         self.sign = sign
         # Boundaries the last ``mutate`` put a comparison on: (where, op, how).
         self.landed: set[tuple[str, str, str]] = set()
+        # Files without which the program never ends: not dropped.
+        self.needed: set[str] = set()
 
     # scenarios <-> records
 
@@ -270,6 +284,7 @@ class Mutator:
                 files[dd] = self._assemble(self.inputs[dd], case.rows[dd])
                 files[dd] += case.tails.get(dd, b"")
         ordered = {f.dd: files[f.dd] for f in self.spec.files if f.dd in files}
+        ordered = possible(self.spec, ordered)
         ordered |= {dd: d for dd, d in case.tails.items() if dd not in self.inputs}
         return Scenario(name, ordered, case.parm, case.now)
 
@@ -375,7 +390,7 @@ class Mutator:
 
     def _drop(self, case: _Case) -> None:
         dd = self.rng.choice(sorted(self.inputs))
-        if self.rng.random() < 0.5:
+        if self.rng.random() < 0.5 and dd not in self.needed:
             case.rows.pop(dd, None)
         else:
             case.rows[dd] = []
@@ -610,6 +625,7 @@ def explore(
         for case, got in zip(base, pool.map(run, base), strict=True):
             if got is None:
                 timed_out += 1
+                mutator.needed |= mutator.inputs.keys() - case.files.keys()
                 continue
             outcomes[case.name] = got[0]
             corpus.append(case)

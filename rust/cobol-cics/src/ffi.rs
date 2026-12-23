@@ -18,6 +18,11 @@
 //! `HANDLED=A,B` lists the conditions a HANDLE CONDITION before the command
 //! branches on (the translation branches; the model only does not abend).
 //!
+//! Each `EXEC SQL` is a `CALL 'SQLCALL' USING SQLCA BY CONTENT '<id>' BY
+//! REFERENCE <host variables>` (`cobcrab.sql`), its lines in `SQL.TAB`. A
+//! batch program's run on tables of its own; an online one's on the
+//! session's.
+//!
 //! A generated main program (`CICSMAIN`) calls `CICSNEXT` for the program
 //! to run, calls it, CANCELs it (so the next call gets fresh storage, as
 //! CICS gives each task), and asks again. At the end of the session the
@@ -25,6 +30,7 @@
 //! working directory, where `SESSION` and `CICS.TAB` are read from.
 
 use crate::{resp, Cics};
+use cobol_sql::{Database, Host, Into, Sqlca, Type};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -302,7 +308,17 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             resp
         }
         "FORMATTIME" => {
-            let sep = |name| c.bytes(name).and_then(|s| s.first().copied());
+            // DATESEP and TIMESEP without a value are IBM's: / and :.
+            let sep = |name| match c.option(name) {
+                Some(Value::Flag) if name == "DATESEP" => Some(b'/'),
+                Some(Value::Flag) => Some(b':'),
+                _ => c.bytes(name).and_then(|s| s.first().copied()),
+            };
+            if let Some(mut date) = c.area("MMDDYY", None) {
+                let resp = cics.formattime_mmddyy(&mut date, sep("DATESEP"));
+                c.store("MMDDYY", &date);
+                return resp;
+            }
             let mut date = c.area("YYYYMMDD", None);
             let mut time = c.area("TIME", None);
             let resp = cics.formattime(
@@ -395,6 +411,169 @@ pub unsafe extern "C" fn CEEDAYS(
     let (day, token) = state.cics.ceedays(text(date), text(picture));
     std::ptr::copy_nonoverlapping(day.as_ptr(), lilian, 4);
     std::ptr::copy_nonoverlapping(token.as_ptr(), feedback, 12);
+    0
+}
+
+/// The message of a SQLCODE (`Cics::dsntiac`): its return code.
+///
+/// # Safety
+///
+/// The pointers are what a program CALLs DSNTIAC with: the EIB, its
+/// commarea, the SQLCA, a message area and the length of its lines, which
+/// DSNTIAC reads as a fullword whatever the program declares.
+#[no_mangle]
+pub unsafe extern "C" fn DSNTIAC(
+    _eib: *const u8,
+    _commarea: *const u8,
+    _sqlca: *const u8,
+    _message: *mut u8,
+    lrecl: *const [u8; 4],
+) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.as_mut().expect("CICSNEXT runs first");
+    state.cics.dsntiac(*lrecl)
+}
+
+/// A statement of `SQL.TAB`, a line each, tab-separated: the id, the
+/// statement, and the types of the host variables it reads and of those it
+/// sets, each list separated by semicolons.
+#[derive(Clone)]
+struct Sql {
+    text: String,
+    hosts: Vec<Type>,
+    into: Vec<Type>,
+}
+
+/// The statements, and a batch run's database: its tables are defined in
+/// `TABLES` and are files of their names, in the working directory.
+struct Statements {
+    table: HashMap<Vec<u8>, Sql>,
+    batch: Option<Database>,
+}
+
+static SQL: Mutex<Option<Statements>> = Mutex::new(None);
+
+extern "C" {
+    fn atexit(f: extern "C" fn()) -> i32;
+}
+
+/// The end of a batch run: STOP RUN exits, and the unit of work commits.
+extern "C" fn close() {
+    let mut guard = SQL.lock().unwrap();
+    if let Some(run) = guard.as_mut().and_then(|s| s.batch.as_mut()) {
+        run.close().expect("the tables written");
+    }
+}
+
+fn statements(batch: bool) -> Statements {
+    let text = std::fs::read_to_string("SQL.TAB").expect("SQL.TAB");
+    let types = |list: &str| {
+        let each = list.split(';').filter(|t| !t.is_empty());
+        let ty = |t: &str| Type::parse(&t.split(' ').collect::<Vec<_>>()).expect("a type");
+        each.map(ty).collect::<Vec<_>>()
+    };
+    let mut table = HashMap::new();
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, text, hosts, into] = fields[..] else {
+            panic!("SQL.TAB: {line}");
+        };
+        let sql = Sql {
+            text: text.to_string(),
+            hosts: types(hosts),
+            into: types(into),
+        };
+        table.insert(id.as_bytes().to_vec(), sql);
+    }
+    let batch = batch.then(|| {
+        let tables = std::fs::read_to_string("TABLES").expect("TABLES");
+        unsafe { atexit(close) };
+        Database::open(&tables, &|name| name.into()).unwrap_or_else(|e| panic!("{e}"))
+    });
+    Statements { table, batch }
+}
+
+/// One `EXEC SQL` statement: `id` names its line in `SQL.TAB`; its host
+/// variables follow, those it reads and then those it sets. It returns 0,
+/// which goes to RETURN-CODE.
+///
+/// # Safety
+///
+/// `sqlca` is `sql/SQLCA.cpy`'s, and cobc passes the host variables
+/// `SQL.TAB` describes, by reference; the translation passes no more than 32.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn SQLCALL(
+    sqlca: *mut u8,
+    id: *const u8,
+    a0: *mut u8,
+    a1: *mut u8,
+    a2: *mut u8,
+    a3: *mut u8,
+    a4: *mut u8,
+    a5: *mut u8,
+    a6: *mut u8,
+    a7: *mut u8,
+    a8: *mut u8,
+    a9: *mut u8,
+    a10: *mut u8,
+    a11: *mut u8,
+    a12: *mut u8,
+    a13: *mut u8,
+    a14: *mut u8,
+    a15: *mut u8,
+    a16: *mut u8,
+    a17: *mut u8,
+    a18: *mut u8,
+    a19: *mut u8,
+    a20: *mut u8,
+    a21: *mut u8,
+    a22: *mut u8,
+    a23: *mut u8,
+    a24: *mut u8,
+    a25: *mut u8,
+    a26: *mut u8,
+    a27: *mut u8,
+    a28: *mut u8,
+    a29: *mut u8,
+    a30: *mut u8,
+    a31: *mut u8,
+) -> i32 {
+    let args = [
+        a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19,
+        a20, a21, a22, a23, a24, a25, a26, a27, a28, a29, a30, a31,
+    ];
+    let mut guard = STATE.lock().unwrap();
+    let mut sql = SQL.lock().unwrap();
+    let sql = sql.get_or_insert_with(|| statements(guard.is_none()));
+    let key = std::slice::from_raw_parts(id, 12);
+    let missing = || panic!("{} is not in SQL.TAB", String::from_utf8_lossy(key));
+    let statement = sql.table.get(key).unwrap_or_else(missing).clone();
+    // Copies: an item can be read and set by one statement.
+    let bytes = |(ty, at): (&Type, &*mut u8)| {
+        let bytes = std::slice::from_raw_parts(*at, ty.width());
+        (*ty, bytes.to_vec())
+    };
+    let (read, set) = args.split_at(statement.hosts.len());
+    let read: Vec<_> = statement.hosts.iter().zip(read).map(bytes).collect();
+    let mut into: Vec<_> = statement.into.iter().zip(set).map(bytes).collect();
+    let hosts: Vec<Host> = read.iter().map(|(ty, b)| Host(*ty, b)).collect();
+    let mut rows: Vec<Into> = into.iter_mut().map(|(ty, b)| Into(*ty, b)).collect();
+    let left = match (guard.as_mut(), sql.batch.as_mut()) {
+        (Some(state), _) => {
+            state.cics.sql(&statement.text, &hosts, &mut rows);
+            state.cics.sqlca().clone()
+        }
+        (None, Some(run)) => {
+            run.sql(&statement.text, &hosts, &mut rows);
+            run.db.sqlca.clone()
+        }
+        (None, None) => unreachable!("a run is one or the other"),
+    };
+    for ((_, bytes), at) in into.iter().zip(set) {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), *at, bytes.len());
+    }
+    std::ptr::copy_nonoverlapping(left.0.as_ptr(), sqlca, Sqlca::LEN);
     0
 }
 

@@ -27,6 +27,7 @@ RUNNABLE = {
     "CBTRN02C",
     "CBTRN03C",
     "COBSWAIT",
+    "COBTUPDT",  # its Db2 tables on the model (X9)
 }
 COBC_REJECTS = {"CBEXPORT", "CBIMPORT", "CBSTM03A"}
 
@@ -90,6 +91,8 @@ _REDEFINED = """\
        01  FILLER REDEFINES WS-TS.
            05  WS-YEAR            PIC X(4).
            05  FILLER             PIC X(6).
+       01  WS-HEAD REDEFINES WS-TS PIC X(4).
+       01  WS-CENTURY REDEFINES WS-HEAD PIC X(2).
        PROCEDURE DIVISION.
            DISPLAY WS-YEAR
            GOBACK.
@@ -103,6 +106,8 @@ def test_probe_source_names_filler_records_and_cuts_the_procedure(tmp_path):
     items = scaffold.slots(spec, "ebcdic")
     view = next(s for s in items if s.record.name == "FILLER")
     assert (view.ident, view.view_of) == ("filler_6", "ws_ts")
+    # A redefinition of a redefinition shares the first one's bytes.
+    assert [s.view_of for s in items] == [None] + ["ws_ts"] * 3
     source = scaffold.probe_source(spec, tmp_path, ["WS-TS", "F00006"])
     lines = source.splitlines()
     assert lines[5] == "       01  F00006 REDEFINES WS-TS."
@@ -191,14 +196,16 @@ def checked(tmp_path_factory) -> tuple[Path, dict[str, scaffold.Row]]:
 def test_every_batch_program_gets_a_scaffold_that_builds(checked):
     _, rows = checked
     # Not CSUTLDTC, which only CICS programs CALL: it runs in sessions (X8).
-    assert len(rows) == 13 and "CSUTLDTC" not in rows
+    assert len(rows) == 14 and "CSUTLDTC" not in rows
     assert [n for n, r in rows.items() if not r.built] == []
     assert [m for r in rows.values() for m in r.mismatches] == []
     assert {n for n, r in rows.items() if r.probe_error} == COBC_REJECTS
     recorded = {n: r.goldens for n, r in rows.items() if r.goldens is not None}
     assert set(recorded) == RUNNABLE
     assert min(recorded.values()) >= 25
-    assert all(not r.skipped for r in rows.values())
+    # COBTUPDT reads on for ever when its file does not open (X9).
+    skipped = {n: r.skipped for n, r in rows.items() if r.skipped}
+    assert skipped == {"COBTUPDT": ["missing-INPFILE"]}
     for name in RUNNABLE:
         done = rows[name].recorded
         assert done is not None and done.trace_differs == [], name

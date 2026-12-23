@@ -228,10 +228,10 @@ and fields typed. It keeps the ones that reach new code under
 `cobc -ftraceall`. `scaffold` and `gate` take online programs the same
 way as batch ones.
 
-Under the model, all 17 of CardDemo's CICS-only programs compile, and all 17
-are ported on their scaffolds and pass the gate: sign-on, menus, account view
-and update, bill payment, report request, and the card, transaction and user
-screens. So is the date subprogram they share. Each port:
+All 17 of CardDemo's programs that use CICS and nothing else compile under
+the model, are ported on their scaffolds and pass the gate: sign-on, menus,
+account view and update, bill payment, report request, and the card,
+transaction and user screens. So is the date subprogram they share. Each port:
 - gives the same commands, DISPLAY output and files as the original on its
   recorded sessions, and on 18 to 372 held-out ones;
 - is checked in every paragraph control can reach;
@@ -245,6 +245,23 @@ wipes the group id. [X7](docs/tasks/X7.md) and [X8](docs/tasks/X8.md) list
 them, and [X1](docs/tasks/X1.md) says what the model leaves out. The date
 service CEEDAYS, which GnuCOBOL does not have, is modelled from IBM's
 documentation and was not checked against a mainframe.
+
+## Programs with Db2 tables
+
+cobc cannot compile EXEC SQL either. `cobcrab.sql` does what Db2's
+precompiler does, for a small Rust model of Db2 (`rust/cobol-sql`): each
+statement becomes a CALL on the same source lines, and the port runs the same
+statement on the same model. The tables come from the estate's `CREATE TABLE`
+members. Now and then a session has a table locked or stopped, or Db2 down.
+
+CardDemo's four programs that use Db2, and neither IMS nor MQ, are ported this
+way and pass the gate: the transaction type list and update screens, the batch
+job that loads transaction types, and the fraud flag of an authorization. The
+model covers the SQL those four use, and a program with other SQL is reported
+as blocked. **It is written from IBM's documentation and was never compared
+with Db2**: a green gate says the port does what the original does on the
+model, not that the model is right. [X9](docs/tasks/X9.md) lists its choices,
+and the defects found in the originals.
 
 ## `cobol-decimal`
 
