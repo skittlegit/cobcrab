@@ -228,17 +228,20 @@ and fields typed. It keeps the ones that reach new code under
 `cobc -ftraceall`. `scaffold` and `gate` take online programs the same
 way as batch ones.
 
-The sign-on, COSGN00C (`rust/cosgn00c`), is ported on its scaffold and
-passes the gate:
-- 24 golden sessions;
-- 19 held-out sessions;
-- every paragraph, and 70 of its 71 statements;
-- a third of the cobc build's CPU time, with the same model linked into
-  both.
+Under the model, all 17 CICS-only programs compile, and nothing blocks 12
+of them. All 12 are ported on their scaffolds and pass the gate: sign-on,
+account view, bill payment, and the card, transaction and user screens. Each
+port:
+- gives the same commands, DISPLAY output and files as the original on its
+  recorded sessions, and on 33 to 189 held-out ones;
+- is checked in every paragraph control can reach;
+- takes 30 to 60% of the cobc build's CPU time, with the same model linked
+  into both.
 
-Under the model, all 17 CICS-only programs compile, and 12 can be
-explored. [docs/tasks/X1.md](docs/tasks/X1.md) has the details and what
-the model leaves out.
+A port keeps the original's defects. The card update wipes the card's CVV each
+time it saves, and the bill payment goes through even when the card is not
+found. [docs/tasks/X7.md](docs/tasks/X7.md) lists them, and
+[docs/tasks/X1.md](docs/tasks/X1.md) says what the model leaves out.
 
 ## `cobol-decimal`
 
@@ -296,7 +299,7 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 ## Licence
 
 MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
-The ports in `rust/` (`cbact01c` to `cbtrn03c`, `cobswait`, `cosgn00c`) and the
+The ports in `rust/` (the crates named after a CardDemo program) and the
 routine models in `routines/` are translations of CardDemo code, so they
 are derivative works under Apache-2.0. The ports' `LICENSE` and `NOTICE`
 come from CardDemo. A scaffold generated from CardDemo gets the same.

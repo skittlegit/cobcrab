@@ -233,6 +233,22 @@ def test_fall_through_and_sections_keep_paragraphs_alive():
     assert [p.name for p in dead_paragraphs(paragraphs)] == ["NEVER-PARA"]
 
 
+def test_a_paragraph_only_after_the_end_of_a_perform_is_dead():
+    # LAST-PARA is behind an EXIT that is only reached inside its PERFORM.
+    def para(name: str, line: int, **more) -> estate.Paragraph:
+        return estate.Paragraph(name, None, "cbl/X.cbl", line, **more)
+
+    paragraphs = [
+        para("MAIN", 1, performs=[("WORK", "WORK-EXIT")], falls_through=False),
+        para("WORK", 2, gotos=["WORK-EXIT"]),
+        para("WORK-EXIT", 3),
+        para("LAST-PARA", 4),
+    ]
+    assert [p.name for p in dead_paragraphs(paragraphs)] == ["LAST-PARA"]
+    paragraphs[0].gotos.append("WORK")  # reached outside the PERFORM too
+    assert dead_paragraphs(paragraphs) == []
+
+
 def test_next_sentence_inside_a_loop_is_a_hazard():
     main = estate.load(ESTATE).program("MAINPGM")
     assert main is not None

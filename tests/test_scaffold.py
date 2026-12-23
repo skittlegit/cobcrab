@@ -55,6 +55,10 @@ def test_paragraph_methods():
     )
     assert scaffold.paragraph_method("MAIN-PARA") == "main_para"
     assert scaffold.paragraph_method("TYPE") == "type_"
+    spec = program.load(FIXTURE, "MAINPGM")
+    spec.paragraphs.append(spec.paragraphs[1])  # a second 1000-READ
+    methods = [m for _, m in scaffold.paragraph_methods(spec)]
+    assert methods[1] == "p1000_read" and methods[-1] == "p1000_read_2"
 
 
 def test_field_encodings():
@@ -288,3 +292,56 @@ def test_blockers_say_what_no_port_can_get_around():
     tab, blocks = cbstm03a.blockers[:2]
     assert tab.startswith("cpy/CUSTREC.cpy:6: a tab takes the code past column 72")
     assert "SET ADDRESS OF PSA-BLOCK TO PSAPTR (cbl/CBSTM03A.CBL:266)" in blocks
+
+
+def test_accepted_lines_try_the_literals_the_program_compares_them_with(tmp_path):
+    """H9: H7's gate refused a right port of SMLLIM3 because no generated
+    line was ever its transaction type C."""
+
+    (tmp_path / "cbl").mkdir()
+    (tmp_path / "cbl" / "LIMITS.cbl").write_text(
+        "\n".join(
+            "       " + line
+            for line in [
+                "IDENTIFICATION DIVISION.",
+                "PROGRAM-ID. LIMITS.",
+                "DATA DIVISION.",
+                "WORKING-STORAGE SECTION.",
+                "01  WS-TYPE       PIC X(1).",
+                "01  WS-AMOUNT     PIC 9(5).",
+                "01  WS-FLAG       PIC X(1).",
+                "    88  WS-YES    VALUE 'Y'.",
+                "01  WS-MODE       PIC X(1).",
+                "PROCEDURE DIVISION.",
+                "1000-MAIN.",
+                "    ACCEPT WS-TYPE",
+                "    ACCEPT WS-AMOUNT",
+                "    ACCEPT WS-FLAG",
+                "    ACCEPT WS-MODE",
+                "    IF WS-TYPE = 'C' OR 'd'",
+                "       PERFORM 2000-CREDIT",
+                "    END-IF",
+                "    EVALUATE WS-MODE",
+                "       WHEN 'A' DISPLAY 'NOT A VALUE'",
+                "       WHEN 'B' CONTINUE",
+                "    END-EVALUATE",
+                "    STOP RUN.",
+                "2000-CREDIT.",
+                "    IF WS-YES DISPLAY WS-AMOUNT.",
+            ]
+        )
+        + "\n"
+    )
+    spec = program.load(tmp_path, "LIMITS")
+    assert spec.sysin == ["WS-TYPE", "WS-AMOUNT", "WS-FLAG", "WS-MODE"]
+    assert spec.sysin_literals == {
+        "WS-TYPE": ["C", "d"],
+        "WS-AMOUNT": [],
+        "WS-FLAG": ["Y"],
+        "WS-MODE": ["A", "B"],
+    }
+    made = scenarios.scenarios(spec, "ebcdic")[1:]
+    lines = [s.files[oracle.SYSIN].split(b"\n") for s in made]
+    first = [run[0] for run in lines]
+    assert first.count(b"C") >= 3 and first.count(b"d") >= 3
+    assert any(b"C" not in run[:1] and b"d" not in run[:1] for run in lines)

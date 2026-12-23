@@ -1,0 +1,15 @@
+[package]
+name = "cotrn01c"
+version = "0.1.0"
+description = "AWS CardDemo's COTRN01C transaction view screen in Rust, ported on its cobcrab scaffold and run on the CICS model"
+edition.workspace = true
+# A translation of CardDemo's COTRN01C.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+
+[dev-dependencies]
+serde_json = "1"

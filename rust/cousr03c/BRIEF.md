@@ -1,0 +1,129 @@
+# COUSR03C: translation brief
+
+Port `cbl/COUSR03C.cbl` to Rust in this crate, faithfully: the port must do
+what the GnuCOBOL 3.2 build of the original does (`-std=ibm`), byte for
+byte, defects included. `tests/goldens.rs` decides that; no reviewer
+and no model does.
+
+## Rules
+
+- Fill in `src/lib.rs`: `run` and one method per paragraph. Keep each
+  method's COBOL source comment; split or add helpers as you need.
+- Never edit `src/generated/` or `tests/goldens.*`; regenerate them with
+  `python -m cobcrab.scaffold new <estate> COUSR03C --out <here>`
+  and `... goldens ...`.
+- Numbers go through `cobol_record::cobol_decimal` (`Field`, `compute`,
+  `Store`), never floats. MOVE and arithmetic truncate high-order digits
+  unless the source says ROUNDED or ON SIZE ERROR.
+- A MOVE between numeric DISPLAY items copies bytes, whatever they hold:
+  `target.move_x(&mut source.y_stored())` (and put a signed source back
+  with `set_y_stored` when the pictures differ). Reading a value
+  (`x()`, a `Field`) is for arithmetic and comparisons only.
+- Arithmetic and comparisons on numeric items go through their unit
+  classes (`src/generated/units.rs`): `x_unit()`, `set_x_unit()` and
+  `cobol_record::units::Unit` (`add`, `subtract`, `compare`). A class
+  is what the estate's code adds, compares or moves together; mixing
+  two does not compile. A product or quotient (COMPUTE with `*`, `/`)
+  uses the fields, `.0`.
+- INITIALIZE of a record is its `initialize()`; READ into an FD area
+  is `file.read(record.as_bytes_mut())`.
+- Files go through `cobol_record::files`; status codes are GnuCOBOL's.
+- DISPLAY writes through `self.display`; FUNCTION CURRENT-DATE is
+  `self.clock.now()`; CALL 'CEE3ABD' is `Err(Stop::Abend(code))`.
+- A MOVE of an alphanumeric item to a numeric one is
+  `cobol_record::cobol_decimal::move_alphanumeric(bytes, &mut field)`.
+- Done when `cargo test`, `cargo clippy --all-targets -- -D warnings`
+  and `cargo fmt --check` pass. Never weaken a test to pass it; if the
+  port cannot match, say where and why.
+
+## Can the oracle run it
+
+Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md` says which paragraphs and statements of the original they run; no golden checks the statements it lists, so translate those with extra care. Passing the goldens is not the end: `cobcrab.gate` also runs the port on scenarios it has never seen and on the estate's own data.
+
+## Hazards
+
+None found.
+
+## Interface
+
+No PARM and no USING.
+
+## Files
+
+| SELECT | DD | Organization | Access | Opens | Record | Key | Status | Data in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Storage
+
+`self.s` in `src/lib.rs`; each record starts as cobc starts it.
+
+| Record | Where | Section | Bytes | Rust |
+| --- | --- | --- | --- | --- |
+| WS-VARIABLES | cbl/COUSR03C.cbl:35 | WORKING-STORAGE | 110 | `s.ws_variables` |
+| CARDDEMO-COMMAREA | cpy/COCOM01Y.cpy:19 | WORKING-STORAGE | 194 | `s.carddemo_commarea` |
+| COUSR3AI | cpy-bms/COUSR03.CPY:17 | WORKING-STORAGE | 324 | `s.cousr3ai` |
+| COUSR3AO | cpy-bms/COUSR03.CPY:85 | WORKING-STORAGE | 324 | `s.cousr3ao()`, a view of `cousr3ai` |
+| CCDA-SCREEN-TITLE | cpy/COTTL01Y.cpy:17 | WORKING-STORAGE | 120 | `s.ccda_screen_title` |
+| WS-DATE-TIME | cpy/CSDAT01Y.cpy:17 | WORKING-STORAGE | 58 | `s.ws_date_time` |
+| CCDA-COMMON-MESSAGES | cpy/CSMSG01Y.cpy:17 | WORKING-STORAGE | 100 | `s.ccda_common_messages` |
+| SEC-USER-DATA | cpy/CSUSR01Y.cpy:17 | WORKING-STORAGE | 80 | `s.sec_user_data` |
+
+## Paragraphs
+
+| Paragraph | Lines | Method |
+| --- | --- | --- |
+| MAIN-PARA | cbl/COUSR03C.cbl:82-141 | `main_para` |
+| PROCESS-ENTER-KEY | cbl/COUSR03C.cbl:142-173 | `process_enter_key` |
+| DELETE-USER-INFO | cbl/COUSR03C.cbl:174-196 | `delete_user_info` |
+| RETURN-TO-PREV-SCREEN | cbl/COUSR03C.cbl:197-212 | `return_to_prev_screen` |
+| SEND-USRDEL-SCREEN | cbl/COUSR03C.cbl:213-229 | `send_usrdel_screen` |
+| RECEIVE-USRDEL-SCREEN | cbl/COUSR03C.cbl:230-242 | `receive_usrdel_screen` |
+| POPULATE-HEADER-INFO | cbl/COUSR03C.cbl:243-266 | `populate_header_info` |
+| READ-USER-SEC-FILE | cbl/COUSR03C.cbl:267-304 | `read_user_sec_file` |
+| DELETE-USER-SEC-FILE | cbl/COUSR03C.cbl:305-340 | `delete_user_sec_file` |
+| CLEAR-CURRENT-SCREEN | cbl/COUSR03C.cbl:341-348 | `clear_current_screen` |
+| INITIALIZE-ALL-FIELDS | cbl/COUSR03C.cbl:349-359 | `initialize_all_fields` |
+
+## Commands
+
+```bash
+cargo test                                  # the goldens
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
+## Online: COUSR03C runs on the CICS model
+
+The original runs translated under cobc with the model `cobol-cics`
+links in; the port runs on the same model, so every EXEC CICS is a call
+on `self.cics` that logs what the original's would. The goldens compare
+that log, command by command, what each DISPLAYed, and the files
+afterwards.
+
+- EXEC CICS `X` is the `Cics` method of its name (`read`, `send_map`,
+  `return_`, `xctl`, ...), with the areas the command names; copy an
+  output area back into its record (`as_bytes_mut()`).
+- A command with RESP stores the code it returns (RESP2 is 0). One
+  without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
+  abends the task: `self.cics.unhandled(resp)?`.
+- RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
+  after the call (`Err(self.cics.abend(code).into())` for ABEND).
+- HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
+  active an abend goes to the label once: when a paragraph returns
+  `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and
+  if true runs the label's paragraph.
+- A FILE that is the path of an alternate index is read as the original
+  reads it: DUPKEY (15) when more than one record has the key.
+- What the program reads of DFHCOMMAREA past EIBCALEN is low-values.
+- EIBCALEN, EIBAID and the rest are `self.cics.eib`; DFHCOMMAREA is the
+  `commarea` the task was given. FUNCTION CURRENT-DATE is
+  `self.cics.current_date()`, the session's time.
+- DISPLAY is `self.cics.display(&[..])`. EIBAID by name is
+  `self.cics.eib.key()` (`"ENTER"`, `"PF3"`, ...).
+- `cobol_record::runtime` has what screens keep asking for: `blank` (`=
+  SPACES OR LOW-VALUES`), `before_space` (DELIMITED BY SPACE),
+  `string_into` (STRING), `literal` (a numeric literal to MOVE).
+- SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
+  CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
+- Each task starts from fresh storage, as the original does when the
+  region CANCELs it after each task.

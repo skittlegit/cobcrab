@@ -53,6 +53,7 @@ def test_rust_module_has_specs_accessors_and_tables():
     assert '"SAMPLE.cpy:16"' not in code  # lines are numbers, not strings
     assert "line: 16" in code
     assert "fn filler" not in code
+    assert "#![allow(dead_code)]" in code  # the table is small
 
 
 def test_initialize_skips_filler_and_redefines_views():

@@ -13,25 +13,8 @@ pub mod generated;
 
 pub use cobol_cics::{Abend, Cics, Leave};
 use cobol_record::cobol_decimal::{move_alphanumeric, Field, Pic, Usage};
+use cobol_record::runtime::{blank, literal};
 use generated::storage::Storage;
-
-/// A numeric literal moved to a numeric item (`MOVE -1 TO ...`).
-fn literal(value: &str) -> Field {
-    let Ok(field) = Field::with_value(Pic::new(9, 0, true, Usage::Display), value) else {
-        unreachable!("a literal of nine digits at most")
-    };
-    field
-}
-
-/// `item = SPACES OR LOW-VALUES`.
-fn blank(item: &[u8]) -> bool {
-    item.iter().all(|&b| b == b' ') || item.iter().all(|&b| b == 0)
-}
-
-/// WS-RESP-CD and WS-REAS-CD from a command with RESP and RESP2.
-fn fullword(value: i32) -> Field {
-    literal(&value.to_string())
-}
 
 /// The program in one task: the region and its storage, fresh each
 /// task. COSGN00C reads only EIBCALEN of the commarea it is given, never
@@ -108,13 +91,13 @@ impl Program<'_> {
             let mut o = self.s.cosgn0ao();
             o.as_bytes_mut().fill(0);
             self.s.set_cosgn0ao(&o);
-            self.s.cosgn0ai.set_useridl(&literal("-1"));
+            self.s.cosgn0ai.set_useridl(&literal(-1));
             self.send_signon_screen()?;
         } else {
-            let aid = self.cics.eib.aid();
-            if Some(aid) == cobol_cics::aid("ENTER") {
+            let key = self.cics.eib.key();
+            if key == "ENTER" {
                 self.process_enter_key()?;
-            } else if Some(aid) == cobol_cics::aid("PF3") {
+            } else if key == "PF3" {
                 let thanks = self.s.ccda_common_messages.ccda_msg_thank_you().to_vec();
                 self.s.ws_variables.set_ws_message(&thanks);
                 self.send_plain_text()?;
@@ -176,22 +159,22 @@ impl Program<'_> {
         let mut into = self.s.cosgn0ai.as_bytes().to_vec();
         let resp = self.cics.receive_map(b"COSGN0A", b"COSGN00", &mut into);
         self.s.cosgn0ai.as_bytes_mut().copy_from_slice(&into);
-        self.s.ws_variables.set_ws_resp_cd(&fullword(resp));
-        self.s.ws_variables.set_ws_reas_cd(&fullword(0));
+        self.s.ws_variables.set_ws_resp_cd(&literal(resp));
+        self.s.ws_variables.set_ws_reas_cd(&literal(0));
 
         if blank(self.s.cosgn0ai.useridi()) {
             self.s.ws_variables.set_ws_err_flg(b"Y");
             self.s
                 .ws_variables
                 .set_ws_message(b"Please enter User ID ...");
-            self.s.cosgn0ai.set_useridl(&literal("-1"));
+            self.s.cosgn0ai.set_useridl(&literal(-1));
             self.send_signon_screen()?;
         } else if blank(self.s.cosgn0ai.passwdi()) {
             self.s.ws_variables.set_ws_err_flg(b"Y");
             self.s
                 .ws_variables
                 .set_ws_message(b"Please enter Password ...");
-            self.s.cosgn0ai.set_passwdl(&literal("-1"));
+            self.s.cosgn0ai.set_passwdl(&literal(-1));
             self.send_signon_screen()?;
         }
 
@@ -419,8 +402,8 @@ impl Program<'_> {
         let mut into = self.s.sec_user_data.as_bytes().to_vec();
         let resp = self.cics.read(&dataset, &ridfld, &mut into, false);
         self.s.sec_user_data.as_bytes_mut().copy_from_slice(&into);
-        self.s.ws_variables.set_ws_resp_cd(&fullword(resp));
-        self.s.ws_variables.set_ws_reas_cd(&fullword(0));
+        self.s.ws_variables.set_ws_resp_cd(&literal(resp));
+        self.s.ws_variables.set_ws_reas_cd(&literal(0));
 
         match resp {
             0 => {
@@ -437,7 +420,7 @@ impl Program<'_> {
                     c.set_cdemo_from_program(&pgmname);
                     c.set_cdemo_user_id(&user);
                     c.set_cdemo_user_type(&kind);
-                    c.set_cdemo_pgm_context(&literal("0"));
+                    c.set_cdemo_pgm_context(&literal(0));
 
                     let program: &[u8] = if c.cdemo_user_type() == b"A" {
                         b"COADM01C"
@@ -452,7 +435,7 @@ impl Program<'_> {
                 self.s
                     .ws_variables
                     .set_ws_message(b"Wrong Password. Try again ...");
-                self.s.cosgn0ai.set_passwdl(&literal("-1"));
+                self.s.cosgn0ai.set_passwdl(&literal(-1));
                 self.send_signon_screen()?;
             }
             13 => {
@@ -460,7 +443,7 @@ impl Program<'_> {
                 self.s
                     .ws_variables
                     .set_ws_message(b"User not found. Try again ...");
-                self.s.cosgn0ai.set_useridl(&literal("-1"));
+                self.s.cosgn0ai.set_useridl(&literal(-1));
                 self.send_signon_screen()?;
             }
             _ => {
@@ -468,7 +451,7 @@ impl Program<'_> {
                 self.s
                     .ws_variables
                     .set_ws_message(b"Unable to verify the User ...");
-                self.s.cosgn0ai.set_useridl(&literal("-1"));
+                self.s.cosgn0ai.set_useridl(&literal(-1));
                 self.send_signon_screen()?;
             }
         }

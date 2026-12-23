@@ -5,9 +5,11 @@
 //! now 2022 07 19 01 02 03
 //! applid CARDDEMO
 //! sysid CICS
-//! program COSGN00C                  a program in the region
+//! program COSGN00C                  a program in the session
+//! elsewhere COMEN01C                a program in the region, not in the session
 //! transaction CC00 COSGN00C
 //! dataset USRSEC 80 0 8 USRSEC.IMG  name, record length, key offset and length, image
+//! path CXACAIX CCXREF 25 11         an alternate index's path: its base, key offset and length
 //! map COSGN0A 316                   a map's input area and its length
 //! field COSGN0A USERID 196 198 203 8    a field: where its L, F and I are, I's length
 //! input CC00 ENTER                  a transaction typed (or -), and the AID key
@@ -26,6 +28,15 @@ pub struct Dataset {
     pub keyoff: usize,
     pub keylen: usize,
     pub records: Vec<u8>,
+}
+
+/// The path of an alternate index: `base`'s records by another key, which
+/// need not be unique.
+#[derive(Clone, Debug, Default)]
+pub struct Path {
+    pub base: String,
+    pub keyoff: usize,
+    pub keylen: usize,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -64,8 +75,11 @@ pub struct Session {
     pub applid: String,
     pub sysid: String,
     pub programs: BTreeSet<String>,
+    /// Programs the region has and the session does not run.
+    pub elsewhere: BTreeSet<String>,
     pub transactions: BTreeMap<String, String>,
     pub datasets: Vec<Dataset>,
+    pub paths: BTreeMap<String, Path>,
     pub maps: BTreeMap<String, Map>,
     pub inputs: Vec<Input>,
 }
@@ -114,6 +128,17 @@ impl Session {
                 ["sysid", a] => s.sysid = a.to_string(),
                 ["program", p] => {
                     s.programs.insert(p.to_string());
+                }
+                ["elsewhere", p] => {
+                    s.elsewhere.insert(p.to_string());
+                }
+                ["path", name, base, keyoff, keylen] => {
+                    let path = Path {
+                        base: base.to_string(),
+                        keyoff: num(keyoff)?,
+                        keylen: num(keylen)?,
+                    };
+                    s.paths.insert(name.to_string(), path);
                 }
                 ["transaction", t, p] => {
                     s.transactions.insert(t.to_string(), p.to_string());

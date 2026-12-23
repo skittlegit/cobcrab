@@ -18,10 +18,19 @@
 //! - the terminal is a script of inputs (an AID key and the fields typed);
 //!   RECEIVE MAP builds the map's input area from the fields typed, and
 //!   SEND MAP records the output area;
+//! - CLEAR and the PA keys send no fields, so RECEIVE MAP is MAPFAIL;
+//! - an alternate index's path (`Path`) reads the base file's records by
+//!   another key: the first in base key order, DUPKEY if more have it.
+//!   Only READ is modelled on a path;
 //! - a task ends with RETURN (TRANSID and COMMAREA start the next input's
 //!   task, pseudo-conversationally), with XCTL (the next program runs in
 //!   the same task, with fresh storage) or with an abend, which ends the
-//!   session;
+//!   session. A program defined in the region but not in the session
+//!   (`elsewhere`) takes an XCTL and is not run;
+//! - HANDLE ABEND LABEL: an abend (a condition not handled, ABEND) goes to
+//!   the label once, not to the end of the task; a program check does not;
+//! - a commarea is followed by low-values: what a program finds past
+//!   EIBCALEN is not defined in CICS;
 //! - no recovery: SYNCPOINT ROLLBACK and abends back nothing out.
 //!
 //! Everything a program asks of CICS is a line of the session's log, with
@@ -34,7 +43,7 @@ use std::fmt::Write as _;
 pub mod ffi;
 pub mod session;
 
-pub use session::{Dataset, Input, Map, MapField, Session};
+pub use session::{Dataset, Input, Map, MapField, Path, Session};
 
 /// RESP values (IBM's DFHRESP).
 pub mod resp {
@@ -42,6 +51,7 @@ pub mod resp {
     pub const FILENOTFOUND: i32 = 12;
     pub const NOTFND: i32 = 13;
     pub const DUPREC: i32 = 14;
+    pub const DUPKEY: i32 = 15;
     pub const INVREQ: i32 = 16;
     pub const ENDFILE: i32 = 20;
     pub const LENGERR: i32 = 22;
@@ -55,6 +65,7 @@ pub mod resp {
             FILENOTFOUND => "FILENOTFOUND".into(),
             NOTFND => "NOTFND".into(),
             DUPREC => "DUPREC".into(),
+            DUPKEY => "DUPKEY".into(),
             INVREQ => "INVREQ".into(),
             ENDFILE => "ENDFILE".into(),
             LENGERR => "LENGERR".into(),
@@ -88,6 +99,11 @@ impl Eib {
     pub fn aid(&self) -> u8 {
         self.0[Self::AID]
     }
+    /// The key's name (`ENTER`, `PF3`, ...); empty for a byte that is none.
+    pub fn key(&self) -> &'static str {
+        let named = AIDS.iter().find(|(_, byte)| *byte == self.aid());
+        named.map_or("", |(name, _)| name)
+    }
     pub fn trnid(&self) -> &[u8] {
         &self.0[Self::TRNID..Self::TRNID + 4]
     }
@@ -101,39 +117,42 @@ impl Eib {
 }
 
 /// AID keys (`cics/DFHAID.cpy`): the byte EIBAID holds for each.
+const AIDS: [(&str, u8); 29] = [
+    ("ENTER", b'\''),
+    ("CLEAR", b'_'),
+    ("PA1", b'%'),
+    ("PA2", b'>'),
+    ("PA3", b','),
+    ("PF1", b'1'),
+    ("PF2", b'2'),
+    ("PF3", b'3'),
+    ("PF4", b'4'),
+    ("PF5", b'5'),
+    ("PF6", b'6'),
+    ("PF7", b'7'),
+    ("PF8", b'8'),
+    ("PF9", b'9'),
+    ("PF10", b':'),
+    ("PF11", b'#'),
+    ("PF12", b'@'),
+    ("PF13", b'A'),
+    ("PF14", b'B'),
+    ("PF15", b'C'),
+    ("PF16", b'D'),
+    ("PF17", b'E'),
+    ("PF18", b'F'),
+    ("PF19", b'G'),
+    ("PF20", b'H'),
+    ("PF21", b'I'),
+    ("PF22", b'['),
+    ("PF23", b'.'),
+    ("PF24", b'<'),
+];
+
+/// The byte EIBAID holds for a key, by its name.
 pub fn aid(name: &str) -> Option<u8> {
-    Some(match name {
-        "ENTER" => b'\'',
-        "CLEAR" => b'_',
-        "PA1" => b'%',
-        "PA2" => b'>',
-        "PA3" => b',',
-        "PF1" => b'1',
-        "PF2" => b'2',
-        "PF3" => b'3',
-        "PF4" => b'4',
-        "PF5" => b'5',
-        "PF6" => b'6',
-        "PF7" => b'7',
-        "PF8" => b'8',
-        "PF9" => b'9',
-        "PF10" => b':',
-        "PF11" => b'#',
-        "PF12" => b'@',
-        "PF13" => b'A',
-        "PF14" => b'B',
-        "PF15" => b'C',
-        "PF16" => b'D',
-        "PF17" => b'E',
-        "PF18" => b'F',
-        "PF19" => b'G',
-        "PF20" => b'H',
-        "PF21" => b'I',
-        "PF22" => b'[',
-        "PF23" => b'.',
-        "PF24" => b'<',
-        _ => return None,
-    })
+    let named = AIDS.iter().find(|(key, _)| *key == name);
+    named.map(|(_, byte)| *byte)
 }
 
 /// How a task ended.
@@ -146,6 +165,8 @@ pub enum Ending {
     },
     /// XCTL: the program runs next, in the same task.
     Xctl { program: String, commarea: Vec<u8> },
+    /// XCTL to a program outside the session: the task ends here.
+    Left(String),
     /// The task abended; the session ends.
     Abend(String),
 }
@@ -231,6 +252,8 @@ pub struct Cics {
     session: Session,
     /// The log: what every task asked, and what it got.
     pub log: Vec<String>,
+    /// What the programs DISPLAYed (`display`).
+    pub displayed: Vec<u8>,
     pub eib: Eib,
     files: BTreeMap<String, BTreeMap<Vec<u8>, Vec<u8>>>,
     task: usize,
@@ -240,8 +263,16 @@ pub struct Cics {
     pending: Option<(Vec<u8>, Vec<u8>)>,
     browses: BTreeMap<String, Browse>,
     locks: BTreeMap<String, Vec<u8>>,
+    /// HANDLE ABEND LABEL is in force in the program running.
+    abend_exit: bool,
+    /// XCTLs in the task so far.
+    xctls: usize,
     done: bool,
 }
+
+/// A task that XCTLs this often is taken to be in a loop (a program that
+/// goes to itself): the session ends, as an operator would purge the task.
+const MAX_XCTLS: usize = 100;
 
 impl Cics {
     pub fn new(session: Session) -> Cics {
@@ -260,6 +291,7 @@ impl Cics {
         Cics {
             session,
             log: Vec::new(),
+            displayed: Vec::new(),
             eib: Eib([0; Eib::LEN]),
             files,
             task: 0,
@@ -269,6 +301,8 @@ impl Cics {
             pending: None,
             browses: BTreeMap::new(),
             locks: BTreeMap::new(),
+            abend_exit: false,
+            xctls: 0,
             done: false,
         }
     }
@@ -298,8 +332,15 @@ impl Cics {
         if self.done {
             return None;
         }
+        self.abend_exit = false;
         match self.ending.take() {
             Some(Ending::Xctl { program, commarea }) => {
+                self.xctls += 1;
+                if self.xctls > MAX_XCTLS {
+                    self.event(format!("task {} purged: {MAX_XCTLS} XCTLs", self.task));
+                    self.done = true;
+                    return None;
+                }
                 self.set_calen(commarea.len());
                 return Some((program, commarea));
             }
@@ -307,6 +348,10 @@ impl Cics {
                 self.event(format!("task {} abended: {code}", self.task));
                 self.done = true;
                 return None;
+            }
+            Some(Ending::Left(program)) => {
+                self.event(format!("{program} runs, outside the session"));
+                self.pending = None;
             }
             Some(Ending::Return { transid, commarea }) => {
                 self.pending = transid.map(|t| (t, commarea));
@@ -357,7 +402,13 @@ impl Cics {
             self.done = true;
             return None;
         };
+        if !self.session.programs.contains(&program) {
+            self.event(format!("{tran} runs {program}, outside the session"));
+            self.done = true;
+            return None;
+        }
         self.task += 1;
+        self.xctls = 0;
         self.browses.clear();
         self.locks.clear();
         self.eib = Eib([0; Eib::LEN]);
@@ -415,6 +466,20 @@ impl Cics {
         self.ending = Some(Ending::Abend(why.to_string()));
     }
 
+    /// After an abend: whether HANDLE ABEND LABEL is in force. If so the
+    /// exit is taken, and is no longer in force: the program goes on at
+    /// its label.
+    pub fn take_abend_exit(&mut self) -> bool {
+        if !self.abend_exit || !matches!(self.ending, Some(Ending::Abend(_))) {
+            return false;
+        }
+        if let Some(Ending::Abend(why)) = self.ending.take() {
+            self.event(format!("abend exit: {why}"));
+        }
+        self.abend_exit = false;
+        true
+    }
+
     // ----------------------------------------------------------------------
     // program control
     // ----------------------------------------------------------------------
@@ -437,12 +502,15 @@ impl Cics {
     pub fn xctl(&mut self, program: &[u8], commarea: &[u8]) -> i32 {
         let name = text(program);
         let line = format!("XCTL program={name} commarea={}", show(commarea));
-        if !self.session.programs.contains(&name) {
+        self.ending = Some(if self.session.programs.contains(&name) {
+            Ending::Xctl {
+                program: name,
+                commarea: commarea.to_vec(),
+            }
+        } else if self.session.elsewhere.contains(&name) {
+            Ending::Left(name)
+        } else {
             return self.answer(line, resp::PGMIDERR);
-        }
-        self.ending = Some(Ending::Xctl {
-            program: name,
-            commarea: commarea.to_vec(),
         });
         self.answer(line, resp::NORMAL)
     }
@@ -458,15 +526,28 @@ impl Cics {
     /// INQUIRE PROGRAM: NORMAL if the program is in the region.
     pub fn inquire_program(&mut self, program: &[u8]) -> i32 {
         let name = text(program);
-        let found = self.session.programs.contains(&name);
+        let found = self.session.programs.contains(&name) || self.session.elsewhere.contains(&name);
         let resp = if found { resp::NORMAL } else { resp::PGMIDERR };
         self.answer(format!("INQUIRE program={name}"), resp)
     }
 
-    /// HANDLE ABEND, HANDLE CONDITION: recorded; the translation of the
-    /// original branches on the conditions it names.
+    /// HANDLE ABEND (`ABEND LABEL`, `ABEND CANCEL`), in force from here
+    /// (`take_abend_exit`); HANDLE CONDITION, recorded: the translation of
+    /// the original branches on the conditions it names.
     pub fn handle(&mut self, what: &str) {
+        match what {
+            "ABEND LABEL" => self.abend_exit = true,
+            "ABEND CANCEL" => self.abend_exit = false,
+            _ => {}
+        }
         self.event(format!("HANDLE {what}"));
+    }
+
+    /// DISPLAY: the items' bytes, then a newline. A port's way to it; the
+    /// original writes to its own stdout, and `main_with` to the port's.
+    pub fn display(&mut self, items: &[&[u8]]) {
+        self.displayed.extend(items.concat());
+        self.displayed.push(b'\n');
     }
 
     pub fn syncpoint(&mut self, rollback: bool) {
@@ -506,13 +587,15 @@ impl Cics {
     /// RECEIVE MAP into the map's input area: each field typed gets its
     /// length (L), a null flag byte (F) and its text, left-justified and
     /// padded with spaces (I); a field not typed gets length 0 and nulls.
-    /// No field typed is MAPFAIL, and the area is left as it was.
+    /// No field typed, or a key that sends none (CLEAR, PA1 to PA3), is
+    /// MAPFAIL, and the area is left as it was.
     pub fn receive_map(&mut self, map: &[u8], mapset: &[u8], into: &mut [u8]) -> i32 {
         let (map, mapset) = (text(map), text(mapset));
         let line = format!("RECEIVE MAP map={map} mapset={mapset}");
         let typed = self
             .input
             .as_ref()
+            .filter(|i| i.aid != "CLEAR" && !i.aid.starts_with("PA"))
             .map(|i| i.fields.clone())
             .unwrap_or_default();
         let Some(layout) = self.session.maps.get(&map).cloned() else {
@@ -549,6 +632,10 @@ impl Cics {
 
     fn file(&self, dataset: &[u8]) -> Option<String> {
         let name = text(dataset);
+        assert!(
+            !self.session.paths.contains_key(&name),
+            "{name} is an alternate index path: only READ is in the model"
+        );
         self.files.contains_key(&name).then_some(name)
     }
 
@@ -562,7 +649,7 @@ impl Cics {
         }
     }
 
-    /// READ by full key, for UPDATE or not.
+    /// READ by full key, for UPDATE or not; through a path, by its key.
     pub fn read(&mut self, dataset: &[u8], ridfld: &[u8], into: &mut [u8], update: bool) -> i32 {
         let line = format!(
             "READ dataset={} ridfld={}{}",
@@ -570,6 +657,22 @@ impl Cics {
             show(ridfld),
             if update { " update" } else { "" }
         );
+        if let Some(path) = self.session.paths.get(&text(dataset)).cloned() {
+            assert!(!update, "READ UPDATE through a path is not in the model");
+            let Some(base) = self.files.get(&path.base) else {
+                return self.answer(line, resp::FILENOTFOUND);
+            };
+            let key = path.keyoff..path.keyoff + path.keylen;
+            let mut found = base.values().filter(|r| r.get(key.clone()) == Some(ridfld));
+            let resp = match (found.next(), found.next()) {
+                (None, _) => resp::NOTFND,
+                (Some(record), more) => match (Self::deliver(record, into), more) {
+                    (resp::NORMAL, Some(_)) => resp::DUPKEY,
+                    (resp, _) => resp,
+                },
+            };
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
@@ -867,11 +970,12 @@ pub fn read_session() -> Result<Session, String> {
 }
 
 /// Write what the session did to the working directory: the log to
-/// `EVENTS`, each data set to `<NAME>.OUT`.
+/// `EVENTS`, each data set to `<NAME>.OUT`; what it DISPLAYed to stdout.
 pub fn write_outcome(cics: &Cics) -> std::io::Result<()> {
     let mut events = cics.log.join("\n");
     events.push('\n');
     std::fs::write("EVENTS", events)?;
+    std::io::Write::write_all(&mut std::io::stdout(), &cics.displayed)?;
     for (name, image) in cics.datasets() {
         std::fs::write(format!("{name}.OUT"), image)?;
     }

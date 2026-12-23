@@ -1523,6 +1523,13 @@ pub fn move_display(source: &mut [u8], from: Pic, to: Pic) -> Vec<u8> {
     target
 }
 
+/// The digit and the sign (true: negative) libcob reads in the last byte of
+/// a signed DISPLAY item, whatever that byte is.
+pub fn unpunch(mut byte: u8, style: SignStyle) -> (u8, bool) {
+    let sign = get_sign(&mut byte, style);
+    (byte & 0x0F, sign < 0)
+}
+
 /// `cob_real_get_sign` for a trailing overpunched sign: 1, -1, or (only
 /// from `put_sign`'s point of view) 0; undoes the overpunch in place.
 fn get_sign(p: &mut u8, style: SignStyle) -> i32 {

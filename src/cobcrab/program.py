@@ -186,6 +186,8 @@ class ProgramSpec:
     comparisons: list[Comparison] = field(default_factory=list)
     modelled: list[str] = field(default_factory=list)  # calls with a model
     sysin: list[str] = field(default_factory=list)  # items ACCEPTed from SYSIN
+    # The literals the program compares each of them with.
+    sysin_literals: dict[str, list[str]] = field(default_factory=dict)
     # A CICS program: it runs on the CICS model (``cics``), in sessions.
     online: bool = False
 
@@ -359,20 +361,29 @@ def _files(program: Program, records: list[Record]) -> tuple[list[FileSpec], lis
     return specs, blockers
 
 
+def _root(program: Program) -> Path:
+    """The estate's root, which ``rel`` paths start from."""
+
+    return program.source.path.parents[len(Path(program.source.rel).parts) - 1]
+
+
 def _paragraphs(program: Program, procedure_line: int) -> list[ParagraphSpec]:
-    texts: dict[str, list[str]] = {}
+    """The program's paragraphs in order, those its copybooks bring with
+    them. A paragraph ends before the next one of the same file."""
+
+    texts = {program.source.rel: program.source.text.splitlines()}
 
     def lines_of(rel: str) -> list[str]:
         if rel not in texts:
-            source = program.source if rel == program.source.rel else None
-            texts[rel] = (source.text if source else "").splitlines()
+            path = _root(program) / rel
+            texts[rel] = path.read_text(encoding="latin-1").splitlines()
         return texts[rel]
 
-    main = [p for p in program.paragraphs if p.file == program.source.rel]
     out = []
-    for i, p in enumerate(main):
+    for i, p in enumerate(program.paragraphs):
         lines = lines_of(p.file)
-        end = main[i + 1].line - 1 if i + 1 < len(main) else len(lines)
+        after = (q.line - 1 for q in program.paragraphs[i + 1 :] if q.file == p.file)
+        end = next(after, len(lines))
         while end > p.line and not lines[end - 1][6:72].strip():
             end -= 1
         start = procedure_line + 1 if p.name == "(start)" else p.line
@@ -393,8 +404,7 @@ def _tabs(program: Program) -> list[str]:
     the next multiple of 8 columns, so such a line loses its end and cobc
     rejects the program. The first such line of each file."""
 
-    depth = len(Path(program.source.rel).parts)
-    root = program.source.path.parents[depth - 1]
+    root = _root(program)
     rels = [program.source.rel] + [c.resolved for c in program.copies if c.resolved]
     found = []
     for rel in dict.fromkeys(rels):
@@ -441,6 +451,87 @@ def _sysin(procedure: list[Token]) -> list[str]:
         if source in (None, "SYSIN"):
             items.append(procedure[i + 1].text)
     return items
+
+
+def _moved_to(procedure: list[Token], name: str) -> list[str]:
+    """The first item each ``MOVE name [OF record] TO item`` moves to."""
+
+    out = []
+    for i, t in enumerate(procedure[:-4]):
+        if t.text != "MOVE" or t.literal or procedure[i + 1].text != name:
+            continue
+        j = i + 2
+        if procedure[j].text in {"OF", "IN"}:
+            j += 2
+        if j + 1 < len(procedure) and procedure[j].text == "TO":
+            out.append(procedure[j + 1].text)
+    return sorted(set(out) - {name})
+
+
+def compared_literals(
+    procedure: list[Token], records: list[Record], items: list[str], moves: int = 0
+) -> dict[str, list[str]]:
+    """What the program compares each item with: the literals after its
+    name in a condition (``IF X = 'C' OR 'D'``), the WHENs of an EVALUATE of
+    it, and its 88 levels. A value is followed through ``moves`` MOVEs to
+    other items, and not through a computation."""
+
+    if moves:
+        targets = {name: _moved_to(procedure, name) for name in items}
+        further = sorted({t for found in targets.values() for t in found})
+        there = compared_literals(procedure, records, further, moves - 1)
+        here = compared_literals(procedure, records, items)
+        return {
+            name: list(
+                dict.fromkeys(here[name] + [v for t in targets[name] for v in there[t]])
+            )
+            for name in items
+        }
+
+    skip = {"IS", "NOT", "=", "<", ">", "<=", ">=", "EQUAL", "EQUALS", "TO", "OR"}
+    skip |= {"GREATER", "LESS", "THAN", "SPACES", "SPACE", "LOW-VALUES"}
+    out: dict[str, list[str]] = {name: [] for name in items}
+
+    def literal(t: Token) -> str | None:
+        if t.literal:
+            return t.value
+        return t.text if re.fullmatch(r"[+-]?\d+(\.\d+)?", t.text) else None
+
+    def add(name: str, value: str | None) -> None:
+        if value and value not in out[name]:
+            out[name].append(value)
+
+    for i, t in enumerate(procedure):
+        if t.literal or t.text not in out:
+            continue
+        before = procedure[i - 1].text if i else ""
+        if before == "EVALUATE":
+            for j in range(i + 1, len(procedure) - 1):
+                word = procedure[j]
+                if word.text == "END-EVALUATE" and not word.literal:
+                    break
+                if word.text == "WHEN" and not word.literal:
+                    add(t.text, literal(procedure[j + 1]))
+        elif before in _CONDITION_STARTS:
+            rest = i + 1
+            if procedure[rest].text in {"OF", "IN"}:
+                rest += 2
+            for word in procedure[rest:]:
+                value = literal(word)
+                if value is None and (word.literal or word.text not in skip):
+                    break
+                add(t.text, value)
+    stack = [r.layout.root for r in records if r.layout]
+    while stack:
+        item = stack.pop()
+        stack.extend(item.children)
+        if item.name in out:
+            for values in item.conditions.values():
+                for v in values:
+                    quoted = v[:1] in "'\"" and v[-1:] == v[:1] and len(v) >= 2
+                    if quoted or v.isdigit():
+                        add(item.name, v[1:-1] if quoted else v)
+    return out
 
 
 _VERBS = estate._VERBS
@@ -834,6 +925,7 @@ def spec(
         comparisons=_comparisons(procedure, records, files),
         modelled=[c for c in calls if c in models],
         sysin=_sysin(procedure),
+        sysin_literals=compared_literals(procedure, records, _sysin(procedure)),
         online=online,
     )
 

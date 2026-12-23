@@ -120,6 +120,9 @@ fn conversation(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
     assert_eq!(r, resp::NORMAL);
     assert_eq!(commarea, b"HELLO");
     assert_eq!(cics.eib.aid(), b'3');
+    assert_eq!(cics.eib.key(), "PF3");
+    cics.display(&[b"key ", &[cics.eib.aid()]]);
+    assert_eq!(cics.displayed, b"key 3\n");
     assert_eq!(&area[12..14], &[0, 2]);
     assert_eq!(&area[19..24], b"AB   ");
     assert_eq!(cics.xctl(b"NONE", b""), resp::PGMIDERR);
@@ -173,4 +176,85 @@ fn time_services_use_the_session_clock() {
     cics.assign("APPLID", &mut applid);
     assert_eq!(&applid, b"CARDDEMO");
     assert_eq!(show(b"A\"\x00"), "\"A\\x22\\x00\"");
+}
+
+fn to_itself(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    cics.xctl(b"ONE", b"");
+    Ok(())
+}
+
+#[test]
+fn a_program_that_goes_to_itself_for_ever_is_purged() {
+    let cics = run(session("input T001 ENTER\n"), &|n| {
+        (n == "ONE").then_some(to_itself as Program)
+    });
+    assert_eq!(rec(&cics).last().unwrap(), "task 1 purged: 100 XCTLs");
+}
+
+fn by_path(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let mut into = [0u8; 4];
+    assert_eq!(cics.read(b"KSAIX", b"02", &mut into, false), resp::NORMAL);
+    assert_eq!(&into, b"BB02");
+    assert_eq!(cics.read(b"KSAIX", b"77", &mut into, false), resp::NOTFND);
+    assert_eq!(cics.write(b"KS", b"AB", b"AB02"), resp::NORMAL);
+    // Two records with the key: the first in base key order.
+    assert_eq!(cics.read(b"KSAIX", b"02", &mut into, false), resp::DUPKEY);
+    assert_eq!(&into, b"AB02");
+    assert_eq!(
+        cics.read(b"NOAIX", b"02", &mut into, false),
+        resp::FILENOTFOUND
+    );
+    Ok(())
+}
+
+#[test]
+fn a_path_reads_the_base_files_records_by_another_key() {
+    let cics = run(
+        session("path KSAIX KS 2 2\npath NOAIX CLOSED 2 2\ninput T001 ENTER\n"),
+        &|n| (n == "ONE").then_some(by_path as Program),
+    );
+    assert_eq!(rec(&cics).last().unwrap(), "end of input");
+}
+
+fn with_an_exit(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    cics.handle("ABEND LABEL");
+    let resp = cics.xctl(b"NOWHERE", b"");
+    assert!(cics.unhandled(resp).is_err());
+    // The exit is taken once; an abend after it ends the task.
+    assert!(cics.take_abend_exit());
+    assert!(!cics.take_abend_exit());
+    Err(cics.abend(b"9999"))
+}
+
+#[test]
+fn an_abend_goes_to_the_exit_once() {
+    let cics = run(session("input T001 ENTER\n"), &|n| {
+        (n == "ONE").then_some(with_an_exit as Program)
+    });
+    let log = rec(&cics);
+    assert!(log.contains(&"abend exit: condition PGMIDERR not handled".to_string()));
+    assert_eq!(log.last().unwrap(), "task 1 abended: ABEND 9999");
+}
+
+fn leaves(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let mut into = [7u8; 30];
+    assert_eq!(cics.receive_map(b"M", b"S", &mut into), resp::MAPFAIL);
+    assert_eq!(cics.inquire_program(b"OTHER"), resp::NORMAL);
+    assert_eq!(cics.xctl(b"OTHER   ", b"X"), resp::NORMAL);
+    Ok(())
+}
+
+#[test]
+fn a_program_elsewhere_takes_control_and_clear_sends_no_fields() {
+    let text = "elsewhere OTHER\nmap M 30\nfield M F1 12 14 19 5\n\
+                input T001 CLEAR\ntype F1 41\ninput - ENTER\n";
+    let cics = run(session(text), &|n| {
+        (n == "ONE").then_some(leaves as Program)
+    });
+    let log = rec(&cics);
+    assert!(log.contains(&"OTHER runs, outside the session".to_string()));
+    assert_eq!(
+        log.last().unwrap(),
+        "no transaction to run: the last task ended without TRANSID"
+    );
 }

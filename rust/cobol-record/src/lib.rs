@@ -25,7 +25,7 @@ pub mod runtime;
 pub mod units;
 
 pub use cobol_decimal;
-use cobol_decimal::{Edited, Field, FieldError, Pic, Usage};
+use cobol_decimal::{Decimal, Edited, Field, FieldError, Pic, Usage};
 use std::fmt;
 
 /// What kind of item a [`Spec`] describes.
@@ -308,6 +308,52 @@ pub fn set_numeric(record: &mut [u8], spec: &Spec, value: &Field) {
 pub struct Stored {
     pub bytes: Vec<u8>,
     pub pic: Pic,
+}
+
+impl Stored {
+    /// What cobc's comparisons with a literal read in an unsigned whole
+    /// item whatever its bytes are (a commarea another program filled can
+    /// hold anything): the low half of each byte is its digit, 10 to 15
+    /// too. Measured on cobc 3.2 for all 256 bytes. (Two items of one
+    /// picture it compares byte by byte instead.)
+    pub fn whole(&self) -> i64 {
+        assert!(!self.pic.signed && self.pic.scale == 0, "{:?}", self.pic);
+        let digits = self.bytes.iter().map(|&b| i64::from(b & 0x0F));
+        digits.fold(0, |value, digit| value * 10 + digit)
+    }
+
+    /// What COMPUTE, and ADD or SUBTRACT of a literal, take the item for,
+    /// the decimal point left out: `whole`, except that libcob takes a
+    /// first byte of X'00' for LOW-VALUES, a number below all of the
+    /// item's, and X'FF' for HIGH-VALUES, one above them. In a signed item
+    /// the last byte also gives the sign, and a comparison with a literal
+    /// reads the item so too. Measured likewise, an amount's first, second,
+    /// middle and last bytes.
+    pub fn operand(&self) -> i64 {
+        let beyond = 10_i64.pow(self.pic.digits());
+        let last = self.bytes.len() - 1;
+        match self.bytes[0] {
+            0x00 => return -beyond,
+            0xFF => return beyond,
+            _ => {}
+        }
+        let read = |value: i64, &byte: &u8| value * 10 + i64::from(byte & 0x0F);
+        if !self.pic.signed {
+            return self.bytes.iter().fold(0, read);
+        }
+        let (digit, negative) = cobol_decimal::unpunch(self.bytes[last], self.pic.sign_style);
+        let value = self.bytes[..last].iter().fold(0, read) * 10 + i64::from(digit);
+        if negative {
+            -value
+        } else {
+            value
+        }
+    }
+
+    /// `operand`, with its decimal point.
+    pub fn decimal(&self) -> Decimal {
+        Decimal::new(self.operand().into(), i64::from(self.pic.scale))
+    }
 }
 
 fn zoned_pic(spec: &Spec) -> Pic {
@@ -624,6 +670,42 @@ mod tests {
             no_selector.from_ebcdic(&[0xD5, 0x12, 0x3D, 0x40, 0x40]),
             Err(RecordError::Overlap { .. })
         ));
+    }
+
+    #[test]
+    fn a_whole_number_is_the_low_half_of_each_byte() {
+        let item = |bytes: &[u8]| {
+            let pic = Pic::new(bytes.len() as u32, 0, false, Usage::Display);
+            let bytes = bytes.to_vec();
+            Stored { bytes, pic }
+        };
+        let whole = |bytes: &[u8]| item(bytes).whole();
+        assert_eq!(item(b"B 2").operand(), 202);
+        assert_eq!(item(b"\x002").operand(), -100);
+        assert_eq!(item(b"\xFF2").operand(), 100);
+        assert_eq!(whole(b"00000012"), 12);
+        assert_eq!(whole(b"  \0\0  \x001"), 1);
+        assert_eq!(whole(b"BE946   "), 25_946_000);
+        assert_eq!(whole(b"1?"), 25);
+    }
+
+    #[test]
+    fn an_amount_reads_whatever_its_bytes_are() {
+        let read = |bytes: &[u8]| {
+            let pic = Pic::new(bytes.len() as u32 - 2, 2, true, Usage::Display)
+                .with_sign_style(SignStyle::Ebcdic);
+            let bytes = bytes.to_vec();
+            Stored { bytes, pic }.operand()
+        };
+        assert_eq!(read(b"0000009621H"), 96_218);
+        assert_eq!(read(b"0000009621Q"), -96_218);
+        assert_eq!(read(b"Y          "), 90_000_000_000);
+        assert_eq!(read(b"0 1?"), 10);
+        assert_eq!(read(b"\x0012{"), -10_000);
+        assert_eq!(read(b"\xFF12}"), 10_000);
+        let pic = Pic::new(1, 2, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
+        let bytes = b"12E".to_vec();
+        assert_eq!(Stored { bytes, pic }.decimal().to_string(), "1.25");
     }
 
     #[test]

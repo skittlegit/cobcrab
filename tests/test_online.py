@@ -89,7 +89,53 @@ def test_the_sign_on_context(signon):
     assert [m.name for m in ctx.maps] == ["COSGN0A"]
     assert list(ctx.region.maps) == ["COSGN0A"]  # sessions name only these
     assert ctx.transids == ["CC00"]
-    assert ctx.commarea is not None and ctx.commarea.name == "CARDDEMO-COMMAREA"
+    assert [x.name for x in ctx.commarea] == ["CARDDEMO-COMMAREA"]
+
+
+@has_carddemo
+def test_the_context_of_a_program_with_its_own_commarea():
+    # COCRDUPC names its map and file through VALUE items, and moves
+    # DFHCOMMAREA to two records, one after the other.
+    scanned = estate.load(CARDDEMO)
+    ctx = online.context(scanned, program.of(scanned, "COCRDUPC"))
+    assert list(ctx.datasets) == ["CARDDAT"]
+    assert [m.name for m in ctx.maps] == ["CCRDUPA"]
+    assert [x.name for x in ctx.commarea] == [
+        "CARDDEMO-COMMAREA",
+        "WS-THIS-PROGCOMMAREA",
+    ]
+    assert set(ctx.compared["CRDSTCD"]) >= {"*", "Y", "N"}
+
+
+@has_carddemo
+def test_the_screen_a_program_sent_goes_back_as_its_next_input(signon):
+    _, _, ctx = signon
+    m = ctx.maps[0]
+    area = bytearray(m.length)
+    user = next(f for f in m.fields if f.name == "USERID")
+    area[user.i : user.i + 4] = b"ANNA"
+    shown = "".join(f"\\x{b:02X}" if b < 32 else chr(b) for b in area)
+    events = [
+        'task 1 CC00 COSGN00C aid=ENTER commarea=""',
+        f'SEND MAP map=COSGN0A mapset=COSGN00 flags= from="{shown}" resp=NORMAL',
+        'RETURN transid="CC00" commarea=""',
+        'task 2 CC00 COSGN00C aid=PF3 commarea=""',
+    ]
+    screens = online.screens(events)
+    assert screens == [("COSGN0A", bytes(area)), None]
+    assert online._echo(ctx, screens[0]) == {"USERID": b"ANNA"}
+    assert online._echo(ctx, screens[1]) == {}
+
+
+@has_carddemo
+def test_a_read_finds_the_record_joined_for_it(signon):
+    _, _, ctx = signon
+    rng = random.Random(1)
+    values = online._Values(rng, "ebcdic", ctx.spec.literals)
+    datasets: dict[str, bytes] = {}
+    inputs = [cics.Input(None, "ENTER", {"USERID": b"ANNA0001"})]
+    online._join(ctx, datasets, inputs, values, rng)
+    assert datasets["USRSEC"].startswith(b"ANNA0001") and len(datasets["USRSEC"]) == 80
 
 
 @has_carddemo
@@ -104,7 +150,10 @@ def test_sessions_type_only_map_fields_and_mutants_keep_their_start(signon):
             assert set(i.fields) <= names
         child = online.mutate(ctx, s, rng, "ebcdic")
         first, was = child.inputs[0], s.inputs[0]
-        assert (first.transid, first.start) == (was.transid, was.start)
+        assert first.transid == was.transid
+        assert (first.start or (None,))[0] == (was.start or (None,))[0]
+        for name, data in child.datasets.items():
+            assert len(data) % ctx.region.files[name].reclen == 0
     # Some sessions type a user id and the password its record holds.
     held = [
         s
@@ -118,6 +167,14 @@ def test_sessions_type_only_map_fields_and_mutants_keep_their_start(signon):
 @runs_carddemo
 def test_exploring_the_sign_on_reaches_every_paragraph(signon, tmp_path):
     scanned, _, ctx = signon
-    found = online.explore(scanned, ctx, tmp_path, budget=120)
+    found = online.explore(scanned, ctx, tmp_path, budget=3000)
     assert found.report.complete, found.report.unentered
-    assert found.report.covered >= 60
+    assert found.report.covered >= 70
+
+
+def test_what_is_displayed_is_compared():
+    want = {"events": ["E"], "stdout": "RESP:12\n", "datasets": {}}
+    same = cics.Outcome(["E"], {}, 0, b"", b"RESP:12\n")
+    assert online.differences(want, same) == []
+    (one,) = online.differences(want, cics.Outcome(["E"], {}, 0, b""))
+    assert one == "DISPLAYed b'', cobc 'RESP:12\\n'"

@@ -81,6 +81,41 @@ def test_the_model_lists_statements_and_dead_paragraphs():
     assert not any(p.start <= n <= p.end for _, n in want for p in dead)
 
 
+def test_a_copybook_brings_its_paragraphs(tmp_path):
+    (tmp_path / "cbl").mkdir()
+    (tmp_path / "cpy").mkdir()
+
+    def fixed(*lines: str) -> str:
+        return "".join(f"       {line}\n" for line in lines)
+
+    (tmp_path / "cbl" / "P.cbl").write_text(
+        fixed(
+            "IDENTIFICATION DIVISION.",
+            "PROGRAM-ID. P.",
+            "PROCEDURE DIVISION.",
+            "MAIN-PARA.",
+            "    PERFORM KEYS THRU KEYS-EXIT.",
+            "    STOP RUN.",
+            "COPY SHARED.",
+            "LAST-PARA.",
+            "    DISPLAY 'L'.",
+        )
+    )
+    (tmp_path / "cpy" / "SHARED.cpy").write_text(
+        fixed("KEYS.", "    DISPLAY 'K'.", "KEYS-EXIT.", "    EXIT.", "", "")
+    )
+    spec = program.load(tmp_path, "P")
+    assert [(p.name, p.file, p.start, p.end) for p in spec.paragraphs] == [
+        ("MAIN-PARA", "cbl/P.cbl", 4, 7),
+        ("KEYS", "cpy/SHARED.cpy", 1, 2),
+        ("KEYS-EXIT", "cpy/SHARED.cpy", 3, 4),
+        ("LAST-PARA", "cbl/P.cbl", 8, 9),
+    ]
+    assert spec.paragraphs[1].text[1].strip() == "DISPLAY 'K'."
+    assert "LAST-PARA" in spec.dead
+    assert cover.report(spec, {("cpy/SHARED.cpy", 2)}).unentered[0].startswith("MAIN")
+
+
 @needs_corpus
 def test_the_model_follows_the_moves_that_build_each_key():
     spec = program.load(scaffold.CARDDEMO, "CBACT04C")

@@ -4,6 +4,7 @@
 //! tests), DISPLAY, STRING ... DELIMITED BY SIZE, ACCEPT FROM SYSIN, and
 //! the call log of the oracle's routine models.
 
+use cobol_decimal::{Field, Pic, Usage};
 use std::fmt;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, BufReader, Write};
@@ -158,6 +159,24 @@ pub fn string_into(target: &mut [u8], sources: &[&[u8]]) {
     }
 }
 
+/// A source DELIMITED BY SPACE: what comes before its first space.
+pub fn before_space(source: &[u8]) -> &[u8] {
+    source.split(|&b| b == b' ').next().unwrap_or_default()
+}
+
+/// `item = SPACES OR LOW-VALUES`: all spaces, or all low-values.
+pub fn blank(item: &[u8]) -> bool {
+    item.iter().all(|&b| b == b' ') || item.iter().all(|&b| b == 0)
+}
+
+/// A whole number (a literal, a RESP code) as a field a numeric MOVE takes
+/// its value from; eighteen digits at most, as in a program.
+pub fn literal(value: impl Into<i64>) -> Field {
+    let value: i64 = value.into();
+    let pic = Pic::new(18, 0, true, Usage::Display);
+    Field::with_value(pic, &value.to_string()).expect("eighteen digits at most")
+}
+
 /// The LINKAGE area z/OS passes for a JCL PARM: a halfword length (big
 /// endian, as COMP is under `-std=ibm`), then the text. The oracle's driver
 /// passes the text in a space-filled 100-byte area, so bytes past the PARM
@@ -185,6 +204,21 @@ mod tests {
         assert_eq!(&target, b"abc\0\0\0");
         string_into(&mut target, &[b"1234567"]);
         assert_eq!(&target, b"123456");
+    }
+
+    #[test]
+    fn blank_and_delimited() {
+        assert!(blank(b"  ") && blank(b"\0\0") && !blank(b" \0") && !blank(b"a "));
+        assert_eq!(before_space(b"ab cd"), b"ab");
+        assert_eq!(before_space(b"abcd"), b"abcd");
+        assert_eq!(before_space(b" abc"), b"");
+    }
+
+    #[test]
+    fn a_literal_is_its_value() {
+        for value in [0, -1, 13, i64::from(i32::MIN), 999_999_999_999_999_999] {
+            assert_eq!(literal(value).decimal(), value.to_string().parse().unwrap());
+        }
     }
 
     #[test]

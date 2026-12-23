@@ -92,7 +92,8 @@ cargo fmt --check
 The original runs translated under cobc with the model `cobol-cics`
 links in; the port runs on the same model, so every EXEC CICS is a call
 on `self.cics` that logs what the original's would. The goldens compare
-that log, command by command, and the files afterwards.
+that log, command by command, what each DISPLAYed, and the files
+afterwards.
 
 - EXEC CICS `X` is the `Cics` method of its name (`read`, `send_map`,
   `return_`, `xctl`, ...), with the areas the command names; copy an
@@ -102,9 +103,21 @@ that log, command by command, and the files afterwards.
   abends the task: `self.cics.unhandled(resp)?`.
 - RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
   after the call (`Err(self.cics.abend(code).into())` for ABEND).
+- HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
+  active an abend goes to the label once: when a paragraph returns
+  `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and
+  if true runs the label's paragraph.
+- A FILE that is the path of an alternate index is read as the original
+  reads it: DUPKEY (15) when more than one record has the key.
+- What the program reads of DFHCOMMAREA past EIBCALEN is low-values.
 - EIBCALEN, EIBAID and the rest are `self.cics.eib`; DFHCOMMAREA is the
   `commarea` the task was given. FUNCTION CURRENT-DATE is
   `self.cics.current_date()`, the session's time.
+- DISPLAY is `self.cics.display(&[..])`. EIBAID by name is
+  `self.cics.eib.key()` (`"ENTER"`, `"PF3"`, ...).
+- `cobol_record::runtime` has what screens keep asking for: `blank` (`=
+  SPACES OR LOW-VALUES`), `before_space` (DELIMITED BY SPACE),
+  `string_into` (STRING), `literal` (a numeric literal to MOVE).
 - SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
   CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
 - Each task starts from fresh storage, as the original does when the

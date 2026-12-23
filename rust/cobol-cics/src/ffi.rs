@@ -13,6 +13,8 @@
 //! - `NAME='text'`: a literal.
 //!
 //! `RESP=@n` and `RESP2=@n` name fullwords the response goes to.
+//! After an abend the program has an exit for (HANDLE ABEND LABEL),
+//! `CICSCALL` returns 1 and the translation goes to the label.
 //! `HANDLED=A,B` lists the conditions a HANDLE CONDITION before the command
 //! branches on (the translation branches; the model only does not abend).
 //!
@@ -334,6 +336,7 @@ pub unsafe extern "C" fn CICSNEXT(eib: *mut u8, commarea: *mut u8, program: *mut
         Some((name, area)) => {
             let n = area.len().min(32_767);
             std::ptr::copy_nonoverlapping(area.as_ptr(), commarea, n);
+            std::ptr::write_bytes(commarea.add(n), 0, 32_767 - n);
             name
         }
         None => {
@@ -404,7 +407,11 @@ pub unsafe extern "C" fn CICSCALL(
     let resp = dispatch(&mut state.cics, &call);
     call.store_resp(resp);
     std::ptr::copy_nonoverlapping(state.cics.eib.0.as_ptr(), eib, crate::Eib::LEN);
-    if !call.handled(resp) && state.cics.unhandled(resp).is_err() {
+    let abends = !call.handled(resp) && state.cics.unhandled(resp).is_err();
+    if state.cics.take_abend_exit() {
+        return 1;
+    }
+    if abends {
         // CICS abends the task; the session ends with it.
         let _ = state.cics.next_program();
         finish(&state.cics);

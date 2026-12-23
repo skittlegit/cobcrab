@@ -119,6 +119,44 @@ def test_the_table_has_literals_and_argument_numbers():
     assert lines[21].endswith("IF EIBRESP = 27 GO TO NO-PROGRAM END-IF GOBACK.")
 
 
+def test_a_command_without_resp_may_go_to_the_abend_label():
+    text = _cobol(
+        "PROCEDURE DIVISION.",
+        "    EXEC CICS HANDLE ABEND LABEL(ON-ABEND) END-EXEC",
+        "    EXEC CICS SEND TEXT FROM(WS-REC) NOHANDLE END-EXEC",
+        "    EXEC CICS XCTL PROGRAM('OTHER')",
+        "    END-EXEC.",
+        "ON-ABEND.",
+        "    EXEC CICS RETURN END-EXEC.",
+    )
+    lines = cics.translate("TINY", text).text.splitlines()
+    goes = "IF RETURN-CODE = 1 GO TO ON-ABEND END-IF"
+    assert [goes in x for x in lines] == [False, False, False, True, False, False, True]
+    with pytest.raises(cics.TranslationError, match="names 2 labels"):
+        two = text + "\n" + _cobol("    EXEC CICS HANDLE ABEND LABEL(B) END-EXEC.")
+        cics.translate("TINY", two)
+
+
+def test_a_session_names_paths_and_the_programs_elsewhere(tmp_path):
+    region = cics.Region(
+        {"T001": "TINY"},
+        {"BASE": cics.FileDef("BASE", "A.BASE", 10, 0, 4)},
+        {},
+        paths={"BYNAME": cics.PathDef("BYNAME", "BASE", 4, 3)},
+        programs=["OTHER", "TINY"],
+    )
+    s = cics.Session({"BASE": b"0001ABC   "}, [cics.Input("T001")])
+    text = cics.session_text(region, ["TINY"], s).splitlines()
+    assert "path BYNAME BASE 4 3" in text
+    assert not [x for x in text if x.startswith("elsewhere")]
+    s.others = True
+    text = cics.session_text(region, ["TINY"], s).splitlines()
+    assert [x for x in text if x.startswith("elsewhere")] == ["elsewhere OTHER"]
+    s.datasets["BASE"] = b"0001"
+    with pytest.raises(ValueError, match="not whole records"):
+        cics.prepare(tmp_path / "run", region, ["TINY"], s)
+
+
 def test_columns_past_72_are_blanked():
     assert cics.strip_columns("x" * 72 + "00010000\n") == "x" * 72 + "\n"
 
@@ -182,6 +220,9 @@ def test_carddemo_region_comes_from_its_csd_and_jcl():
         "PASSWD",
         "ERRMSG",
     ]
+    path = region.paths["CXACAIX"]  # card cross-references by account
+    assert (path.base, path.keyoff, path.keylen) == ("CCXREF", 25, 11)
+    assert "COMEN01C" in region.programs
 
 
 @needs_carddemo

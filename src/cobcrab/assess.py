@@ -257,10 +257,12 @@ def dead_paragraphs(paragraphs: list[Paragraph]) -> list[Paragraph]:
     """Paragraphs that no path of control reaches.
 
     Control enters at the first paragraph (and declaratives). A paragraph
-    reached by falling through or by GO TO falls through to the next one
-    unless it ends in GOBACK, STOP RUN, GO TO and the like. PERFORM reaches
-    its target, a THRU range or a whole section. Any other mention of a
-    paragraph name (CICS HANDLE LABEL, SORT procedures) counts as a jump.
+    falls through to the next one unless it ends in GOBACK, STOP RUN, GO TO
+    and the like, or is the last of the PERFORM that control is in: there
+    control goes back. PERFORM starts at its target, and ends at the end of
+    it, of its THRU or of the section; a GO TO inside stays in the PERFORM.
+    Any other mention of a paragraph name (CICS HANDLE LABEL, SORT
+    procedures) counts as a jump in no PERFORM.
     """
 
     index: dict[str, int] = {}
@@ -270,44 +272,41 @@ def dead_paragraphs(paragraphs: list[Paragraph]) -> list[Paragraph]:
     for i, p in enumerate(paragraphs):
         if p.section:
             members[p.section].append(i)
-    reached: dict[int, bool] = {}  # index -> reached by flow
-    queue: deque[tuple[int, bool]] = deque()
 
-    def mark(i: int, flow: bool) -> None:
-        if i in reached and (reached[i] or not flow):
-            return
-        reached[i] = flow or reached.get(i, False)
-        queue.append((i, reached[i]))
+    def last(name: str) -> int:
+        i = index[name]
+        return max([i, *members[name]]) if paragraphs[i].is_section else i
+
+    # (paragraph, the last paragraph of the PERFORM control is in, if any)
+    reached: set[tuple[int, int | None]] = set()
+    queue: deque[tuple[int, int | None]] = deque()
+
+    def mark(i: int, end: int | None) -> None:
+        if (i, end) not in reached:
+            reached.add((i, end))
+            queue.append((i, end))
 
     if paragraphs:
-        mark(0, True)
+        mark(0, None)
     for i, p in enumerate(paragraphs):
         if p.declarative:
-            mark(i, True)
+            mark(i, None)
     while queue:
-        i, flow = queue.popleft()
+        i, end = queue.popleft()
         p = paragraphs[i]
         for target, thru in p.performs:
-            if target not in index:
-                continue
-            start = index[target]
-            if paragraphs[start].is_section:
-                for k in [start, *members[target]]:
-                    mark(k, False)
-            if thru and thru in index:
-                end = index[thru]
-                if paragraphs[end].is_section:
-                    end = max([end, *members[thru]])
-                for k in range(start, end + 1):
-                    mark(k, False)
-            else:
-                mark(start, False)
-        for name in p.gotos + p.mentions:
+            if target in index:
+                mark(index[target], last(thru if thru in index else target))
+        for name in p.gotos:
             if name in index:
-                mark(index[name], True)
-        if flow and p.falls_through and i + 1 < len(paragraphs):
-            mark(i + 1, True)
-    return [p for i, p in enumerate(paragraphs) if i not in reached]
+                mark(index[name], end)
+        for name in p.mentions:
+            if name in index:
+                mark(index[name], None)
+        if p.falls_through and i != end and i + 1 < len(paragraphs):
+            mark(i + 1, end)
+    live = {i for i, _ in reached}
+    return [p for i, p in enumerate(paragraphs) if i not in live]
 
 
 # --------------------------------------------------------------------------

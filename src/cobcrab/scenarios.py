@@ -5,8 +5,9 @@ in key order), the PARM and the clock. They are made from the program
 model alone:
 
 - every input empty, then each input missing in turn;
-- for a program that ACCEPTs from SYSIN, its lines (``SYSIN``): numbers
-  as control cards carry them, blanks, text;
+- for a program that ACCEPTs from SYSIN, its lines (``SYSIN``): the
+  literals it compares them with, numbers as control cards carry them,
+  blanks, text;
 - random estates: files read in sequence drive the run and are filled
   first; files read by key are lookups and get more records, mostly with
   the keys the driving records ask for (``Values``).
@@ -260,12 +261,18 @@ def _file_data(spec: ProgramSpec, f: FileSpec, values: Values, count: int) -> by
     return b"".join(rows[k] for k in sorted(rows))
 
 
-def sysin_lines(rng: random.Random, count: int) -> bytes:
-    """What a program ACCEPTs from SYSIN, a line each: numbers as control
-    cards carry them (zero-filled, short, signed, with a comment after),
-    blanks, and text."""
+def sysin_lines(
+    rng: random.Random, count: int, spec: ProgramSpec, first: int = 0
+) -> bytes:
+    """What a program ACCEPTs from SYSIN, a line each, from its ``first``
+    ACCEPT on: a literal the program compares that item with, if it has
+    any; numbers as control cards carry them (zero-filled, short, signed,
+    with a comment after), blanks, and text."""
 
-    def line() -> str:
+    def line(n: int) -> str:
+        literals = spec.sysin_literals.get(spec.sysin[n % len(spec.sysin)])
+        if literals and rng.random() < 0.5:
+            return rng.choice(literals)
         digits = "".join(rng.choice("0123456789") for _ in range(rng.randint(1, 8)))
         return rng.choice(
             [
@@ -280,7 +287,7 @@ def sysin_lines(rng: random.Random, count: int) -> bytes:
             ]
         )
 
-    return "".join(line() + "\n" for _ in range(count)).encode("ascii")
+    return "".join(line(first + n) + "\n" for n in range(count)).encode("ascii")
 
 
 @dataclass
@@ -313,7 +320,8 @@ def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = 
 
     def sysin(files: dict[str, bytes]) -> dict[str, bytes]:
         if spec.sysin:
-            files[oracle.SYSIN] = sysin_lines(rng, rng.randint(1, len(spec.sysin) + 1))
+            count = rng.randint(1, len(spec.sysin) + 1)
+            files[oracle.SYSIN] = sysin_lines(rng, count, spec)
         return files
 
     out = [Scenario("empty", {f.dd: b"" for f in inputs}, parm)]

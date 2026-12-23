@@ -10,7 +10,8 @@ translator does, for a model of CICS instead of CICS:
   lengths. RETURN and ABEND are followed by GOBACK, and XCTL by GOBACK if
   it worked. A HANDLE CONDITION makes the commands after it branch to its
   label on that condition (in source order: the translator does not
-  follow the flow of control);
+  follow the flow of control). After HANDLE ABEND LABEL, the model says
+  (RETURN-CODE 1) when an abend goes to the label;
 - ``DFHRESP(NAME)`` becomes its number;
 - the LINKAGE SECTION gets DFHEIBLK, and the PROCEDURE DIVISION takes
   ``USING DFHEIBLK DFHCOMMAREA``.
@@ -45,6 +46,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
 AREA_END = 250  # the last column of variable format
 MAX_ARGS = 24  # CICSCALL's arguments after the id
+TRACE_KB = 65_536  # a traced run's files, at most
 
 RESP = {
     "NORMAL": 0,
@@ -208,8 +210,16 @@ def translate(program: str, text: str) -> Translation:
     table: list[str] = []
     commands: list[Command] = []
     handled: dict[str, str] = {}  # condition -> label
-    for n, b in enumerate(blocks(lines), 1):
-        c = parse_command(b.text, b.first + 1)
+    found = blocks(lines)
+    parsed = [parse_command(b.text, b.first + 1) for b in found]
+    exits = {
+        c.value("LABEL")
+        for c in parsed
+        if c.name == "HANDLE" and c.has("ABEND") and c.has("LABEL")
+    }
+    if len(exits) > 1:
+        raise TranslationError(f"HANDLE ABEND names {len(exits)} labels")
+    for n, (b, c) in enumerate(zip(found, parsed, strict=True), 1):
         commands.append(c)
         ident = f"{program:<8.8}{n:04d}"
         args: list[str] = []
@@ -249,6 +259,9 @@ def translate(program: str, text: str) -> Translation:
                 f"IF EIBRESP = {RESP[cond]} GO TO {label} END-IF"
                 for cond, label in sorted(handled.items())
             ]
+        if exits and c.name != "HANDLE" and not (c.has("RESP") or c.has("NOHANDLE")):
+            (label,) = exits
+            statement.append(f"IF RETURN-CODE = 1 GO TO {label} END-IF")
         if c.name in _ENDS:
             statement.append(_ENDS[c.name])
         table.append("\t".join(entry))
@@ -338,6 +351,17 @@ class FileDef:
 
 
 @dataclass
+class PathDef:
+    """The path of an alternate index, defined as a FILE: a base file's
+    records by another key."""
+
+    name: str
+    base: str  # the base cluster's FILE name
+    keyoff: int
+    keylen: int
+
+
+@dataclass
 class MapField:
     name: str
     l: int  # noqa: E741 - BMS's names: L (length), F (flag), I (input)
@@ -361,6 +385,8 @@ class Region:
     maps: dict[str, MapDef]
     applid: str = "CARDDEMO"
     sysid: str = "CICS"
+    paths: dict[str, PathDef] = field(default_factory=dict)
+    programs: list[str] = field(default_factory=list)  # every one defined
 
 
 def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
@@ -380,6 +406,25 @@ def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
                 reclen = int(re.split(r"[\s,]+", p.get("RECORDSIZE", "0"))[-1])
                 out[p["NAME"].upper()] = (reclen, keyoff, keylen)
     return out
+
+
+def _paths(scanned: estate.Estate) -> dict[str, tuple[str, int, int]]:
+    """A path's DSN -> (its base cluster's DSN, key offset, key length)."""
+
+    indexes: dict[str, tuple[str, int, int]] = {}
+    entries: dict[str, str] = {}
+    for job in scanned.jobs:
+        for step in job.steps:
+            if step.pgm != "IDCAMS" or "SYSIN" not in step.dds:
+                continue
+            for cmd in estate.read_idcams(scanned.control_lines(step.dds["SYSIN"])):
+                p = cmd.params
+                if cmd.command == "DEFINE ALTERNATEINDEX" and "KEYS" in p:
+                    keylen, off = (int(x) for x in re.split(r"[\s,]+", p["KEYS"])[:2])
+                    indexes[p["NAME"].upper()] = (p["RELATE"].upper(), off, keylen)
+                elif cmd.command == "DEFINE PATH":
+                    entries[p["NAME"].upper()] = p["PATHENTRY"].upper()
+    return {path: indexes[index] for path, index in entries.items() if index in indexes}
 
 
 def map_defs(text: str, source: str) -> dict[str, MapDef]:
@@ -422,11 +467,20 @@ def region(scanned: estate.Estate) -> Region:
         if e.kind == "FILE" and e.attrs.get("DSNAME", "") in clusters:
             reclen, keyoff, keylen = clusters[e.attrs["DSNAME"]]
             files[e.name] = FileDef(e.name, e.attrs["DSNAME"], reclen, keyoff, keylen)
+    bases = {f.dsn: f.name for f in files.values()}
+    indexes = _paths(scanned)
+    paths = {}
+    for e in scanned.csd:
+        dsn = e.attrs.get("DSNAME", "").upper()
+        if e.kind == "FILE" and dsn in indexes and indexes[dsn][0] in bases:
+            base, keyoff, keylen = indexes[dsn]
+            paths[e.name] = PathDef(e.name, bases[base], keyoff, keylen)
+    programs = sorted({e.name for e in scanned.csd if e.kind == "PROGRAM"})
     maps: dict[str, MapDef] = {}
     for f in scanned.library.files.values():
         if "cpy-bms" in f.rel.lower().split("/"):
             maps.update(map_defs(f.text, f.rel))
-    return Region(transactions, files, maps)
+    return Region(transactions, files, maps, paths=paths, programs=programs)
 
 
 # --------------------------------------------------------------------------
@@ -607,6 +661,9 @@ class Session:
     datasets: dict[str, bytes]  # CICS FILE name -> records, end to end
     inputs: list[Input]
     now: tuple[int, int, int, int, int, int] = (2022, 7, 19, 1, 2, 3)
+    # Whether the region has the programs defined in it: if not, an XCTL to
+    # any but the session's own is PGMIDERR.
+    others: bool = False
 
 
 def session_text(reg: Region, programs: list[str], s: Session) -> str:
@@ -616,10 +673,14 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
         f"sysid {reg.sysid}",
     ]
     lines += [f"program {p}" for p in programs]
+    if s.others:
+        lines += [f"elsewhere {p}" for p in reg.programs if p not in programs]
     lines += [f"transaction {t} {p}" for t, p in sorted(reg.transactions.items())]
     for name in sorted(s.datasets):
         f = reg.files[name]
         lines.append(f"dataset {name} {f.reclen} {f.keyoff} {f.keylen} {name}.IMG")
+    for p in sorted(reg.paths.values(), key=lambda p: p.name):
+        lines.append(f"path {p.name} {p.base} {p.keyoff} {p.keylen}")
     for m in sorted(reg.maps.values(), key=lambda m: m.name):
         lines.append(f"map {m.name} {m.length}")
         lines += [
@@ -651,6 +712,7 @@ class Outcome:
     datasets: dict[str, bytes]
     exit_code: int
     stderr: bytes
+    stdout: bytes = b""  # what the programs DISPLAYed
 
 
 def prepare(run_dir: Path, reg: Region, programs: list[str], s: Session) -> None:
@@ -658,11 +720,15 @@ def prepare(run_dir: Path, reg: Region, programs: list[str], s: Session) -> None
 
     run_dir.mkdir(parents=True)
     for name, records in s.datasets.items():
+        if len(records) % reg.files[name].reclen:
+            raise ValueError(f"{name}: {len(records)} bytes, not whole records")
         (run_dir / f"{name}.IMG").write_bytes(records)
     (run_dir / "SESSION").write_text(session_text(reg, programs, s), encoding="ascii")
 
 
-def outcome(run_dir: Path, s: Session, exit_code: int, stderr: bytes) -> Outcome:
+def outcome(
+    run_dir: Path, s: Session, ran: subprocess.CompletedProcess[bytes]
+) -> Outcome:
     events_file = run_dir / "EVENTS"
     events = (
         events_file.read_text(encoding="latin-1").splitlines()
@@ -674,7 +740,7 @@ def outcome(run_dir: Path, s: Session, exit_code: int, stderr: bytes) -> Outcome
         for name in s.datasets
         if (run_dir / f"{name}.OUT").exists()
     }
-    return Outcome(events, datasets, exit_code, stderr)
+    return Outcome(events, datasets, ran.returncode, ran.stderr, ran.stdout)
 
 
 def run(
@@ -697,11 +763,10 @@ def run(
             COB_TRACE_FILE=str(trace),
             COB_TRACE_FORMAT=oracle.TRACE_FORMAT,
         )
+    command = [str(b.executable)]
+    if trace is not None:  # a program in a loop must not fill the disk
+        command = ["bash", "-c", f'ulimit -f {TRACE_KB}; exec "$0"', *command]
     ran = subprocess.run(
-        [str(b.executable)],
-        cwd=run_dir,
-        env=env,
-        capture_output=True,
-        timeout=timeout,
+        command, cwd=run_dir, env=env, capture_output=True, timeout=timeout
     )
-    return outcome(run_dir, s, ran.returncode, ran.stderr)
+    return outcome(run_dir, s, ran)

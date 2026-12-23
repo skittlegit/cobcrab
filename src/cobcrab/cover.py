@@ -388,11 +388,12 @@ class Mutator:
         if roll < 0.1:
             case.tails.pop(oracle.SYSIN, None)
         elif roll < 0.5 and old:
-            old[self.rng.randrange(len(old))] = sysin_lines(self.rng, 1)[:-1]
+            n = self.rng.randrange(len(old))
+            old[n] = sysin_lines(self.rng, 1, self.spec, n)[:-1]
             case.tails[oracle.SYSIN] = b"".join(line + b"\n" for line in old)
         else:
             count = self.rng.randint(1, len(self.spec.sysin) + 1)
-            case.tails[oracle.SYSIN] = sysin_lines(self.rng, count)
+            case.tails[oracle.SYSIN] = sysin_lines(self.rng, count, self.spec)
 
     def _truncate(self, case: _Case) -> None:
         """A sequential input whose last record is cut short."""

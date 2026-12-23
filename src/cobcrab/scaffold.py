@@ -54,7 +54,7 @@ from . import (
     scenarios,
     units,
 )
-from .program import FileSpec, ProgramSpec, Record
+from .program import FileSpec, ParagraphSpec, ProgramSpec, Record
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "rust" / "cobol-record"
@@ -83,6 +83,20 @@ def paragraph_method(name: str) -> str:
     if method[0].isdigit():
         method = "p" + method
     return method + "_" if method in _KEYWORDS else method
+
+
+def paragraph_methods(spec: ProgramSpec) -> list[tuple[ParagraphSpec, str]]:
+    """Each paragraph with its method. COBOL lets two paragraphs share a
+    name if nothing refers to it (COACTVWC's 0000-MAIN-EXIT); the second
+    one's method gets a number."""
+
+    seen: dict[str, int] = {}
+    out = []
+    for p in spec.paragraphs:
+        method = paragraph_method(p.name)
+        seen[method] = n = seen.get(method, 0) + 1
+        out.append((p, f"{method}_{n}" if n > 1 else method))
+    return out
 
 
 def _ident(cobol: str) -> str:
@@ -751,7 +765,7 @@ def lib_rs(spec: ProgramSpec) -> str:
         "        cobol_record::runtime::display(&mut self.out, items)",
         "    }",
     ]
-    for p in spec.paragraphs:
+    for p, method in paragraph_methods(spec):
         where = f"{p.file}:{p.start}-{p.end}"
         title = (
             "Statements before the first paragraph"
@@ -763,7 +777,7 @@ def lib_rs(spec: ProgramSpec) -> str:
             f"    /// {title} (`{where}`).",
             "    ///",
             *_source_doc(p.text),
-            f"    fn {paragraph_method(p.name)}(&mut self) -> Result<(), Stop> {{",
+            f"    fn {method}(&mut self) -> Result<(), Stop> {{",
             f'        todo!("{p.name}, {where}")',
             "    }",
         ]
@@ -1083,10 +1097,8 @@ def brief_md(
         "| Paragraph | Lines | Method |",
         "| --- | --- | --- |",
     ]
-    for p in spec.paragraphs:
-        out.append(
-            f"| {p.name} | {p.file}:{p.start}-{p.end} | `{paragraph_method(p.name)}` |"
-        )
+    for p, method in paragraph_methods(spec):
+        out.append(f"| {p.name} | {p.file}:{p.start}-{p.end} | `{method}` |")
     out += [
         "",
         "## Commands",
