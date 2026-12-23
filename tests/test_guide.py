@@ -91,6 +91,20 @@ def test_each_state_and_who_acts(made):
     assert g.state("PROG").state == "ready"  # the version that passed
 
 
+def test_a_verdict_is_for_the_ports_it_calls_too(made):
+    """X8: COACTUPC's port links CSUTLDTC's."""
+
+    crate, called = _crate(made.ports), made.ports / "sub"
+    toml = (crate / "Cargo.toml").read_text(encoding="utf-8")
+    toml += '\n[dependencies]\nsub = { path = "../sub" }\n'
+    (crate / "Cargo.toml").write_text(toml, encoding="utf-8")
+    called.mkdir()
+    (called / "lib.rs").write_text(LIB, encoding="utf-8")
+    assert made.guide.check("PROG").state == "ready"
+    (called / "lib.rs").write_text(LIB + "// again\n", encoding="utf-8")
+    assert made.guide.state("PROG").state == "check"
+
+
 def test_a_state_is_not_kept_on_disk(made):
     _crate(made.ports)
     assert made.guide.check("PROG").state == "ready"

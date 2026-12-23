@@ -159,6 +159,8 @@ afterwards.
   commarea another program filled can hold anything: compare its numbers
   as `x_stored().whole()`, and compute with `x_stored().operand()`,
   which read such bytes as cobc does.
+- `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
+  INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
 - SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
   CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
 - Each task starts from fresh storage, as the original does when the

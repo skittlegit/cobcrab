@@ -190,7 +190,8 @@ def checked(tmp_path_factory) -> tuple[Path, dict[str, scaffold.Row]]:
 @needs_everything
 def test_every_batch_program_gets_a_scaffold_that_builds(checked):
     _, rows = checked
-    assert len(rows) == 14
+    # Not CSUTLDTC, which only CICS programs CALL: it runs in sessions (X8).
+    assert len(rows) == 13 and "CSUTLDTC" not in rows
     assert [n for n, r in rows.items() if not r.built] == []
     assert [m for r in rows.values() for m in r.mismatches] == []
     assert {n for n, r in rows.items() if r.probe_error} == COBC_REJECTS

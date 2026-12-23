@@ -104,7 +104,9 @@ def test_the_context_of_a_program_with_its_own_commarea():
         "CARDDEMO-COMMAREA",
         "WS-THIS-PROGCOMMAREA",
     ]
-    assert set(ctx.compared["CRDSTCD"]) >= {"*", "Y", "N"}
+    assert set(ctx.compared["CRDSTCD"]) >= {"Y", "N"}
+    # "*" stands for nothing typed in every field: a value of none of them.
+    assert "*" not in ctx.compared["CRDSTCD"] and "*" in ctx.literals
 
 
 @has_carddemo
@@ -162,6 +164,232 @@ def test_sessions_type_only_map_fields_and_mutants_keep_their_start(signon):
         if i.fields.get("USERID") and i.fields.get("PASSWD")
     ]
     assert held
+
+
+CHECKS = """
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHECKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-PLACE.
+           05  WS-STATE-ZIP         PIC X(4).
+               88  VALID-PLACE      VALUES 'NY10' 'NJ07'.
+           05  WS-FLAG              PIC X.
+               88  FLAG-ON          VALUE 'Y'.
+           05  WS-STATE             PIC X(2).
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+           MOVE STATEI OF MAPI TO WS-STATE
+           STRING WS-STATE ZIPI(1:2) DELIMITED BY SIZE
+               INTO WS-STATE-ZIP
+           END-STRING
+           IF AMOUNTI(1:1) NOT EQUAL '-' AND '+'
+              OR AMOUNTI(2:3) NOT NUMERIC
+               CONTINUE
+           END-IF
+           GOBACK.
+"""
+
+
+def test_what_a_program_checks_its_fields_for(tmp_path):
+    """X8: the form of a field, the values of condition names, and the
+    fields checked together as one item."""
+
+    (tmp_path / "cbl").mkdir()
+    (tmp_path / "cbl" / "CHECKS.cbl").write_text(CHECKS, encoding="ascii")
+    scanned = estate.load(tmp_path)
+    spec, tokens = program.of(scanned, "CHECKS"), scanned.program("CHECKS").tokens
+    lengths = {"STATEI": 2, "ZIPI": 5, "AMOUNTI": 5}
+    digits = "0123456789"
+    assert program.forms(tokens, lengths) == {
+        "AMOUNTI": ["-+", digits, digits, digits, ""]
+    }
+    assert program.condition_values(spec.records) == {1: ["Y"], 4: ["NJ07", "NY10"]}
+    assert program.joined(tokens, spec.records, lengths) == [
+        ([("STATEI", 2), ("ZIPI", 2)], ["NY10", "NJ07"])
+    ]
+
+
+@pytest.fixture(scope="module")
+def update():
+    scanned = estate.load(CARDDEMO)
+    return online.context(scanned, program.of(scanned, "COACTUPC"))
+
+
+def _screen(ctx, cursor: str, **shown: bytes) -> tuple[str, bytes]:
+    m = ctx.maps[0]
+    area = bytearray(m.length)
+    for f in m.fields:
+        if f.name == cursor:
+            area[f.l : f.l + 2] = b"\xff\xff"
+        text = shown.get(f.name, b"")
+        area[f.i : f.i + len(text)] = text
+    return m.name, bytes(area)
+
+
+@has_carddemo
+def test_the_field_the_cursor_is_on_is_corrected(update):
+    """X8: a form is filled in as its messages ask, one field at a time."""
+
+    ctx = update
+    assert "*" not in ctx.compared["ACSTTUS"]  # compared with every field
+    assert set(ctx.compared["ACSPFLG"]) >= {"Y", "N"}
+    (joined,) = ctx.joined
+    assert joined[0] == [("ACSSTTE", 2), ("ACSZIPC", 2)] and "NY10" in joined[1]
+
+    shown = _screen(ctx, "ACSSTTE", ACSSTTE=b"XX", ACSZIPC=b"99123", ERRMSG=b"No 1")
+    cursor = online._cursor(ctx, shown)
+    assert cursor is not None and cursor.name == "ACSSTTE"
+    assert online._place(ctx, shown) == ("ACSSTTE", "No ")
+    assert online._cursor(ctx, _screen(ctx, "")) is None
+
+    rng = random.Random(3)
+    fields = online._echo(ctx, shown)
+    places = set()
+    for _ in range(200):
+        out = online._correct(ctx, fields, cursor, [], rng)
+        assert set(out) <= {"ACSSTTE", "ACSZIPC"}
+        if out.get("ACSZIPC") != b"99123":
+            assert out["ACSZIPC"][2:] == b"123"
+            places.add((out["ACSSTTE"] + out["ACSZIPC"][:2]).decode())
+    assert places and places <= set(joined[1])
+
+
+def _sent(name: str, area: bytes) -> str:
+    text = "".join(f"\\x{b:02X}" if not 32 <= b < 127 else chr(b) for b in area)
+    return f'SEND MAP map={name} mapset=COACTUP flags= from="{text}" resp=NORMAL'
+
+
+@has_carddemo
+def test_a_step_that_loses_the_form_is_none(update):
+    task = 'task 1 CAUP COACTUPC aid=ENTER commarea=""'
+    read = 'READ dataset=ACCTDAT ridfld="1" resp=NORMAL'
+
+    def log(**shown: bytes) -> list[str]:
+        return [task, read, _sent(*_screen(update, "ACSTTUS", **shown))]
+
+    typed = {"ACSTTUS": b"Y", "OPNYEAR": b"2020", "OPNMON": b"13", "OPNDAY": b"1"}
+    form = log(**typed)
+    corrected = log(**{**typed, "OPNMON": b"12"})
+    cleared = log(**dict.fromkeys(typed, b"*"))
+    assert online._further(update, form, corrected)
+    assert not online._further(update, form, cleared)
+    lost = [e for e in corrected if e != read]
+    assert not online._further(update, form, lost)
+
+
+@has_carddemo
+def test_nobody_types_into_a_protected_field(update):
+    """X8: COACTUPC protects the account number once it has the account."""
+
+    m = update.maps[0]
+    name, area = _screen(update, "ACCTSID", ACCTSID=b"00000000011")
+    f = next(f for f in m.fields if f.name == "ACCTSID")
+    was = {}
+    for a in (0, *b"A &H/-0"):  # DFHBMPRF, DFHBMPRO and DFHBMASK protect
+        shown = area[: f.f] + bytes([a]) + area[f.f + 1 :]
+        was[chr(a)] = online._protected((name, shown), f)
+    assert [a for a, p in was.items() if p] == ["/", "-", "0"]
+
+    events = ['task 1 CAUP COACTUPC aid=ENTER commarea=""', _sent(name, shown)]
+    parent = cics.Session({}, [cics.Input("CAUP", "ENTER")])
+    rng = random.Random(5)
+    went = [online.onward(update, parent, rng, "ebcdic", events) for _ in range(50)]
+    assert {s.inputs[-1].fields.get("ACCTSID", b"00000000011") for s in went} == {
+        b"00000000011"
+    }
+
+    values = online._Values(rng, "ebcdic", [])
+    went = [online._retyped(update, (name, shown), [], values, rng) for _ in range(200)]
+    kept = sum(fields.get("ACCTSID") == b"00000000011" for fields in went)
+    assert 150 < kept < 200  # a tampered terminal, now and then
+
+    # It checks the customer's country and protects that too: the record is
+    # what has to change.
+    name, area = _screen(update, "ACSCTRY", ACSCTRY=b"4X1")
+    f = next(f for f in m.fields if f.name == "ACSCTRY")
+    events[1] = _sent(name, area[: f.f] + b"/" + area[f.f + 1 :])
+    customer = b"000000007".ljust(236) + b"4X1".ljust(264)
+    form = {"ACSTTUS": b"Y", "ACSCTRY": b"4X1"}
+    inputs = [cics.Input("CAUP", "ENTER"), cics.Input(None, "ENTER", form)]
+    parent = cics.Session({"CUSTDAT": customer}, inputs)
+    went = [online.onward(update, parent, rng, "ebcdic", events) for _ in range(50)]
+    now = {s.datasets["CUSTDAT"] for s in went}
+    assert len(now) > 5 and {len(c) for c in now} == {500}
+    assert {c[:236] + c[239:] for c in now} == {customer[:236] + customer[239:]}
+    for s in went:  # the form sent back showed what the record has
+        shown = s.datasets["CUSTDAT"][236:239].rstrip()
+        assert s.inputs[1].fields == {"ACSTTUS": b"Y", "ACSCTRY": shown}
+    # "*" is what it shows for an empty one.
+    data = {"CUSTDAT": b"9" * 236 + b"   " + b"9" * 261}
+    value = online._amend(update, data, f, b"*", rng)
+    assert value and data["CUSTDAT"][236:239].rstrip() == value
+
+
+def test_a_session_found_its_records():
+    """X8: its last READ of each file did, else it is about none."""
+
+    read = 'READ dataset={} ridfld="1" {}resp={}'.format
+    account, customer = read("ACCT", "", "NORMAL"), read("CUST", "update ", "NORMAL")
+    missing = read("ACCT", "", "NOTFND")
+    assert online._found([account, customer, account]) == 2
+    assert online._found([missing, customer, account]) == 2
+    assert online._found([account, customer, missing]) == 0
+    assert online._found(["RECEIVE MAP map=M mapset=S resp=NORMAL"]) == 0
+
+    task = 'task {} T P aid=ENTER commarea=""'.format
+    assert online._just_read([task(1), account, "RETURN"])
+    assert not online._just_read([task(1), account, "RETURN", task(2), "RETURN"])
+
+
+@has_carddemo
+def test_a_walk_replaces_what_was_typed_last(update):
+    ctx = update
+    shown = _screen(ctx, "ACSFNAM", ACSTTUS=b"Y", ACSFNAM=b"4NNA")
+    events = ['task 1 CAUP COACTUPC aid=ENTER commarea=""', _sent(*shown)]
+    typed = {"ACSTTUS": b"Y", "ACSFNAM": b"4NNA"}
+    inputs = [cics.Input("CAUP", "ENTER"), cics.Input(None, "ENTER", typed)]
+    parent = cics.Session({}, inputs)
+    rng = random.Random(4)
+    went = [online.onward(ctx, parent, rng, "ebcdic", events) for _ in range(100)]
+    assert {len(s.inputs) for s in went} == {2, 3}
+    assert all(s.inputs[-1].fields["ACSTTUS"] == b"Y" for s in went)
+    assert {s.inputs[-1].aid for s in went} > {"ENTER"}  # a key now and then
+    assert parent.inputs[1].fields == typed  # the parent is not changed
+
+    # A key the screen names is pressed, with the form as it is shown.
+    named = _screen(ctx, "ACSFNAM", ACSTTUS=b"Y", INFOMSG=b"Press F5 to save")
+    events[1] = _sent(*named)
+    went = [online.onward(ctx, parent, rng, "ebcdic", events) for _ in range(200)]
+    saved = [s.inputs for s in went if s.inputs[-1].aid == "PF5" and len(s.inputs) == 3]
+    assert len(saved) > 25
+    assert sum(i[-1].fields == {"ACSTTUS": b"Y"} for i in saved) > 25
+
+
+@has_carddemo
+def test_a_subprogram_runs_on_what_its_callers_pass():
+    """X8: CSUTLDTC, which only CICS programs CALL."""
+
+    scanned = estate.load(CARDDEMO)
+    spec = program.of(scanned, "CSUTLDTC")
+    assert spec.subprogram and spec.online and not spec.blockers
+    ctx = online.context(scanned, spec)
+    assert [x.name for x in ctx.commarea] == [
+        "LS-DATE",
+        "LS-DATE-FORMAT",
+        "LS-RESULT",
+    ]
+    assert "YYYY-MM-DD" in ctx.given[1] and not ctx.forms
+    found = online.sessions(ctx, count=30, seed=2)
+    items = [i.start[1] for s in found for i in s.inputs]
+    assert {len(x) for x in items} == {100}
+    assert sum(x[10:20] == b"YYYY-MM-DD" for x in items) > len(items) / 3
+    assert any(x[4:5] == b"-" and x[:4].isdigit() for x in items)
+
+    lib = online.lib_rs(spec)
+    assert "ls_result: &mut [u8; 80]," in lib and "pub use generated" in lib
+    caller = online.lib_rs(program.of(scanned, "COTRN02C"))
+    assert "    csutldtc: csutldtc::Storage," in caller
 
 
 @runs_carddemo

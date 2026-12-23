@@ -34,6 +34,9 @@ from .estate import Program, Token
 # Programs the oracle provides a stub for (see ``oracle``).
 STUBBED_CALLS = {"CEE3ABD"}
 
+# Language Environment services the CICS model provides (``cobol_cics::le``).
+SERVICES = {"CEEDAYS"}
+
 # COBOL models of the estate's assembler routines, one per file: the
 # oracle links them in, and each logs its calls (``oracle.CALL_LOG``).
 ROUTINES = Path(__file__).resolve().parents[2] / "routines"
@@ -188,8 +191,23 @@ class ProgramSpec:
     sysin: list[str] = field(default_factory=list)  # items ACCEPTed from SYSIN
     # The literals the program compares each of them with.
     sysin_literals: dict[str, list[str]] = field(default_factory=dict)
-    # A CICS program: it runs on the CICS model (``cics``), in sessions.
+    # A CICS program, or a subprogram only CICS programs CALL: it runs on
+    # the CICS model (``cics``), in sessions.
     online: bool = False
+    # The estate's subprograms it CALLs, each a port of its own.
+    linked: list[str] = field(default_factory=list)
+
+    @property
+    def subprogram(self) -> bool:
+        """An online subprogram: CALLed, not started by a transaction."""
+
+        return self.online and bool(self.using)
+
+    @property
+    def linkage(self) -> list[Record]:
+        """The records of PROCEDURE DIVISION USING, in its order."""
+
+        return [r for name in self.using if (r := self.record(name))]
 
     @property
     def reachable(self) -> list[ParagraphSpec]:
@@ -247,7 +265,12 @@ def _records(program: Program) -> tuple[list[Record], list[str]]:
         name = sentences[0][1].text if len(sentences[0]) > 1 else "FILLER"
         files = tuple(dict.fromkeys(f for f, _ in lines))
         try:
-            (layout,) = parse_entries(entries, first.file, edited_as_text=True)
+            (layout,) = parse_entries(
+                entries,
+                first.file,
+                edited_as_text=True,
+                depending=section == "WORKING-STORAGE",
+            )
         except (Unsupported, ValueError) as error:
             # The parser counts entries; say which source line it meant.
             why = re.sub(r"\S+ line (\d+)", partial(_where, lines), str(error))
@@ -521,16 +544,123 @@ def compared_literals(
                 if value is None and (word.literal or word.text not in skip):
                     break
                 add(t.text, value)
+    for name, found in _conditions(records):
+        if name in out:
+            for v in found:
+                add(name, v)
+    return out
+
+
+def _conditions(records: list[Record]) -> list[tuple[str, list[str]]]:
+    """Every item with condition names, and the literals they are."""
+
+    out = []
     stack = [r.layout.root for r in records if r.layout]
     while stack:
         item = stack.pop()
         stack.extend(item.children)
-        if item.name in out:
-            for values in item.conditions.values():
-                for v in values:
-                    quoted = v[:1] in "'\"" and v[-1:] == v[:1] and len(v) >= 2
-                    if quoted or v.isdigit():
-                        add(item.name, v[1:-1] if quoted else v)
+        found = []
+        for v in (v for values in item.conditions.values() for v in values):
+            quoted = v[:1] in "'\"" and v[-1:] == v[:1] and len(v) >= 2
+            if quoted or v.isdigit():
+                found.append(v[1:-1] if quoted else v)
+        if found:
+            out.append((item.name, found))
+    return out
+
+
+def condition_values(records: list[Record]) -> dict[int, list[str]]:
+    """The literals of every condition name (tables of codes, flags), by
+    length."""
+
+    out: dict[int, dict[str, None]] = {}
+    for _, found in _conditions(records):
+        for v in found:
+            out.setdefault(len(v), {})[v] = None
+    return {n: sorted(values) for n, values in sorted(out.items())}
+
+
+Part = tuple[str, int]  # an item, and how many of its bytes
+
+
+def joined(
+    procedure: list[Token], records: list[Record], items: dict[str, int]
+) -> list[tuple[list[Part], list[str]]]:
+    """The items (names and lengths) the program checks together: strung end
+    to end, each whole or its first bytes (``STRING A B(1:2) DELIMITED BY
+    SIZE INTO C``), into an item with condition names. With them, the
+    literals those are. A value is followed through one MOVE."""
+
+    source = {to: name for name in items for to in _moved_to(procedure, name)}
+    source |= {name: name for name in items}
+    tables = dict(_conditions(records))
+    texts = [t.text for t in procedure]
+    out = []
+    for i, t in enumerate(procedure):
+        if t.text != "STRING" or t.literal or "INTO" not in texts[i:]:
+            continue
+        into = texts.index("INTO", i)
+        words = " ".join(texts[i + 1 : into])
+        m = re.fullmatch(r"(.*?) DELIMITED (?:BY )?SIZE", words)
+        if m is None or texts[into + 1] not in tables:
+            continue
+        found = re.findall(r"([^\s()]+)(?: \( 1 : (\d+) \))?", m[1])
+        if len(found) < 2 or not all(name in source for name, _ in found):
+            continue
+        parts = [
+            (source[name], int(length or items[source[name]])) for name, length in found
+        ]
+        total = sum(length for _, length in parts)
+        values = [v for v in tables[texts[into + 1]] if len(v) == total]
+        if values:
+            out.append((parts, values))
+    return out
+
+
+def forms(procedure: list[Token], items: dict[str, int]) -> dict[str, list[str]]:
+    """The form the program tests each item (a name and its length) for,
+    byte by byte: the bytes it accepts there, "" where it tests none. Read
+    from class tests and comparisons of the item, whole or by reference
+    modification: ``IF X(5:1) NOT = '-'``, ``WHEN X (2:8) NOT NUMERIC``,
+    ``X(1:1) NOT EQUAL '-' AND '+'``. An item no such test names is left
+    out."""
+
+    texts = [t.text for t in procedure]
+    out: dict[str, list[str]] = {}
+    for i, t in enumerate(procedure[:-1]):
+        if t.literal or t.text not in items or texts[i - 1] not in _CONDITION_STARTS:
+            continue
+        rest = i + 1
+        if texts[rest] in {"OF", "IN"}:
+            rest += 2
+        start, length = 1, items[t.text]
+        if texts[rest] == "(":
+            end = texts.index(")", rest)
+            span = "".join(texts[rest + 1 : end])
+            if not re.fullmatch(r"\d+:\d+", span):
+                continue
+            start, length = map(int, span.split(":"))
+            rest = end + 1
+        rest += texts[rest] == "IS"
+        if texts[rest] != "NOT":
+            continue
+        rest += 1
+        accepts = [""] * length
+        if texts[rest] == "NUMERIC":
+            accepts = ["0123456789"] * length
+        elif texts[rest] in {"=", "EQUAL"}:
+            rest += 1 + (texts[rest + 1] == "TO")
+            while procedure[rest].literal:
+                value = procedure[rest].value.ljust(length)[:length]
+                accepts = [a + v for a, v in zip(accepts, value, strict=True)]
+                if texts[rest + 1] != "AND":
+                    break
+                rest += 2
+        if not any(accepts) or start - 1 + length > items[t.text]:
+            continue
+        form = out.setdefault(t.text, [""] * items[t.text])
+        for at, accepted in enumerate(accepts, start - 1):
+            form[at] = form[at] or accepted
     return out
 
 
@@ -846,14 +976,20 @@ def spec(
     program: Program,
     callers: list[str] | None = None,
     parm: tuple[str, str] | None = None,
+    called_online: bool = False,
+    linked: dict[str, list[str]] | None = None,
 ) -> ProgramSpec:
-    """``parm``: the PARM a JCL step passes, and where that step is."""
+    """``parm``: the PARM a JCL step passes, and where that step is.
+    ``called_online``: CICS programs CALL it, and no other. ``linked``: the
+    estate's subprograms it CALLs, with what blocks each."""
 
-    callers = callers or []
+    callers, linked = callers or [], linked or {}
     records, blockers = _records(program)
-    # A program whose only subsystem is CICS runs on the CICS model (X1).
-    online = program.kinds == ["CICS"]
-    if online:
+    # A program whose only subsystem is CICS runs on the CICS model (X1),
+    # and so does a subprogram that uses none and that only those CALL (X8).
+    called_online = called_online and not program.kinds and bool(program.using)
+    online = program.kinds == ["CICS"] or called_online
+    if online and not called_online:
         records = [r for r in records if r.section != "LINKAGE"]
         blockers = _cics_blockers(program) + blockers
     blockers = [
@@ -873,11 +1009,16 @@ def spec(
         if call.target is None and call.via == "call":
             blockers.append(f"dynamic CALL ({call.file}:{call.line})")
     models = modelled_calls()
+    known = models | (SERVICES if online else STUBBED_CALLS)
     for target in calls:
-        if target not in STUBBED_CALLS | models:
+        if online and target in linked:
+            blockers += [f"CALL {target}: {why}" for why in linked[target]]
+        elif target not in known:
             blockers.append(f"CALL {target}: no stub, model or port")
     using = [u for u in program.using if u != ","]
-    if using and callers:
+    if called_online:
+        blockers += _linkage_blockers(using, records)
+    elif using and callers:
         blockers.append(
             f"a subprogram (USING {', '.join(using)}), called by {', '.join(callers)}:"
             " port it with its caller"
@@ -927,6 +1068,7 @@ def spec(
         sysin=_sysin(procedure),
         sysin_literals=compared_literals(procedure, records, _sysin(procedure)),
         online=online,
+        linked=[c for c in calls if online and c in linked],
     )
 
 
@@ -940,6 +1082,11 @@ def _cics_blockers(program: Program) -> list[str]:
     except cics.TranslationError as error:
         return [f"EXEC CICS the translator cannot take: {error}"]
     return []
+
+
+def _linkage_blockers(using: list[str], records: list[Record]) -> list[str]:
+    named = {r.name for r in records if r.section == "LINKAGE"}
+    return [f"USING {u}: no LINKAGE record" for u in using if u not in named]
 
 
 def callers_of(scanned: estate.Estate, name: str) -> list[str]:
@@ -962,7 +1109,20 @@ def of(scanned: estate.Estate, name: str) -> ProgramSpec:
     found = scanned.program(name)
     if found is None:
         raise KeyError(f"no program {name} under {scanned.root}")
-    return spec(found, callers_of(scanned, name), parm_of(scanned, name))
+    callers = callers_of(scanned, name)
+    kinds = [p.kinds for p in scanned.programs if p.name in callers]
+    linked = {}
+    for target in {c.target for c in found.calls if c.via == "call" and c.target}:
+        callee = scanned.program(target)
+        if callee is not None and callee.using and target != name:
+            linked[target] = of(scanned, target).blockers
+    return spec(
+        found,
+        callers,
+        parm_of(scanned, name),
+        bool(kinds) and all(k == ["CICS"] for k in kinds),
+        linked,
+    )
 
 
 def load(root: Path, name: str) -> ProgramSpec:

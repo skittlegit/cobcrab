@@ -18,8 +18,10 @@
 //!   bytes of the live fields only; binary and packed bytes are left alone,
 //!   which a whole-file code page conversion would corrupt.
 
+pub mod civil;
 pub mod ebcdic;
 pub mod files;
+pub mod functions;
 pub mod reference;
 pub mod runtime;
 pub mod units;
@@ -33,6 +35,8 @@ use std::fmt;
 pub enum Kind {
     Group,
     Alnum,
+    /// `PIC X(n) JUSTIFIED RIGHT`.
+    Justified,
     Numeric(Pic),
     /// A numeric-edited item, its picture as written (`-ZZZ,ZZZ,ZZZ.ZZ`):
     /// text in storage, but a MOVE of a number into it edits.
@@ -280,6 +284,17 @@ pub fn move_alnum(dest: &mut [u8], source: &[u8]) {
     dest[n..].fill(b' ');
 }
 
+/// `MOVE source TO dest`, `dest` JUSTIFIED RIGHT, from a group or an
+/// alphanumeric item: right-justified, padded with spaces and truncated on
+/// the left. (cobc cuts a numeric source on the right all the same: PIC
+/// 9(3) 012 to PIC X(2) JUST is `01`. No port needs that yet.)
+pub fn move_justified(dest: &mut [u8], source: &[u8]) {
+    let n = source.len().min(dest.len());
+    let pad = dest.len() - n;
+    dest[..pad].fill(b' ');
+    dest[pad..].copy_from_slice(&source[source.len() - n..]);
+}
+
 /// Read a numeric item of a record image.
 pub fn numeric(record: &[u8], spec: &Spec) -> Result<Field, RecordError> {
     let Kind::Numeric(pic) = spec.kind else {
@@ -395,7 +410,7 @@ pub fn initialize(record: &mut [u8], spec: &Spec) {
         Kind::Numeric(pic) => {
             record[spec.range()].copy_from_slice(&Field::new(pic).to_bytes());
         }
-        Kind::Alnum => record[spec.range()].fill(b' '),
+        Kind::Alnum | Kind::Justified => record[spec.range()].fill(b' '),
         Kind::Edited(_) => record[spec.range()].copy_from_slice(&edited(spec).zero()),
         Kind::Group => unreachable!("{} is a group", spec.name),
     }
@@ -432,7 +447,11 @@ pub fn bytes<'a>(record: &'a [u8], spec: &Spec) -> &'a [u8] {
 
 /// `MOVE value TO item` for a group or alphanumeric item.
 pub fn set_bytes(record: &mut [u8], spec: &Spec, value: &[u8]) {
-    move_alnum(&mut record[spec.range()], value);
+    let item = &mut record[spec.range()];
+    match spec.kind {
+        Kind::Justified => move_justified(item, value),
+        _ => move_alnum(item, value),
+    }
 }
 
 pub fn hex(bytes: &[u8]) -> String {
@@ -540,6 +559,33 @@ mod tests {
 
     use super::*;
     use cobol_decimal::SignStyle;
+
+    /// A cobc probe: MOVE of `7`, `ABCDEFG` and a group `XYZ` to PIC X(2)
+    /// and PIC X(5) JUST RIGHT.
+    #[test]
+    fn justified_right_as_cobc() {
+        for (source, two, five) in [
+            (&b"7"[..], b" 7", b"    7"),
+            (b"ABCDEFG", b"FG", b"CDEFG"),
+            (b"XYZ", b"YZ", b"  XYZ"),
+        ] {
+            let mut item = *b"??";
+            move_justified(&mut item, source);
+            assert_eq!(&item, two);
+            let spec = Spec {
+                name: "J5",
+                offset: 1,
+                len: 5,
+                kind: Kind::Justified,
+                views: &[],
+                line: 0,
+            };
+            let mut record = *b"-?????-";
+            set_bytes(&mut record, &spec, source);
+            assert_eq!(&record[1..6], five);
+            assert_eq!((record[0], record[6]), (b'-', b'-'));
+        }
+    }
 
     const SIGNED: Pic = Pic::new(3, 0, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);
     const PACKED: Pic = Pic::new(3, 0, true, Usage::Comp3);

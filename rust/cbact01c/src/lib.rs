@@ -59,17 +59,6 @@ fn numeric(value: Result<Field, RecordError>) -> Result<Field, Stop> {
     value.map_err(|e| Stop::InvalidData(e.to_string()))
 }
 
-/// CODATECN-REC (`cpy/CODATECN.cpy:17`), raw in the storage: where its
-/// items lie.
-mod codatecn {
-    use std::ops::Range;
-    pub const TYPE: usize = 0;
-    pub const INP_DATE: Range<usize> = 1..21;
-    pub const OUTTYPE: usize = 21;
-    pub const OUT_DATE: Range<usize> = 22..42;
-    pub const ERROR_MSG: Range<usize> = 42..80;
-}
-
 /// The program: its output, files and storage.
 pub struct Program<W: Write> {
     out: W,
@@ -391,18 +380,17 @@ impl<W: Write> Program<W> {
         out.set_out_acct_expiraion_date(a.acct_expiraion_date());
         let reissue = a.acct_reissue_date().to_vec();
         let date = &mut self.s.codatecn_rec;
-        date[codatecn::INP_DATE].fill(b' ');
-        date[codatecn::INP_DATE][..reissue.len()].copy_from_slice(&reissue);
+        date.set_codatecn_inp_date(&reissue);
         self.s
             .ws_acct_reissue_date
             .set_ws_acct_reissue_date(&reissue);
-        date[codatecn::TYPE] = b'2';
-        date[codatecn::OUTTYPE] = b'2';
+        date.set_codatecn_type(b"2");
+        date.set_codatecn_outtype(b"2");
 
         self.cobdatft()?;
 
-        let formatted = self.s.codatecn_rec[codatecn::OUT_DATE].to_vec();
-        self.s.out_acct_rec.set_out_acct_reissue_date(&formatted);
+        let formatted = self.s.codatecn_rec.codatecn_0ut_date();
+        self.s.out_acct_rec.set_out_acct_reissue_date(formatted);
 
         let a = &self.s.account_record;
         let out = &mut self.s.out_acct_rec;
@@ -418,35 +406,32 @@ impl<W: Write> Program<W> {
     /// (`asm/COBDATFT.asm`), as `routines/COBDATFT.cbl` models it for the
     /// oracle, which logs the call first.
     fn cobdatft(&mut self) -> Result<(), Stop> {
-        self.calls.log("COBDATFT", &[&self.s.codatecn_rec])?;
+        self.calls
+            .log("COBDATFT", &[self.s.codatecn_rec.as_bytes()])?;
         let rec = &mut self.s.codatecn_rec;
-        let input = rec[codatecn::INP_DATE].to_vec();
-        let out_type = rec[codatecn::OUTTYPE];
-        let out = codatecn::OUT_DATE.start;
-        let error = match rec[codatecn::TYPE] {
+        let input = rec.codatecn_inp_date().to_vec();
+        let out_type = rec.codatecn_outtype()[0];
+        // It writes over the date's own bytes and leaves the rest.
+        let mut date = rec.codatecn_0ut_date().to_vec();
+        match rec.codatecn_type()[0] {
             // COBDATFT.asm:35-45: YYYYMMDD in, YYYY-MM-DD out.
             b'1' if input[4] != b'-' && out_type != b'2' => {
-                rec[out..out + 4].copy_from_slice(&input[0..4]);
-                rec[out + 4] = b'-';
-                rec[out + 5..out + 7].copy_from_slice(&input[4..6]);
-                rec[out + 7] = b'-';
-                rec[out + 8..out + 10].copy_from_slice(&input[6..8]);
-                false
+                date[..4].copy_from_slice(&input[..4]);
+                date[4] = b'-';
+                date[5..7].copy_from_slice(&input[4..6]);
+                date[7] = b'-';
+                date[8..10].copy_from_slice(&input[6..8]);
+                rec.set_codatecn_0ut_date(&date);
             }
             // COBDATFT.asm:46-54: YYYY-MM-DD in, YYYYMMDD out.
             b'2' if out_type != b'1' => {
-                rec[out..out + 4].copy_from_slice(&input[0..4]);
-                rec[out + 4..out + 6].copy_from_slice(&input[5..7]);
-                rec[out + 6..out + 8].copy_from_slice(&input[8..10]);
-                false
+                date[..4].copy_from_slice(&input[..4]);
+                date[4..6].copy_from_slice(&input[5..7]);
+                date[6..8].copy_from_slice(&input[8..10]);
+                rec.set_codatecn_0ut_date(&date);
             }
-            _ => true,
-        };
-        if error {
             // COBDATFT.asm:55-56, padded with spaces as the model pads.
-            let message = &mut rec[codatecn::ERROR_MSG];
-            message.fill(b' ');
-            message[..13].copy_from_slice(b"INVALID INPUT");
+            _ => rec.set_codatecn_error_msg(b"INVALID INPUT"),
         }
         Ok(())
     }

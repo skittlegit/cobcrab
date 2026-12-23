@@ -179,6 +179,12 @@ def test_carddemo_findings(carddemo):
         ("NEXT SENTENCE", "cbl/CBTRN03C.cbl:177")
     ]
     assert carddemo.pilot[0].startswith("CBACT04C:")
+    # X8: a right-justified field is no gap, and CEEDAYS has its model.
+    assert all("JUSTIFIED" not in g.detail for r in carddemo.programs for g in r.gaps)
+    dates = next(r for r in carddemo.programs if r.name == "CSUTLDTC")
+    assert [
+        (g.detail.split()[0], g.covered_by) for g in dates.gaps if "CEEDAYS" in g.detail
+    ] == [("CEEDAYS", "X8")]
 
 
 @needs_carddemo

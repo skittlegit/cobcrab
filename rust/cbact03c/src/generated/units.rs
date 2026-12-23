@@ -19,7 +19,7 @@
 //! }
 //! ```
 //!
-//! but a `XrefCustId` and a `XrefAcctId` do not:
+//! but adding a `XrefCustId` to a `XrefAcctId` does not compile:
 //!
 //! ```compile_fail
 //! use cobol_record::cobol_decimal::Store;

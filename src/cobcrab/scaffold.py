@@ -45,6 +45,7 @@ from pathlib import Path
 from . import (
     cics,
     cobc,
+    copybook,
     cover,
     estate,
     online,
@@ -251,6 +252,12 @@ def probe(
             assert base is not None
             if s.length is not None and s.length <= len(base):
                 s.image = base[: s.length]
+    for s in items:
+        # HEX-OF shows an OCCURS DEPENDING ON record at its length now; past
+        # it cobc has the low-values it starts storage without a VALUE with.
+        layout = s.record.layout
+        if s.image and layout and copybook.varies(layout.root):
+            s.image = s.image.ljust(layout.length, b"\0")
     return None
 
 
@@ -910,7 +917,11 @@ fn port_reproduces_the_recorded_gnucobol_runs() {{
 
 
 def cargo_toml(
-    crate: str, runtime: str, license: str | None, cics_runtime: str | None = None
+    crate: str,
+    runtime: str,
+    license: str | None,
+    cics_runtime: str | None = None,
+    linked: dict[str, str] | None = None,
 ) -> str:
     lines = [
         "[package]",
@@ -926,6 +937,7 @@ def cargo_toml(
         "[dependencies]",
         f'cobol-record = {{ path = "{runtime}" }}',
         *([f'cobol-cics = {{ path = "{cics_runtime}" }}'] if cics_runtime else []),
+        *[f'{name} = {{ path = "{path}" }}' for name, path in (linked or {}).items()],
         "",
         "[dev-dependencies]",
         'serde_json = "1"',
@@ -1196,7 +1208,12 @@ def generate(
     cics_runtime = _relative(CICS_RUNTIME, out) if spec.online else None
     owned = {
         out / "Cargo.toml": cargo_toml(
-            crate, _relative(RUNTIME, out), license, cics_runtime
+            crate,
+            _relative(RUNTIME, out),
+            license,
+            cics_runtime,
+            # The ports of the subprograms it CALLs, next to it.
+            {crate_name(n): f"../{crate_name(n)}" for n in spec.linked},
         ),
         out / "src" / "lib.rs": online.lib_rs(spec) if spec.online else lib_rs(spec),
         out / "src" / "main.rs": (
@@ -1365,6 +1382,8 @@ def check(
     rows = []
     for name in batch_programs(scanned):
         spec = program.of(scanned, name)
+        if spec.online:  # CALLed by CICS programs only: their model runs it
+            continue
         out = work / "crates" / crate_name(name)
         made = generate(spec, root, out, sign, work=work / "probe" / name)
         recorded = None

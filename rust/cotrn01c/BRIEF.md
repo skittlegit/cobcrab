@@ -116,11 +116,17 @@ afterwards.
 - EIBCALEN, EIBAID and the rest are `self.cics.eib`; DFHCOMMAREA is the
   `commarea` the task was given. FUNCTION CURRENT-DATE is
   `self.cics.current_date()`, the session's time.
-- DISPLAY is `self.cics.display(&[..])`. EIBAID by name is
+- DISPLAY is `self.cics.display(&[..])`, a numeric item as
+  `Field::display` gives it (a PIC S9(9) COMP item shows ten digits). EIBAID by name is
   `self.cics.eib.key()` (`"ENTER"`, `"PF3"`, ...).
 - `cobol_record::runtime` has what screens keep asking for: `blank` (`=
   SPACES OR LOW-VALUES`), `before_space` (DELIMITED BY SPACE),
-  `string_into` (STRING), `literal` (a numeric literal to MOVE).
+  `string_into` (STRING), `literal` (a numeric literal to MOVE). A
+  commarea another program filled can hold anything: compare its numbers
+  as `x_stored().whole()`, and compute with `x_stored().operand()`,
+  which read such bytes as cobc does.
+- `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
+  INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
 - SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
   CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
 - Each task starts from fresh storage, as the original does when the

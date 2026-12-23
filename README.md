@@ -95,10 +95,10 @@ the program builds its keys, until they take every path the explorer can
 find. `COVERAGE.md` in the crate says which paragraphs and statements
 of the original they run.
 
-On CardDemo, all 14 batch programs scaffold and build, and the 9 that run
+On CardDemo, all 13 batch programs scaffold and build, and the 9 that run
 under cobc have goldens. Two of those call assembler routines; the oracle
 runs COBOL models of them (`routines/`), and each logs its calls so a port
-must make the same ones. The other 5 have their reasons in their briefs;
+must make the same ones. The other 4 have their reasons in their briefs;
 for three of them cobc rejects the original. The hand-written CBACT04C
 port passes the generic goldens, and an untranslated scaffold fails them.
 [docs/tasks/R6.md](docs/tasks/R6.md) has the details.
@@ -228,20 +228,23 @@ and fields typed. It keeps the ones that reach new code under
 `cobc -ftraceall`. `scaffold` and `gate` take online programs the same
 way as batch ones.
 
-Under the model, all 17 CICS-only programs compile, and nothing blocks 12
-of them. All 12 are ported on their scaffolds and pass the gate: sign-on,
-account view, bill payment, and the card, transaction and user screens. Each
-port:
+Under the model, all 17 of CardDemo's CICS-only programs compile, and all 17
+are ported on their scaffolds and pass the gate: sign-on, menus, account view
+and update, bill payment, report request, and the card, transaction and user
+screens. So is the date subprogram they share. Each port:
 - gives the same commands, DISPLAY output and files as the original on its
-  recorded sessions, and on 33 to 189 held-out ones;
+  recorded sessions, and on 18 to 372 held-out ones;
 - is checked in every paragraph control can reach;
-- takes 30 to 60% of the cobc build's CPU time, with the same model linked
+- takes 28 to 70% of the cobc build's CPU time, with the same model linked
   into both.
 
 A port keeps the original's defects. The card update wipes the card's CVV each
 time it saves, and the bill payment goes through even when the card is not
-found. [docs/tasks/X7.md](docs/tasks/X7.md) lists them, and
-[docs/tasks/X1.md](docs/tasks/X1.md) says what the model leaves out.
+found. The account update moves the account's group id into its zip code and
+wipes the group id. [X7](docs/tasks/X7.md) and [X8](docs/tasks/X8.md) list
+them, and [X1](docs/tasks/X1.md) says what the model leaves out. The date
+service CEEDAYS, which GnuCOBOL does not have, is modelled from IBM's
+documentation and was not checked against a mainframe.
 
 ## `cobol-decimal`
 

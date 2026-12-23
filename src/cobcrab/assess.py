@@ -77,7 +77,9 @@ _GAP_TEXT = {
     "invalid-data": ("input data with invalid numeric bytes", False, "estate", "R4"),
     "tabs": ("tabs in fixed-format source", False, "estate", None),
 }
-_LE_COVERED = {"CEE3ABD": "R4"}
+_LE_COVERED = {"CEE3ABD": "R4", "CEEDAYS": "X8"}
+# Features that are no gap: the scaffold takes them.
+_HANDLED = {"GO TO DEPENDING", "variable-length records", "JUSTIFIED"}
 
 
 @dataclass
@@ -1173,7 +1175,7 @@ def _gaps(r: ProgramResult, p: Program, c: Compiled, e: Estate) -> None:
     }
     for feature, locations in sorted(p.features.items()):
         kind = feature_gaps.get(feature)
-        if kind is None and feature in {"GO TO DEPENDING", "variable-length records"}:
+        if kind is None and feature in _HANDLED:
             continue
         r.gaps.append(
             Gap(

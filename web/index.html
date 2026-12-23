@@ -249,9 +249,8 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>MQ calls</td><td>yes</td><td>not planned</td><td>COACCT01, CODATE01, COPAUA0C</td></tr>
 <tr><td>data description not supported yet: native binary (COMP-5)</td><td>no</td><td>not planned</td><td>DBUNLDGS, PAUDBLOD, PAUDBUNL</td></tr>
 <tr><td>EXEC CICS the translator cannot take</td><td>yes</td><td>not planned</td><td>COACCT01, CODATE01</td></tr>
-<tr><td>data description not supported yet: JUSTIFIED</td><td>no</td><td>not planned</td><td>COADM01C, COMEN01C</td></tr>
 <tr><td>ALTER (control flow changed at run time)</td><td>no</td><td>not planned</td><td>CBSTM03A</td></tr>
-<tr><td>Language Environment callable service: CEEDAYS</td><td>no</td><td>not planned</td><td>CSUTLDTC</td></tr>
+<tr><td>Language Environment callable service: CEEDAYS</td><td>no</td><td>X8</td><td>CSUTLDTC</td></tr>
 <tr><td>calls an assembler routine: COBDATFT</td><td>no</td><td>not planned</td><td>CBACT01C</td></tr>
 <tr><td>calls an assembler routine: MVSWAIT</td><td>no</td><td>not planned</td><td>COBSWAIT</td></tr>
 <tr><td>data description not supported yet: pointers</td><td>no</td><td>not planned</td><td>CBSTM03A</td></tr>
@@ -422,7 +421,6 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <p>Gaps:</p>
 <ul>
 <li>cics: CICS online program: runs on the CICS model (cbl/COADM01C.cbl:77) [X1]</li>
-<li>data-feature: JUSTIFIED (cbl/COADM01C.cbl:45) [not planned]</li>
 <li>data-feature: OCCURS DEPENDING ON (cbl/COADM01C.cbl:68) [not planned]</li>
 </ul>
 <h4>COBIL00C</h4>
@@ -469,7 +467,6 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <p>Gaps:</p>
 <ul>
 <li>cics: CICS online program: runs on the CICS model (cbl/COMEN01C.cbl:107) [X1]</li>
-<li>data-feature: JUSTIFIED (cbl/COMEN01C.cbl:45) [not planned]</li>
 <li>data-feature: OCCURS DEPENDING ON (cbl/COMEN01C.cbl:68) [not planned]</li>
 </ul>
 <h4>CORPT00C</h4>
@@ -556,7 +553,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <p>cbl/CSUTLDTC.cbl, 157 lines, 2 paragraphs, 27 statements (0 arithmetic). Run by: called by COACTUPC; called by CORPT00C; called by COTRN02C.</p>
 <p>Gaps:</p>
 <ul>
-<li>le-service: CEEDAYS (cbl/CSUTLDTC.cbl:116) [not planned]</li>
+<li>le-service: CEEDAYS (cbl/CSUTLDTC.cbl:116) [X8]</li>
 <li>data-feature: OCCURS DEPENDING ON (cbl/CSUTLDTC.cbl:28, cbl/CSUTLDTC.cbl:36) [not planned]</li>
 </ul>
 <h3>Translation hazards</h3>
@@ -613,8 +610,8 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <th>Programs</th>
 <th>Meaning</th>
 </tr></thead><tbody>
-<tr><td>ready</td><td>20</td><td>the port passes every check, and nothing is left to decide</td></tr>
-<tr><td>blocked</td><td>23</td><td>something is missing or not supported</td></tr>
+<tr><td>ready</td><td>26</td><td>the port passes every check, and nothing is left to decide</td></tr>
+<tr><td>blocked</td><td>17</td><td>something is missing or not supported</td></tr>
 <tr><td>cut</td><td>1</td><td>nothing runs it</td></tr>
 </tbody></table>
 <h3>Ported programs</h3>
@@ -633,29 +630,35 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>CBCUS01C</td><td>ready</td><td>yes, on 28 runs and the estate's data</td><td>none</td><td></td><td></td></tr>
 <tr><td>CBTRN02C</td><td>ready</td><td>yes, on 846 runs and the estate's data</td><td>over-limit-consent</td><td>broken on 2 of 789 inputs; with the fix, on 0 of 789</td><td>fix, approved by Deepak Aeleni, 2026-12-22</td></tr>
 <tr><td>CBTRN03C</td><td>ready</td><td>yes, on 48 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COACTVWC</td><td>ready</td><td>yes, on 108 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COBIL00C</td><td>ready</td><td>yes, on 68 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COACTUPC</td><td>ready</td><td>yes, on 372 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COACTVWC</td><td>ready</td><td>yes, on 93 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COADM01C</td><td>ready</td><td>yes, on 50 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COBIL00C</td><td>ready</td><td>yes, on 71 runs</td><td>none</td><td></td><td></td></tr>
 <tr><td>COBSWAIT</td><td>ready</td><td>yes, on 25 runs and the estate's data</td><td>none</td><td></td><td></td></tr>
-<tr><td>COCRDLIC</td><td>ready</td><td>yes, on 172 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COCRDSLC</td><td>ready</td><td>yes, on 108 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COCRDUPC</td><td>ready</td><td>yes, on 189 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COSGN00C</td><td>ready</td><td>yes, on 33 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COTRN00C</td><td>ready</td><td>yes, on 116 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COTRN01C</td><td>ready</td><td>yes, on 42 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COUSR00C</td><td>ready</td><td>yes, on 123 runs</td><td>none</td><td></td><td></td></tr>
-<tr><td>COUSR01C</td><td>ready</td><td>yes, on 52 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COCRDLIC</td><td>ready</td><td>yes, on 226 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COCRDSLC</td><td>ready</td><td>yes, on 98 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COCRDUPC</td><td>ready</td><td>yes, on 162 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COMEN01C</td><td>ready</td><td>yes, on 30 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>CORPT00C</td><td>ready</td><td>yes, on 77 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COSGN00C</td><td>ready</td><td>yes, on 25 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COTRN00C</td><td>ready</td><td>yes, on 114 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COTRN01C</td><td>ready</td><td>yes, on 39 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COTRN02C</td><td>ready</td><td>yes, on 153 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COUSR00C</td><td>ready</td><td>yes, on 97 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>COUSR01C</td><td>ready</td><td>yes, on 59 runs</td><td>none</td><td></td><td></td></tr>
 <tr><td>COUSR02C</td><td>ready</td><td>yes, on 71 runs</td><td>none</td><td></td><td></td></tr>
 <tr><td>COUSR03C</td><td>ready</td><td>yes, on 55 runs</td><td>none</td><td></td><td></td></tr>
+<tr><td>CSUTLDTC</td><td>ready</td><td>yes, on 18 runs</td><td>none</td><td></td><td></td></tr>
 </tbody></table>
 <p>*Same* means the same output, exit code and files, byte for byte, as the original built with GnuCOBOL. The ports are faithful: they keep the original's defects. A fix a person approved is kept beside the port and checked against the COBOL with the same fix.</p>
 <h3>What was not checked</h3>
 <ul>
 <li><strong>No break found</strong> says only that this rule held on those inputs. It says nothing about other rules, other inputs or the rest of a regulation.</li>
-<li><strong>Ported programs with no rule:</strong> CBACT01C, CBACT02C, CBACT03C, CBCUS01C, CBTRN03C, COACTVWC, COBIL00C, COBSWAIT, COCRDLIC, COCRDSLC, COCRDUPC, COSGN00C, COTRN00C, COTRN01C, COUSR00C, COUSR01C, COUSR02C, COUSR03C.</li>
+<li><strong>Ported programs with no rule:</strong> CBACT01C, CBACT02C, CBACT03C, CBCUS01C, CBTRN03C, COACTUPC, COACTVWC, COADM01C, COBIL00C, COBSWAIT, COCRDLIC, COCRDSLC, COCRDUPC, COMEN01C, CORPT00C, COSGN00C, COTRN00C, COTRN01C, COTRN02C, COUSR00C, COUSR01C, COUSR02C, COUSR03C, CSUTLDTC.</li>
 <li><strong>Rules checked on no program here:</strong> 27 of 29 in Reserve Bank of India: credit and debit cards, and know your customer: card-activation, unsolicited-penalty, closure-penalty, dormant-closure, no-capitalisation, late-charge, charge-change-notice, interest-free-period, bill-dispute, refund-cutoff, total-amount-due, grievance-ombudsman, cic-update, kyc-periodic-updation, bo-partnership, ckycr-update, ovd-list, sanctions-screening, ckycr-upload, stale-instrument, terms-change-notice, otp-balance-cap, otp-credit-cap, otp-one-year, small-account-limits, small-account-period, low-risk-grace.</li>
 <li><strong>Paragraphs with no rule:</strong> 725 of 755. Many of them ask for conduct or policy, which no run of a program can show.</li>
 <li><strong>Rules no person has approved:</strong> 29 of 29. Findings rest on them.</li>
-<li><strong>Statements no comparison ran:</strong> CBACT01C 46 of 190, CBACT02C 15 of 63, CBACT03C 15 of 64, CBACT04C 56 of 294, CBCUS01C 15 of 64, CBTRN02C 72 of 339, CBTRN03C 55 of 314, COACTVWC 9 of 270, COBIL00C 20 of 190, COCRDLIC 22 of 493, COCRDSLC 7 of 245, COCRDUPC 24 of 488, COTRN00C 3 of 294, COTRN01C 1 of 95, COUSR00C 3 of 288, COUSR01C 1 of 94, COUSR02C 5 of 148, COUSR03C 5 of 115. Most handle I/O failures that no input file can cause.</li>
+<li><strong>Statements no comparison ran:</strong> CBACT01C 46 of 190, CBACT02C 15 of 63, CBACT03C 15 of 64, CBACT04C 56 of 294, CBCUS01C 15 of 64, CBTRN02C 72 of 339, CBTRN03C 55 of 314, COACTUPC 75 of 1230, COACTVWC 9 of 270, COADM01C 9 of 80, COBIL00C 20 of 190, COCRDLIC 19 of 493, COCRDSLC 7 of 245, COCRDUPC 24 of 488, COMEN01C 9 of 91, CORPT00C 18 of 220, COTRN00C 3 of 294, COTRN01C 1 of 95, COTRN02C 17 of 300, COUSR00C 3 of 288, COUSR01C 1 of 94, COUSR02C 5 of 148, COUSR03C 5 of 115, CSUTLDTC 5 of 27. Most handle I/O failures that no input file can cause.</li>
 <li><strong>The mainframe.</strong> The original ran under GnuCOBOL 3.2 on x86, not under IBM Enterprise COBOL on z/OS. Speed and memory are compared with GnuCOBOL.</li>
 </ul>
 <h3>Programs without a port</h3>
@@ -670,20 +673,14 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>CBSTM03A</td><td>blocked</td><td>cpy/CUSTREC.cpy:6: a tab takes the code past column 72 (cobc expands tabs to 8 columns and rejects the program); reads z/OS control blocks: SET ADDRESS OF PSA-BLOCK TO PSAPTR (cbl/CBSTM03A.CBL:266), and nothing sets PSAPTR: address 0, the PSA on z/OS, no storage under GnuCOBOL</td></tr>
 <tr><td>CBSTM03B</td><td>blocked</td><td>a subprogram (USING LK-M03B-AREA), called by CBSTM03A: port it with its caller</td></tr>
 <tr><td>COACCT01</td><td>blocked</td><td>cics-untranslated: a LINKAGE SECTION without DFHCOMMAREA; mq: MQ calls</td></tr>
-<tr><td>COACTUPC</td><td>blocked</td><td>CALL CSUTLDTC: no stub, model or port</td></tr>
-<tr><td>COADM01C</td><td>blocked</td><td>WS-VARIABLES (cbl/COADM01C.cbl:35): cbl/COADM01C.cbl:45: JUSTIFIED</td></tr>
 <tr><td>COBTUPDT</td><td>blocked</td><td>sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COBTUPDT.cbl:52: error: syntax error, unexpected Word or Literal, expecting .</td></tr>
 <tr><td>CODATE01</td><td>blocked</td><td>cics-untranslated: a LINKAGE SECTION without DFHCOMMAREA; mq: MQ calls</td></tr>
-<tr><td>COMEN01C</td><td>blocked</td><td>WS-VARIABLES (cbl/COMEN01C.cbl:35): cbl/COMEN01C.cbl:45: JUSTIFIED</td></tr>
 <tr><td>COPAUA0C</td><td>blocked</td><td>dli: IMS DL/I; mq: MQ calls</td></tr>
 <tr><td>COPAUS0C</td><td>blocked</td><td>dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:168: error: DFHAID: No such file or directory</td></tr>
 <tr><td>COPAUS1C</td><td>blocked</td><td>dli: IMS DL/I; compile: app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:148: error: DFHAID: No such file or directory</td></tr>
 <tr><td>COPAUS2C</td><td>blocked</td><td>sql: DB2 (EXEC SQL); compile: app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl:67: error: syntax error, unexpected Word or Literal, expecting .</td></tr>
-<tr><td>CORPT00C</td><td>blocked</td><td>CALL CSUTLDTC: no stub, model or port</td></tr>
-<tr><td>COTRN02C</td><td>blocked</td><td>CALL CSUTLDTC: no stub, model or port</td></tr>
 <tr><td>COTRTLIC</td><td>blocked</td><td>sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COTRTLIC.cbl:304: error: syntax error, unexpected Word or Literal, expecting .</td></tr>
 <tr><td>COTRTUPC</td><td>blocked</td><td>sql: DB2 (EXEC SQL); compile: app-transaction-type-db2/cbl/COTRTUPC.cbl:257: error: DFHBMSCA: No such file or directory</td></tr>
-<tr><td>CSUTLDTC</td><td>blocked</td><td>CALL CEEDAYS: no stub, model or port; a subprogram (USING LS-DATE, LS-DATE-FORMAT, LS-RESULT), called by COACTUPC, CORPT00C, COTRN02C: port it with its caller</td></tr>
 <tr><td>DBUNLDGS</td><td>blocked</td><td>dli: IMS DL/I</td></tr>
 <tr><td>PAUDBLOD</td><td>blocked</td><td>dli: IMS DL/I</td></tr>
 <tr><td>PAUDBUNL</td><td>blocked</td><td>dli: IMS DL/I</td></tr>
@@ -701,7 +698,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>yes</td><td>equal on the estate's data (ACCTFILE 50 records)</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>17/17 paragraphs, 144/190 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.015 s against cobc's 0.025 s (0.61x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 34 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.029 s against cobc's 0.048 s (0.61x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBACT02C</h3>
 <table><thead><tr>
@@ -715,7 +712,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>yes</td><td>equal on the estate's data (CARDFILE 50 records)</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>6/6 paragraphs, 48/63 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.010 s against cobc's 0.015 s (0.69x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.021 s against cobc's 0.043 s (0.48x, budget 1.5x); peak 3.1 MiB against 6.4 (budget 64); 28 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBACT03C</h3>
 <table><thead><tr>
@@ -729,7 +726,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>yes</td><td>equal on the estate's data (XREFFILE 50 records)</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>6/6 paragraphs, 49/64 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.008 s against cobc's 0.019 s (0.45x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.020 s against cobc's 0.039 s (0.51x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBACT04C</h3>
 <table><thead><tr>
@@ -744,7 +741,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>rule inputs</td><td>yes</td><td>equal on 1404 inputs of rule interest-base</td></tr>
 <tr><td>rule</td><td>decide</td><td>interest-base: 577 of 1404 runs break every reading; rule-0011: outstanding=1000.00, payments=0, refunds=250.00, reversals=99.99, rate_pct=1.25 gives interest=8.14 (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 23(6))</td></tr>
 <tr><td>coverage</td><td>yes</td><td>23/23 paragraphs, 238/294 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.016 s against cobc's 0.042 s (0.39x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.024 s against cobc's 0.061 s (0.39x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 42 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBACT04C, with the approved fix</h3>
 <table><thead><tr>
@@ -760,7 +757,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>rule inputs</td><td>yes</td><td>equal on 1404 inputs of rule interest-base</td></tr>
 <tr><td>rule</td><td>yes</td><td>interest-base: 0 of 1404 runs break every reading (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 23(6))</td></tr>
 <tr><td>coverage</td><td>yes</td><td>24/24 paragraphs, 255/314 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.013 s against cobc's 0.043 s (0.32x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 43 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.033 s against cobc's 0.047 s (0.69x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 43 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBCUS01C</h3>
 <table><thead><tr>
@@ -774,7 +771,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>yes</td><td>equal on the estate's data (CUSTFILE 50 records)</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>6/6 paragraphs, 49/64 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.006 s against cobc's 0.011 s (0.52x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.021 s against cobc's 0.047 s (0.45x, budget 1.5x); peak 3.1 MiB against 6.4 (budget 64); 29 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBTRN02C</h3>
 <table><thead><tr>
@@ -789,7 +786,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>rule inputs</td><td>yes</td><td>equal on 789 inputs of rule over-limit-consent</td></tr>
 <tr><td>rule</td><td>decide</td><td>over-limit-consent: 2 of 789 runs break every reading; rule-0785: projected_balance=1000000001.00, credit_limit=5000, consent=False gives posted=True (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5))</td></tr>
 <tr><td>coverage</td><td>yes</td><td>27/27 paragraphs, 267/339 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.018 s against cobc's 0.088 s (0.21x, budget 1.5x); peak 3.5 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.020 s against cobc's 0.113 s (0.17x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBTRN02C, with the approved fix</h3>
 <table><thead><tr>
@@ -805,7 +802,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>rule inputs</td><td>yes</td><td>equal on 789 inputs of rule over-limit-consent</td></tr>
 <tr><td>rule</td><td>yes</td><td>over-limit-consent: 0 of 789 runs break every reading (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5))</td></tr>
 <tr><td>coverage</td><td>yes</td><td>27/27 paragraphs, 267/339 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.018 s against cobc's 0.091 s (0.20x, budget 1.5x); peak 3.5 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.036 s against cobc's 0.123 s (0.29x, budget 1.5x); peak 3.5 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>CBTRN03C</h3>
 <table><thead><tr>
@@ -819,7 +816,20 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>n/a</td><td>TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP &lt;- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS &lt;- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT &lt;- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS &lt;- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS &lt;- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS &lt;- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>27/27 paragraphs, 259/314 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.025 s against cobc's 0.050 s (0.51x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 48 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.025 s against cobc's 0.043 s (0.57x, budget 1.5x); peak 3.4 MiB against 6.4 (budget 64); 48 runs, GnuCOBOL 3.2 on x86</td></tr>
+</tbody></table>
+<h3>COACTUPC</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 372 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>95/95 paragraphs, 1155/1230 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.466 s against cobc's 0.718 s (0.65x, budget 1.5x); peak 4.0 MiB against 7.3 (budget 64); 372 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COACTVWC</h3>
 <table><thead><tr>
@@ -829,10 +839,23 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 108 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 93 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>32/32 paragraphs, 261/270 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.039 s against cobc's 0.082 s (0.48x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.071 s against cobc's 0.102 s (0.70x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 93 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+</tbody></table>
+<h3>COADM01C</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 50 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>8/8 paragraphs, 71/80 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.023 s against cobc's 0.046 s (0.50x, budget 1.5x); peak 3.3 MiB against 6.6 (budget 64); 50 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COBIL00C</h3>
 <table><thead><tr>
@@ -842,10 +865,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 68 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 71 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>16/16 paragraphs, 170/190 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.023 s against cobc's 0.051 s (0.45x, budget 1.5x); peak 3.2 MiB against 6.6 (budget 64); 68 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.040 s against cobc's 0.089 s (0.45x, budget 1.5x); peak 3.3 MiB against 6.6 (budget 64); 71 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COBSWAIT</h3>
 <table><thead><tr>
@@ -859,7 +882,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>shadow</td><td>yes</td><td>equal on the estate's data (SYSIN 1 line(s))</td></tr>
 <tr><td>rule inputs</td><td>n/a</td><td>not checked: no rule is bound to this program</td></tr>
 <tr><td>coverage</td><td>yes</td><td>1/1 paragraphs, 4/4 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.014 s against cobc's 0.026 s (0.55x, budget 1.5x); peak 2.9 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.027 s against cobc's 0.038 s (0.71x, budget 1.5x); peak 2.9 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86</td></tr>
 </tbody></table>
 <h3>COCRDLIC</h3>
 <table><thead><tr>
@@ -869,10 +892,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 172 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 226 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
-<tr><td>coverage</td><td>yes</td><td>36/36 paragraphs, 471/493 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.070 s against cobc's 0.133 s (0.53x, budget 1.5x); peak 3.6 MiB against 6.8 (budget 64); 172 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>coverage</td><td>yes</td><td>36/36 paragraphs, 474/493 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.171 s against cobc's 0.288 s (0.59x, budget 1.5x); peak 3.8 MiB against 7.1 (budget 64); 226 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COCRDSLC</h3>
 <table><thead><tr>
@@ -882,10 +905,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 108 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 98 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>30/30 paragraphs, 238/245 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.030 s against cobc's 0.072 s (0.41x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.077 s against cobc's 0.166 s (0.47x, budget 1.5x); peak 3.2 MiB against 6.5 (budget 64); 98 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COCRDUPC</h3>
 <table><thead><tr>
@@ -895,10 +918,36 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 189 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 162 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>45/45 paragraphs, 464/488 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.083 s against cobc's 0.145 s (0.57x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 189 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.070 s against cobc's 0.140 s (0.50x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 162 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+</tbody></table>
+<h3>COMEN01C</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 30 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>7/7 paragraphs, 82/91 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.008 s against cobc's 0.021 s (0.37x, budget 1.5x); peak 3.2 MiB against 6.5 (budget 64); 30 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+</tbody></table>
+<h3>CORPT00C</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 77 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>10/10 paragraphs, 202/220 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.031 s against cobc's 0.055 s (0.55x, budget 1.5x); peak 3.5 MiB against 6.7 (budget 64); 77 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COSGN00C</h3>
 <table><thead><tr>
@@ -908,10 +957,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 33 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 25 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>6/6 paragraphs, 71/71 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.009 s against cobc's 0.024 s (0.38x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 33 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.010 s against cobc's 0.024 s (0.40x, budget 1.5x); peak 3.1 MiB against 6.4 (budget 64); 25 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COTRN00C</h3>
 <table><thead><tr>
@@ -921,10 +970,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 116 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 114 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>16/16 paragraphs, 291/294 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.035 s against cobc's 0.076 s (0.46x, budget 1.5x); peak 3.4 MiB against 6.7 (budget 64); 116 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.048 s against cobc's 0.103 s (0.47x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 114 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COTRN01C</h3>
 <table><thead><tr>
@@ -934,10 +983,23 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 42 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 39 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>9/9 paragraphs, 94/95 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.015 s against cobc's 0.025 s (0.60x, budget 1.5x); peak 3.2 MiB against 6.5 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.017 s against cobc's 0.040 s (0.42x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 39 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+</tbody></table>
+<h3>COTRN02C</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 153 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>18/18 paragraphs, 283/300 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.080 s against cobc's 0.164 s (0.49x, budget 1.5x); peak 3.5 MiB against 6.7 (budget 64); 153 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COUSR00C</h3>
 <table><thead><tr>
@@ -947,10 +1009,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 123 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 97 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>16/16 paragraphs, 285/288 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.033 s against cobc's 0.082 s (0.41x, budget 1.5x); peak 3.4 MiB against 6.8 (budget 64); 123 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.053 s against cobc's 0.112 s (0.47x, budget 1.5x); peak 3.4 MiB against 6.7 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COUSR01C</h3>
 <table><thead><tr>
@@ -960,10 +1022,10 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 </tr></thead><tbody>
 <tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
 <tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
-<tr><td>held out</td><td>yes</td><td>equal on 52 new sessions</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 59 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>9/9 paragraphs, 93/94 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.010 s against cobc's 0.032 s (0.30x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 52 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.015 s against cobc's 0.034 s (0.45x, budget 1.5x); peak 3.1 MiB against 6.4 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COUSR02C</h3>
 <table><thead><tr>
@@ -976,7 +1038,7 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>held out</td><td>yes</td><td>equal on 71 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>11/11 paragraphs, 143/148 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.025 s against cobc's 0.054 s (0.47x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 71 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.022 s against cobc's 0.064 s (0.34x, budget 1.5x); peak 3.2 MiB against 6.4 (budget 64); 71 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 <h3>COUSR03C</h3>
 <table><thead><tr>
@@ -989,7 +1051,20 @@ section { border-top: 1px solid #ddd; margin-top: 2rem; }
 <tr><td>held out</td><td>yes</td><td>equal on 55 new sessions</td></tr>
 <tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
 <tr><td>coverage</td><td>yes</td><td>11/11 paragraphs, 110/115 statements</td></tr>
-<tr><td>budget</td><td>yes</td><td>CPU 0.023 s against cobc's 0.062 s (0.37x, budget 1.5x); peak 3.1 MiB against 6.5 (budget 64); 55 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.050 s against cobc's 0.118 s (0.42x, budget 1.5x); peak 3.2 MiB against 6.5 (budget 64); 55 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
+</tbody></table>
+<h3>CSUTLDTC</h3>
+<table><thead><tr>
+<th>Check</th>
+<th>Passed</th>
+<th>Detail</th>
+</tr></thead><tbody>
+<tr><td>builds</td><td>yes</td><td>build, fmt and clippy clean</td></tr>
+<tr><td>goldens</td><td>yes</td><td>cargo test passes</td></tr>
+<tr><td>held out</td><td>yes</td><td>equal on 18 new sessions</td></tr>
+<tr><td>shadow</td><td>n/a</td><td>an online program's workload is its terminal sessions, which the estate does not record</td></tr>
+<tr><td>coverage</td><td>yes</td><td>3/3 paragraphs, 22/27 statements</td></tr>
+<tr><td>budget</td><td>yes</td><td>CPU 0.006 s against cobc's 0.021 s (0.28x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 18 sessions, GnuCOBOL 3.2 on x86 with the CICS model</td></tr>
 </tbody></table>
 </section>
 <section id="bench">

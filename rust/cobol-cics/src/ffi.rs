@@ -351,6 +351,53 @@ pub unsafe extern "C" fn CICSNEXT(eib: *mut u8, commarea: *mut u8, program: *mut
     0
 }
 
+/// The subprogram `program` a session runs alone has returned `code`;
+/// `items` is what it was CALLed with, end to end, as it left them.
+///
+/// # Safety
+///
+/// The pointers are CICSMAIN's PIC X(8), PIC X(32767) and two fullwords.
+#[no_mangle]
+pub unsafe extern "C" fn CICSBACK(
+    program: *const u8,
+    items: *const u8,
+    length: *const i32,
+    code: *const i32,
+) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.as_mut().expect("CICSNEXT runs first");
+    let program = std::slice::from_raw_parts(program, 8);
+    let length = length.read_unaligned().clamp(0, 32_767) as usize;
+    let items = std::slice::from_raw_parts(items, length);
+    state.cics.returned(program, code.read_unaligned(), items);
+    0
+}
+
+/// The Language Environment service (`le`): a length-prefixed date and
+/// picture, a fullword and a 12-byte feedback code.
+///
+/// # Safety
+///
+/// The pointers are what a program CALLs CEEDAYS with, as IBM declares them.
+#[no_mangle]
+pub unsafe extern "C" fn CEEDAYS(
+    date: *const u8,
+    picture: *const u8,
+    lilian: *mut u8,
+    feedback: *mut u8,
+) -> i32 {
+    let text = |p: *const u8| {
+        let length = u16::from_be_bytes([*p, *p.add(1)]) as usize;
+        std::slice::from_raw_parts(p.add(2), length)
+    };
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.as_mut().expect("CICSNEXT runs first");
+    let (day, token) = state.cics.ceedays(text(date), text(picture));
+    std::ptr::copy_nonoverlapping(day.as_ptr(), lilian, 4);
+    std::ptr::copy_nonoverlapping(token.as_ptr(), feedback, 12);
+    0
+}
+
 /// One `EXEC CICS` command: `id` names its line in `CICS.TAB`, the
 /// arguments follow as that line describes.
 ///

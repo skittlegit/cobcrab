@@ -114,3 +114,37 @@ def test_edited_pictures_are_laid_out_at_their_print_width():
     )
     assert by_name["NAME"].edited is None
     assert by_name["TOTAL"].offset == 20 and by_name["TOTAL"].length == 11
+
+
+def test_justified_items_are_laid_out():
+    text = """
+       01  R.
+           05  A             PIC X(02) JUST RIGHT.
+           05  B             PIC X(03) JUSTIFIED VALUE 'AB'.
+           05  C             PIC X.
+    """
+    by_name = {f.name: f for f in parse(text, source="X.cpy").fields()}
+    assert by_name["A"].justified and by_name["B"].justified
+    assert not by_name["C"].justified and by_name["C"].offset == 5
+    with pytest.raises(Unsupported, match="line 1: JUSTIFIED"):
+        parse("       01  N PIC 9(3) JUST.", source="X.cpy")
+
+
+def test_a_table_depending_on_a_count_is_laid_out_at_its_most():
+    """X8: only where the caller asks, and only at the record's end."""
+
+    text = """
+       01  R.
+           05  N             PIC S9(4) BINARY.
+           05  T.
+               10  C         PIC X OCCURS 0 TO 4 TIMES
+                             DEPENDING ON N OF R.
+    """
+    (layout,) = parse_entries(_entries(text), "X.cpy", depending=True)
+    assert layout.length == 6
+    assert [f.name for f in layout.fields()][3:] == ["C(1)", "C(2)", "C(3)", "C(4)"]
+    more = text + "           05  AFTER         PIC X.\n"
+    with pytest.raises(Unsupported, match="follows an OCCURS DEPENDING ON"):
+        parse_entries(_entries(more), "X.cpy", depending=True)
+    with pytest.raises(Unsupported, match="OCCURS DEPENDING ON"):
+        parse(text, source="X.cpy")

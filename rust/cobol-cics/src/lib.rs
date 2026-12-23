@@ -31,6 +31,10 @@
 //!   the label once, not to the end of the task; a program check does not;
 //! - a commarea is followed by low-values: what a program finds past
 //!   EIBCALEN is not defined in CICS;
+//! - CEEDAYS, the one Language Environment service, is in [`le`];
+//! - a subprogram keeps its storage from one CALL to the next in a task,
+//!   and starts the next task with fresh storage; a session can start one
+//!   alone, on the bytes of its commarea (`returned`);
 //! - no recovery: SYNCPOINT ROLLBACK and abends back nothing out.
 //!
 //! Everything a program asks of CICS is a line of the session's log, with
@@ -41,6 +45,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 pub mod ffi;
+pub mod le;
 pub mod session;
 
 pub use session::{Dataset, Input, Map, MapField, Path, Session};
@@ -188,6 +193,14 @@ impl From<Abend> for Leave {
     fn from(abend: Abend) -> Leave {
         Leave::Abend(abend)
     }
+}
+
+/// The items a subprogram run alone is CALLed with, end to end: the bytes
+/// the session starts it with, then low-values.
+pub fn passed<const N: usize>(given: &[u8]) -> [u8; N] {
+    let mut out = [0; N];
+    put(&mut out, given, 0);
+    out
 }
 
 /// A program's result for the session: ending is not an error.
@@ -529,6 +542,16 @@ impl Cics {
         let found = self.session.programs.contains(&name) || self.session.elsewhere.contains(&name);
         let resp = if found { resp::NORMAL } else { resp::PGMIDERR };
         self.answer(format!("INQUIRE program={name}"), resp)
+    }
+
+    /// The subprogram a session runs alone has returned, with its
+    /// RETURN-CODE and the items it was CALLed with, end to end.
+    pub fn returned(&mut self, program: &[u8], code: i32, items: &[u8]) {
+        self.event(format!(
+            "{} returned {code} items={}",
+            text(program),
+            show(items)
+        ));
     }
 
     /// HANDLE ABEND (`ABEND LABEL`, `ABEND CANCEL`), in force from here
@@ -888,6 +911,22 @@ impl Cics {
     // ----------------------------------------------------------------------
     // the rest
     // ----------------------------------------------------------------------
+
+    /// CALL 'CEEDAYS' (`le`): the Lilian date and the feedback code, both
+    /// as the caller's storage gets them.
+    pub fn ceedays(&mut self, date: &[u8], picture: &[u8]) -> ([u8; 4], [u8; 12]) {
+        let (lilian, code) = match le::ceedays(date, picture) {
+            Ok(day) => (day, le::Feedback::Ok),
+            Err(code) => (0, code),
+        };
+        self.event(format!(
+            "CALL CEEDAYS date={} picture={} lilian={lilian} message={}",
+            show(date),
+            show(picture),
+            code.message()
+        ));
+        (lilian.to_be_bytes(), code.token())
+    }
 
     /// WRITEQ TD: recorded.
     pub fn writeq_td(&mut self, queue: &[u8], from: &[u8]) -> i32 {

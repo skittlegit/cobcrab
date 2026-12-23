@@ -72,7 +72,7 @@ COBDATFT is not COBOL. The oracle runs a COBOL model of it (`routines/COBDATFT.c
 | ARR-ARRAY-REC | cbl/CBACT01C.cbl:72 | FILE | 110 | `s.arr_array_rec` |
 | VBR-REC | cbl/CBACT01C.cbl:85 | FILE | 80 | `s.vbr_rec` |
 | ACCOUNT-RECORD | cpy/CVACT01Y.cpy:4 | WORKING-STORAGE | 300 | `s.account_record` |
-| CODATECN-REC | cpy/CODATECN.cpy:17 | WORKING-STORAGE | 80 | `s.codatecn_rec` (raw: CODATECN-1MM is defined twice in CODATECN-REC) |
+| CODATECN-REC | cpy/CODATECN.cpy:17 | WORKING-STORAGE | 80 | `s.codatecn_rec` |
 | ACCTFILE-STATUS | cbl/CBACT01C.cbl:91 | WORKING-STORAGE | 2 | `s.acctfile_status` |
 | OUTFILE-STATUS | cbl/CBACT01C.cbl:94 | WORKING-STORAGE | 2 | `s.outfile_status` |
 | ARRYFILE-STATUS | cbl/CBACT01C.cbl:97 | WORKING-STORAGE | 2 | `s.arryfile_status` |

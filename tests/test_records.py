@@ -84,6 +84,22 @@ def test_selector_must_name_real_items():
         records.rust_module(sample(), sign="ebcdic", selectors=bad)
 
 
+def test_a_name_defined_twice_has_no_accessors():
+    """X8: the rest of the record keeps its own."""
+
+    text = """
+       01  R.
+           05  A             PIC X(04).
+           05  D             PIC X(02).
+           05  D REDEFINES D PIC 9(02).
+           05  B             PIC X.
+    """
+    code = records.rust_module(parse(text, source="R.cpy"), sign="ebcdic")
+    assert "// `D` is defined twice (`R.cpy`, lines 4, 5):" in code
+    assert "pub fn d(" not in code and "pub fn set_d(" not in code
+    assert "pub fn a(" in code and "pub fn b(" in code
+
+
 def test_cobol_dump_program_is_fixed_format_and_guards_views():
     source = records.cobol_dump(
         sample(),

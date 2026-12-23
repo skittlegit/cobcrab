@@ -21,6 +21,11 @@ The translated text is compiled in cobc's variable format (columns 8 to
 lines; columns 73 to 80 of every source and copybook, sequence numbers in
 CardDemo, are blanked first.
 
+A subprogram the programs CALL is linked in as it is, and CANCELed after
+each task with the program that CALLed it. A session can also run one
+alone: ``CICSMAIN`` CALLs it on the bytes of the commarea and logs what it
+gave back.
+
 A build links every translated program with a generated main program
 (``CICSMAIN``) and the CICS model, ``rust/cobol-cics``, as a static
 library. The same model runs a Rust port, so the original and the port
@@ -37,10 +42,11 @@ import json
 import re
 import shutil
 import subprocess
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copybook, estate, oracle
+from . import copybook, estate, oracle, program
 
 ROOT = Path(__file__).resolve().parents[2]
 CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
@@ -490,15 +496,34 @@ def region(scanned: estate.Estate) -> Region:
 MAIN = "CICSMAIN"
 
 
-def main_source(programs: list[str]) -> str:
-    calls = "".join(
-        f"""\
-                   WHEN '{p}'
-                       CALL '{p}' USING DFHEIBLK CICS-COMMAREA
-                       CANCEL '{p}'
+def main_source(
+    programs: list[str],
+    linked: Sequence[str] = (),
+    linkage: Mapping[str, list[int]] | None = None,
+) -> str:
+    """``linked``: the subprograms the programs CALL. ``linkage``: the
+    lengths of the items each of ``programs`` that is a subprogram takes."""
+
+    calls = ""
+    for p in programs:
+        lengths = (linkage or {}).get(p)
+        calls += f"                   WHEN '{p}'\n"
+        if lengths is None:
+            calls += f"                       CALL '{p}' USING DFHEIBLK CICS-COMMAREA\n"
+        else:
+            calls += f"                       CALL '{p}' USING\n"
+            at = 1
+            for n in lengths:
+                calls += f"                           CICS-COMMAREA({at}:{n})\n"
+                at += n
+            calls += f"""\
+                       MOVE RETURN-CODE TO CICS-CODE
+                       MOVE {at - 1} TO CICS-LENGTH
+                       CALL 'CICSBACK' USING CICS-PROGRAM CICS-COMMAREA
+                           CICS-LENGTH CICS-CODE
 """
-        for p in programs
-    )
+        for name in (p, *linked):
+            calls += f"                       CANCEL '{name}'\n"
     return f"""\
        IDENTIFICATION DIVISION.
        PROGRAM-ID. {MAIN}.
@@ -509,6 +534,8 @@ def main_source(programs: list[str]) -> str:
        COPY DFHEIBLK.
        01  CICS-COMMAREA         PIC X(32767).
        01  CICS-PROGRAM          PIC X(8) VALUE 'START'.
+       01  CICS-LENGTH           PIC S9(9) COMP-5.
+       01  CICS-CODE             PIC S9(9) COMP-5.
        PROCEDURE DIVISION.
            PERFORM UNTIL CICS-PROGRAM = SPACES
                CALL 'CICSNEXT' USING DFHEIBLK CICS-COMMAREA CICS-PROGRAM
@@ -620,8 +647,20 @@ def build(
         out = work / f"{name}.cbl"
         out.write_text(text, encoding="latin-1", newline="\n")
         sources.append(out)
-        queue += [c.target for c in p.calls if c.via == "call" and c.target]
-    (work / f"{MAIN}.cbl").write_text(main_source(programs), encoding="ascii")
+        queue += [
+            c.target
+            for c in p.calls
+            if c.via == "call" and c.target and c.target not in program.SERVICES
+        ]
+    linkage = {
+        name: [r.layout.length for r in program.of(scanned, name).linkage if r.layout]
+        for name in programs
+        if name not in translations
+    }
+    linked = sorted(seen - set(programs))
+    (work / f"{MAIN}.cbl").write_text(
+        main_source(programs, linked, linkage), encoding="ascii"
+    )
     (work / "CICS.TAB").write_text("\n".join(table) + "\n", encoding="latin-1")
     flags = (
         "-std=ibm",

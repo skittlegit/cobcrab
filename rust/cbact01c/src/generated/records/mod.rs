@@ -6,6 +6,7 @@ pub mod acctfile_status;
 pub mod appl_result;
 pub mod arr_array_rec;
 pub mod arryfile_status;
+pub mod codatecn_rec;
 pub mod end_of_file;
 pub mod fd_acctfile_rec;
 pub mod io_status;

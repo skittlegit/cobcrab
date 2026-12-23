@@ -157,6 +157,19 @@ def test_a_session_names_paths_and_the_programs_elsewhere(tmp_path):
         cics.prepare(tmp_path / "run", region, ["TINY"], s)
 
 
+def test_the_main_program_passes_a_subprogram_its_items():
+    """X8: one after another in the commarea, and hands them back."""
+
+    text = cics.main_source(["PROG", "SUB"], ["OTHER"], {"SUB": [10, 80]})
+    assert "CALL 'PROG' USING DFHEIBLK CICS-COMMAREA\n" in text
+    call = text[text.index("CALL 'SUB' USING\n") :]
+    assert "CICS-COMMAREA(1:10)\n" in call and "CICS-COMMAREA(11:80)\n" in call
+    assert "MOVE 90 TO CICS-LENGTH" in call and "CALL 'CICSBACK'" in call
+    # Fresh storage for the next run, in what the programs CALL too.
+    assert text.count("CANCEL 'OTHER'") == 2
+    assert all(len(line) <= 72 for line in text.splitlines())
+
+
 def test_columns_past_72_are_blanked():
     assert cics.strip_columns("x" * 72 + "00010000\n") == "x" * 72 + "\n"
 

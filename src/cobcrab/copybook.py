@@ -5,8 +5,10 @@ kind and picture, with REDEFINES views and OCCURS tables expanded. Record
 code generation, data-file checks and (later) the estate assessment are
 built on it, so anything it cannot lay out exactly is refused with the
 copybook line rather than guessed: edited pictures, ``P`` scaling, SIGN
-SEPARATE, COMP-5/COMP-1/COMP-2, SYNC, JUSTIFIED, OCCURS DEPENDING ON and
-RENAMES.
+SEPARATE, COMP-5/COMP-1/COMP-2, SYNC, OCCURS DEPENDING ON and RENAMES. (A
+program's own WORKING-STORAGE may end a record with an OCCURS DEPENDING ON
+table, ``parse_entries(depending=True)``: laid out at its most, as cobc
+stores it.)
 
 Sizes follow GnuCOBOL 3.2 ``-std=ibm``: DISPLAY one byte per digit, COMP-3
 ``digits // 2 + 1`` bytes, COMP/BINARY 2, 4 or 8 bytes for up to 4, 9 or 18
@@ -55,15 +57,13 @@ _UNSUPPORTED_CLAUSES = {
     "SEPARATE": "SIGN clause",
     "SYNC": "SYNCHRONIZED",
     "SYNCHRONIZED": "SYNCHRONIZED",
-    "JUST": "JUSTIFIED",
-    "JUSTIFIED": "JUSTIFIED",
     "BLANK": "BLANK WHEN ZERO",
     "DEPENDING": "OCCURS DEPENDING ON",
     "RENAMES": "RENAMES",
 }
 _CLAUSE_WORDS = (
     {"PIC", "PICTURE", "USAGE", "OCCURS", "REDEFINES", "VALUE", "VALUES", "INDEXED"}
-    | {"ASCENDING", "DESCENDING", "GLOBAL", "EXTERNAL"}
+    | {"ASCENDING", "DESCENDING", "GLOBAL", "EXTERNAL", "JUST", "JUSTIFIED"}
     | set(_USAGES)
     | _UNSUPPORTED_USAGES
     | set(_UNSUPPORTED_CLAUSES)
@@ -89,6 +89,8 @@ class Item:
     conditions: dict[str, list[str]] = field(default_factory=dict)
     children: list[Item] = field(default_factory=list)
     edited: str | None = None  # a numeric-edited picture, laid out as text
+    justified: bool = False  # JUSTIFIED RIGHT
+    depending: str | None = None  # OCCURS DEPENDING ON this item
     offset: int = 0  # relative to the parent's start
     length: int = 0  # bytes of one occurrence
 
@@ -114,6 +116,7 @@ class Field:
     line: int
     subscripts: tuple[int, ...] = ()
     edited: str | None = None  # a numeric-edited picture, laid out as text
+    justified: bool = False  # JUSTIFIED RIGHT
 
 
 @dataclass
@@ -162,6 +165,7 @@ def _flatten(
                 line=item.line,
                 subscripts=subs,
                 edited=item.edited,
+                justified=item.justified,
             )
         )
         for child in item.children:
@@ -298,12 +302,17 @@ def _parse_entry(
             clauses["usage"] = _USAGES[word]
         elif word in _UNSUPPORTED_USAGES:
             raise Unsupported(f"{where}: USAGE {word}")
+        elif word == "DEPENDING" and "most" in clauses:
+            clauses["depending"] = take("ON").upper()
+            while i + 1 < len(rest) and rest[i].upper() in ("OF", "IN"):
+                i += 2
         elif word in _UNSUPPORTED_CLAUSES:
             raise Unsupported(f"{where}: {_UNSUPPORTED_CLAUSES[word]}")
         elif word == "OCCURS":
             count = take()
             if i < len(rest) and rest[i].upper() == "TO":
-                raise Unsupported(f"{where}: OCCURS DEPENDING ON")
+                i += 1
+                clauses["most"] = int(take())
             clauses["occurs"] = int(count)
             if i < len(rest) and rest[i].upper() == "TIMES":
                 i += 1
@@ -314,6 +323,10 @@ def _parse_entry(
         elif word in ("INDEXED", "ASCENDING", "DESCENDING"):
             # Index and key names until the next clause.
             while i < len(rest) and rest[i].upper() not in _CLAUSE_WORDS:
+                i += 1
+        elif word in ("JUST", "JUSTIFIED"):
+            clauses["justified"] = True
+            if i < len(rest) and rest[i].upper() == "RIGHT":
                 i += 1
         elif word in ("GLOBAL", "EXTERNAL", "IS"):
             continue
@@ -329,7 +342,10 @@ def parse_all(text: str, source: str, edited_as_text: bool = False) -> list[Layo
 
 
 def parse_entries(
-    entries: list[tuple[int, list[str]]], source: str, edited_as_text: bool = False
+    entries: list[tuple[int, list[str]]],
+    source: str,
+    edited_as_text: bool = False,
+    depending: bool = False,
 ) -> list[Layout]:
     """Every ``01`` record in period-terminated entries ``(line, tokens)``,
     such as a program's own data descriptions with COPY already expanded.
@@ -355,7 +371,16 @@ def parse_entries(
             upper = picture.upper()
             if item.alnum is not None and not re.search(r"[XA]", upper):
                 item.edited = upper
+        if "justified" in clauses:
+            if item.alnum is None or item.edited:
+                raise Unsupported(f"{where}: JUSTIFIED on an item not alphanumeric")
+            item.justified = True
         item.occurs = int(clauses.get("occurs", 1))  # type: ignore[arg-type]
+        if "most" in clauses:
+            if not depending or "depending" not in clauses:
+                raise Unsupported(f"{where}: OCCURS DEPENDING ON")
+            item.occurs = int(clauses["most"])  # type: ignore[call-overload]
+            item.depending = str(clauses["depending"])
         item.redefines = clauses.get("redefines")  # type: ignore[assignment]
         item.usage = str(clauses.get("usage", "display"))
         while stack and stack[-1].level >= level:
@@ -390,6 +415,12 @@ def parse(text: str, source: str) -> Layout:
     return layouts[0]
 
 
+def varies(item: Item) -> bool:
+    """Whether its length depends on an OCCURS DEPENDING ON table in it."""
+
+    return item.depending is not None or any(varies(c) for c in item.children)
+
+
 def _assign(item: Item, source: str) -> None:
     where = f"{source} line {item.line}"
     if item.children:
@@ -399,6 +430,10 @@ def _assign(item: Item, source: str) -> None:
         extent = 0
         placed: dict[str, Item] = {}
         for child in item.children:
+            if any(varies(c) for c in placed.values()):
+                raise Unsupported(
+                    f"{source} line {child.line}: follows an OCCURS DEPENDING ON table"
+                )
             _assign(child, source)
             if child.redefines:
                 target = placed.get(child.redefines)

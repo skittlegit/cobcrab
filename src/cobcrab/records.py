@@ -80,7 +80,7 @@ def _picture_text(f: Field) -> str:
     if f.edited:
         return f"PIC {f.edited}"
     if f.pic is None:
-        return f"PIC X({f.length})"
+        return f"PIC X({f.length})" + (" JUSTIFIED" if f.justified else "")
     return "PIC " + f.pic.clause()
 
 
@@ -148,7 +148,7 @@ def _kind(f: Field) -> str:
     if f.edited:
         return f'Kind::Edited("{f.edited}")'
     if f.pic is None:
-        return "Kind::Alnum"
+        return "Kind::Justified" if f.justified else "Kind::Alnum"
     p = f.pic
     return (
         f"Kind::Numeric(Pic::new({p.int_digits}, {p.scale}, "
@@ -318,7 +318,13 @@ def rust_module(
         lines_of[f.base].add(f.line)
     for base, entries in groups.items():
         if len(lines_of[base]) > 1:
-            raise ValueError(f"{base} is defined twice in {layout.name}")
+            at = ", ".join(str(line) for line in sorted(lines_of[base]))
+            out += [
+                "",
+                f"    // `{base}` is defined twice (`{layout.source}`, lines {at}):",
+                "    // no accessors; read and write its bytes.",
+            ]
+            continue
         out += _accessors(layout, base, entries)
     out += ["}", ""]
     return "\n".join(out)

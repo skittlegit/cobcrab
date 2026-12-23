@@ -19,7 +19,7 @@
 //! }
 //! ```
 //!
-//! but a `CustFicoCreditScore` and a `XrefCustId` do not:
+//! but adding a `CustFicoCreditScore` to a `XrefCustId` does not compile:
 //!
 //! ```compile_fail
 //! use cobol_record::cobol_decimal::Store;

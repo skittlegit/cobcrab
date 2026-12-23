@@ -19,7 +19,7 @@
 //! }
 //! ```
 //!
-//! but a `CardCvvCd` and a `CardAcctId` do not:
+//! but adding a `CardCvvCd` to a `CardAcctId` does not compile:
 //!
 //! ```compile_fail
 //! use cobol_record::cobol_decimal::Store;

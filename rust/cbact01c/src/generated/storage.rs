@@ -21,8 +21,7 @@ pub struct Storage {
     /// `01 ACCOUNT-RECORD` (`cpy/CVACT01Y.cpy:4`, WORKING-STORAGE), 300 bytes.
     pub account_record: account_record::AccountRecord,
     /// `01 CODATECN-REC` (`cpy/CODATECN.cpy:17`, WORKING-STORAGE), 80 bytes.
-    /// Raw bytes: CODATECN-1MM is defined twice in CODATECN-REC.
-    pub codatecn_rec: Vec<u8>,
+    pub codatecn_rec: codatecn_rec::CodatecnRec,
     /// `01 ACCTFILE-STATUS` (`cbl/CBACT01C.cbl:91`, WORKING-STORAGE), 2 bytes.
     pub acctfile_status: acctfile_status::AcctfileStatus,
     /// `01 OUTFILE-STATUS` (`cbl/CBACT01C.cbl:94`, WORKING-STORAGE), 2 bytes.
@@ -77,7 +76,10 @@ impl Storage {
                 "images/account_record.bin"
             ))
             .expect("cobc's length"),
-            codatecn_rec: (include_bytes!("images/codatecn_rec.bin")).to_vec(),
+            codatecn_rec: codatecn_rec::CodatecnRec::from_bytes(include_bytes!(
+                "images/codatecn_rec.bin"
+            ))
+            .expect("cobc's length"),
             acctfile_status: acctfile_status::AcctfileStatus::from_bytes(include_bytes!(
                 "images/acctfile_status.bin"
             ))

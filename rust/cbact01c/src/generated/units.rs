@@ -19,7 +19,7 @@
 //! }
 //! ```
 //!
-//! but a `XrefAcctId` and a `AcctCurrBal` do not:
+//! but adding a `XrefAcctId` to a `AcctCurrBal` does not compile:
 //!
 //! ```compile_fail
 //! use cobol_record::cobol_decimal::Store;

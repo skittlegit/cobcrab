@@ -65,7 +65,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "coactupc"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "csutldtc",
+ "serde_json",
+]
+
+[[package]]
 name = "coactvwc"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "coadm01c"
 version = "0.1.0"
 dependencies = [
  "cobol-cics",
@@ -148,6 +167,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "comen01c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "corpt00c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "csutldtc",
+ "serde_json",
+]
+
+[[package]]
 name = "cosgn00c"
 version = "0.1.0"
 dependencies = [
@@ -171,6 +209,16 @@ version = "0.1.0"
 dependencies = [
  "cobol-cics",
  "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "cotrn02c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "csutldtc",
  "serde_json",
 ]
 
@@ -203,6 +251,15 @@ dependencies = [
 
 [[package]]
 name = "cousr03c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "csutldtc"
 version = "0.1.0"
 dependencies = [
  "cobol-cics",

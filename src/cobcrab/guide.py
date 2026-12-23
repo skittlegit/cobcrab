@@ -95,6 +95,17 @@ def digest(folder: Path) -> str:
     return h.hexdigest()
 
 
+def built_from(crate: Path) -> str:
+    """Of a crate and the crates it takes by path: the runtime, and the port
+    of a program it CALLs. A verdict holds for exactly these."""
+
+    toml = (crate / "Cargo.toml").read_text(encoding="utf-8")
+    linked = sorted(re.findall(r'path\s*=\s*"([^"]+)"', toml))
+    parts = [crate, *((crate / x).resolve() for x in linked)]
+    found = "".join(digest(p) for p in parts if p.is_dir())
+    return hashlib.sha256(found.encode()).hexdigest()
+
+
 # A port computes; it does not start programs or build itself with others.
 _NOT_A_PORT = re.compile(r"process\s*::\s*(Command|\{[^}]*Command)|extern\s+\"C\"")
 
@@ -226,7 +237,7 @@ class Guide:
     def _known(self, name: str) -> dict[str, gate.Verdict | None]:
         """The verdicts on the crate exactly as it is now."""
 
-        now = digest(self.crate(name))
+        now = built_from(self.crate(name))
         change = self._change(name)
         mark = f"{now}+{self._mark(change)}" if change else ""
         return {
@@ -292,7 +303,7 @@ class Guide:
         before = self.state(name)
         if before.state in ("cut", "blocked", "scaffold", "translate"):
             return before
-        now = digest(self.crate(name))
+        now = built_from(self.crate(name))
         change = self._change(name)
         rule = gate.bound_rule(self.root, name)
         jobs: dict[str, Callable[[], gate.Verdict]] = {}

@@ -193,9 +193,8 @@ Route **scaffold**: compiles under cobc and needs nothing that blocks a port; it
 | MQ calls | yes | not planned | COACCT01, CODATE01, COPAUA0C |
 | data description not supported yet: native binary (COMP-5) | no | not planned | DBUNLDGS, PAUDBLOD, PAUDBUNL |
 | EXEC CICS the translator cannot take | yes | not planned | COACCT01, CODATE01 |
-| data description not supported yet: JUSTIFIED | no | not planned | COADM01C, COMEN01C |
 | ALTER (control flow changed at run time) | no | not planned | CBSTM03A |
-| Language Environment callable service: CEEDAYS | no | not planned | CSUTLDTC |
+| Language Environment callable service: CEEDAYS | no | X8 | CSUTLDTC |
 | calls an assembler routine: COBDATFT | no | not planned | CBACT01C |
 | calls an assembler routine: MVSWAIT | no | not planned | COBSWAIT |
 | data description not supported yet: pointers | no | not planned | CBSTM03A |
@@ -364,7 +363,6 @@ cbl/COADM01C.cbl, 288 lines, 8 paragraphs, 80 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COADM01C.cbl:77) [X1]
-- data-feature: JUSTIFIED (cbl/COADM01C.cbl:45) [not planned]
 - data-feature: OCCURS DEPENDING ON (cbl/COADM01C.cbl:68) [not planned]
 
 ### COBIL00C
@@ -416,7 +414,6 @@ cbl/COMEN01C.cbl, 308 lines, 7 paragraphs, 91 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COMEN01C.cbl:107) [X1]
-- data-feature: JUSTIFIED (cbl/COMEN01C.cbl:45) [not planned]
 - data-feature: OCCURS DEPENDING ON (cbl/COMEN01C.cbl:68) [not planned]
 
 ### CORPT00C
@@ -510,7 +507,7 @@ Gaps:
 cbl/CSUTLDTC.cbl, 157 lines, 2 paragraphs, 27 statements (0 arithmetic). Run by: called by COACTUPC; called by CORPT00C; called by COTRN02C.
 
 Gaps:
-- le-service: CEEDAYS (cbl/CSUTLDTC.cbl:116) [not planned]
+- le-service: CEEDAYS (cbl/CSUTLDTC.cbl:116) [X8]
 - data-feature: OCCURS DEPENDING ON (cbl/CSUTLDTC.cbl:28, cbl/CSUTLDTC.cbl:36) [not planned]
 
 ## Translation hazards
