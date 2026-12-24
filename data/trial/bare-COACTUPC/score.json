@@ -1,0 +1,24 @@
+{
+ "arm": "bare",
+ "program": "COACTUPC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 2231,
+  "tester": 106
+ },
+ "different": {
+  "generated": 0,
+  "tester": 1
+ },
+ "first": "tester return-fails: event 13: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 1
+ },
+ "examples": [
+  "tester return-fails: event 13: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "arm": "harness",
+ "program": "COCRDUPC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 1318,
+  "tester": 126
+ },
+ "different": {
+  "generated": 0,
+  "tester": 0
+ },
+ "first": "",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 0
+ },
+ "examples": []
+}

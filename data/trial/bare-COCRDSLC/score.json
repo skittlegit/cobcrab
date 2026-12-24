@@ -1,0 +1,26 @@
+{
+ "arm": "bare",
+ "program": "COCRDSLC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 1023,
+  "tester": 106
+ },
+ "different": {
+  "generated": 0,
+  "tester": 3
+ },
+ "first": "tester fault-return-after-search: event 11: cobc 'abend exit: condition TRANSIDERR not handled', port 'GOBACK'",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 3
+ },
+ "examples": [
+  "tester fault-return-after-search: event 11: cobc 'abend exit: condition TRANSIDERR not handled', port 'GOBACK'",
+  "tester fault-return-first: event 6: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'",
+  "tester fault-return-lengerr-after-error: event 10: cobc 'abend exit: condition LENGERR not handled', port 'GOBACK'"
+ ]
+}

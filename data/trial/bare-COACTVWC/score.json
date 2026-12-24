@@ -1,0 +1,26 @@
+{
+ "arm": "bare",
+ "program": "COACTVWC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 995,
+  "tester": 103
+ },
+ "different": {
+  "generated": 0,
+  "tester": 3
+ },
+ "first": "tester return-and-abend-send-fail: event 6: cobc 'abend exit: condition TRANSIDERR not handled', port 'GOBACK'",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 3
+ },
+ "examples": [
+  "tester return-and-abend-send-fail: event 6: cobc 'abend exit: condition TRANSIDERR not handled', port 'GOBACK'",
+  "tester return-fails-abend-routine: event 9: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'",
+  "tester return-fails-on-second-task: event 10: cobc 'abend exit: condition LENGERR not handled', port 'GOBACK'"
+ ]
+}

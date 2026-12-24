@@ -1,0 +1,24 @@
+{
+ "arm": "bare",
+ "program": "COCRDLIC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 1461,
+  "tester": 115
+ },
+ "different": {
+  "generated": 0,
+  "tester": 1
+ },
+ "first": "tester fault-return: event 28: cobc 'task 2 abended: condition TRANSIDERR not handled', port 'GOBACK'",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 1
+ },
+ "examples": [
+  "tester fault-return: event 28: cobc 'task 2 abended: condition TRANSIDERR not handled', port 'GOBACK'"
+ ]
+}

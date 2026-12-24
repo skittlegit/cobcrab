@@ -1,0 +1,25 @@
+{
+ "arm": "bare",
+ "program": "COCRDUPC",
+ "claimed": true,
+ "seed": 2180339938,
+ "builds": true,
+ "runs": {
+  "generated": 1318,
+  "tester": 126
+ },
+ "different": {
+  "generated": 0,
+  "tester": 2
+ },
+ "first": "tester return-fails: event 11: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'",
+ "help": null,
+ "noticed": {
+  "generated": 0,
+  "tester": 2
+ },
+ "examples": [
+  "tester return-fails: event 11: cobc 'abend exit: condition INVREQ not handled', port 'GOBACK'",
+  "tester return-fails-after-save: event 23: cobc 'abend exit: condition LENGERR not handled', port 'GOBACK'"
+ ]
+}
