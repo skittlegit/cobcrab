@@ -11,4 +11,5 @@ publish = false
 crate-type = ["rlib", "staticlib"]
 
 [dependencies]
+cobol-decimal = { path = "../cobol-decimal" }
 cobol-sql = { path = "../cobol-sql" }

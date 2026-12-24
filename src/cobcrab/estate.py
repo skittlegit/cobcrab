@@ -12,23 +12,28 @@ came from.
 
 from __future__ import annotations
 
+import contextlib
+import itertools
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from . import bms
 
 PROGRAM_SUFFIXES = {".cbl", ".cob"}
 COPYBOOK_SUFFIXES = {".cpy", ".dcl"}  # DCLGEN members are SQL INCLUDEs
 JCL_SUFFIXES = {".jcl"}
 PROC_SUFFIXES = {".prc", ".proc"}
 CSD_SUFFIXES = {".csd"}
+MAPSET_SUFFIXES = {".bms"}
 ASSEMBLER_SUFFIXES = {".asm"}
 CONTROL_SUFFIXES = {".ctl"}
 DDL_SUFFIXES = {".ddl"}  # Db2 table definitions
 _NOT_DATA = {".md", ".gitkeep"}
 
 # Copybooks and programs supplied by IBM products, never part of an estate.
-SYSTEM_COPYBOOK = re.compile(r"^(DFH\w*|CMQ\w*|SQLCA|SQLDA|DSN\w*)$")
+SYSTEM_COPYBOOK = re.compile(r"^(DFH\w*|CMQ\w*|SQLCA|SQLDA|DSN\w*|CEEIGZCT)$")
 SYSTEM_PROGRAM = re.compile(
     r"^(CEE\w+|MQ[A-Z0-9]+|CBLTDLI|AIBTDLI|DSNTIAUL|DSNTEP\w*|DSN\w*|ILBO\w+|IGZ\w+)$"
 )
@@ -173,6 +178,7 @@ class SourceFile:
     path: Path
     rel: str  # relative to the estate root, with forward slashes
     text: str
+    made: bool = False  # the symbolic map of the mapset ``rel``, made (``bms``)
 
     @property
     def stem(self) -> str:
@@ -395,7 +401,7 @@ class Exec:
 @dataclass(frozen=True)
 class Call:
     target: str | None  # None when dynamic and unresolved
-    via: str  # 'call', 'xctl', 'link'
+    via: str  # 'call', 'xctl', 'link', 'run' (RUN TRANSID)
     file: str
     line: int
     identifier: str | None = None
@@ -412,6 +418,10 @@ class Paragraph:
     gotos: list[str] = field(default_factory=list)
     mentions: list[str] = field(default_factory=list)
     falls_through: bool = True
+    # The PERFORM that is its last sentence: if that never comes back, nor
+    # does control go on from here.
+    last_perform: tuple[str, str | None] | None = None
+    exits: bool = False  # an EXIT PARAGRAPH, SECTION or PERFORM in it
     statements: int = 0
     declarative: bool = False
 
@@ -530,9 +540,35 @@ def _ends_flow(sentence: list[Token]) -> bool:
     paragraph is never called dead on a guess.
     """
 
+    last = _last_statement(sentence)
+    if last is None:
+        return False
+    verb, rest = last
+    rest_text = [t.text for t in rest]
+    if verb == "GOBACK":
+        return True
+    if verb == "STOP":
+        return rest_text[:1] == ["RUN"]
+    if verb == "EXIT":
+        return rest_text[:1] == ["PROGRAM"]
+    if verb == "GO":
+        return "DEPENDING" not in rest_text
+    if verb == "EXEC":
+        return rest_text[:2] in (
+            ["CICS", "RETURN"],
+            ["CICS", "XCTL"],
+            ["CICS", "ABEND"],
+        )
+    return False
+
+
+def _last_statement(sentence: list[Token]) -> tuple[str, list[Token]] | None:
+    """A sentence's last statement if it is at nesting depth 0: its verb and
+    the rest of it. None if anything is unclear."""
+
     texts = [t.text for t in sentence]
     if any(t in _PHRASES for t in texts):
-        return False
+        return None
     depth = 0
     last_verb = None
     i = 0
@@ -563,25 +599,7 @@ def _ends_flow(sentence: list[Token]) -> bool:
         elif word in _VERBS:
             last_verb = None
         i += 1
-    if depth != 0 or last_verb is None:
-        return False
-    verb, rest = last_verb
-    rest_text = [t.text for t in rest]
-    if verb == "GOBACK":
-        return True
-    if verb == "STOP":
-        return rest_text[:1] == ["RUN"]
-    if verb == "EXIT":
-        return rest_text[:1] == ["PROGRAM"]
-    if verb == "GO":
-        return "DEPENDING" not in rest_text
-    if verb == "EXEC":
-        return rest_text[:2] in (
-            ["CICS", "RETURN"],
-            ["CICS", "XCTL"],
-            ["CICS", "ABEND"],
-        )
-    return False
+    return last_verb if depth == 0 else None
 
 
 def _split_divisions(tokens: list[Token]) -> dict[str, list[Token]]:
@@ -770,6 +788,16 @@ def _procedure(
         p.falls_through = not (sentences and _ends_flow(sentences[-1]))
         if p.is_section and not sentences:
             p.falls_through = True
+        p.exits = any(
+            a.text == "EXIT" and b.text in {"PARAGRAPH", "SECTION", "PERFORM"}
+            for a, b in itertools.pairwise(part)
+        )
+        verb, rest = (_last_statement(sentences[-1]) if sentences else None) or ("", [])
+        match verb, *[t.text for t in rest]:
+            case ["PERFORM", target] if target in names:
+                p.last_perform = (target, None)
+            case ["PERFORM", target, "THRU" | "THROUGH", thru] if target in names:
+                p.last_perform = (target, thru)
         skip: set[int] = set()
         for j, t in enumerate(part):
             if t.literal or j in skip:
@@ -848,7 +876,7 @@ def read_program(source: SourceFile, library: Library) -> Program:
                     )
                     calls.append(
                         Call(
-                            resolved.upper() if resolved else None,
+                            resolved.strip().upper() if resolved else None,
                             command.lower(),
                             t.file,
                             t.line,
@@ -944,11 +972,15 @@ def read_program(source: SourceFile, library: Library) -> Program:
         if word in data_texts:
             first = next(t for t in divisions["DATA"] if t.text == word)
             features[feature].append(first.where())
+    in_file = False
     for sentence in _sentences(divisions.get("DATA", [])):
         texts = [t.text for t in sentence if not t.literal]
+        if texts[1:2] == ["SECTION"]:
+            in_file = texts[0] == "FILE"
         if "DEPENDING" in texts:
             if "OCCURS" in texts:
-                features["OCCURS DEPENDING ON"].append(sentence[0].where())
+                kind = "OCCURS DEPENDING ON" + " in a file" * in_file
+                features[kind].append(sentence[0].where())
             elif "VARYING" in texts:
                 features["variable-length records"].append(sentence[0].where())
     for t in _pictures(divisions.get("DATA", [])):
@@ -1378,6 +1410,10 @@ class Estate:
     data_files: list[Path]
     program_files: list[SourceFile]
     ddl: list[SourceFile] = field(default_factory=list)
+    # The Java sources, whose string literals may name a program: a web
+    # application LINKs to one that way (JCICS ``setName``).
+    java: list[SourceFile] = field(default_factory=list)
+    mapsets: list[SourceFile] = field(default_factory=list)  # BMS macros
 
     def program(self, name: str) -> Program | None:
         return next((p for p in self.programs if p.name == name), None)
@@ -1410,6 +1446,77 @@ def _files(root: Path) -> list[Path]:
     )
 
 
+def _names(p: Program, item: str) -> set[str]:
+    """What a program can put into ``item``, as patterns: its VALUE, the
+    literals MOVEd to it, and the STRINGs into it, where any item stands for
+    one or more digits."""
+
+    out = set()
+    if (d := p.definition(item)) and d.value and d.value.strip():
+        out.add(re.escape(d.value.strip()))
+    tokens = _split_divisions(p.tokens).get("PROCEDURE", [])
+    for i, t in enumerate(tokens):
+        if t.literal or t.text not in {"MOVE", "STRING"}:
+            continue
+        end = next(
+            (k for k in range(i, len(tokens)) if tokens[k].text in {"TO", "INTO"}),
+            len(tokens),
+        )
+        if end + 1 >= len(tokens) or tokens[end + 1].text != item:
+            continue
+        parts = ""
+        taken = True  # the word is what DELIMITED BY is about, or a delimiter
+        for word in tokens[i + 1 : end]:
+            if word.literal:
+                parts += re.escape(word.value.strip())
+            elif word.text == "DELIMITED":
+                taken = False
+            elif word.text in {"SIZE", "SPACE", "SPACES"}:
+                taken = True
+            elif taken and re.fullmatch(r"[A-Z0-9][A-Z0-9-]*", word.text):
+                parts += r"\d+"
+        out.add(parts)
+    return out - {""}
+
+
+def _runs(p: Program, transactions: dict[str, str]) -> list[Call]:
+    """The programs of the transactions it starts with RUN TRANSID."""
+
+    out = []
+    for e in p.execs:
+        if (e.kind, e.command) != ("CICS", "RUN") or not (t := e.option("TRANSID")):
+            continue
+        names = {re.escape(t.value.strip())} if t.literal else _names(p, t.text)
+        found = sorted(
+            {
+                program
+                for tran, program in transactions.items()
+                if any(re.fullmatch(name, tran) for name in names)
+            }
+        )
+        item = None if t.literal else t.text
+        out += [Call(target, "run", e.file, e.line, item) for target in found or [None]]
+    return out
+
+
+def _symbolic_maps(
+    paths: list[Path], root: Path, copybooks: list[SourceFile]
+) -> list[SourceFile]:
+    """The symbolic maps of the mapsets the estate has no copybook for: its
+    build makes them."""
+
+    there = {f.stem for f in copybooks}
+    out = []
+    for p in paths:
+        if p.suffix.lower() in MAPSET_SUFFIXES and p.stem.upper() not in there:
+            source = _read(p, root)
+            with contextlib.suppress(bms.BmsError):  # the COPY stays unresolved
+                name, text = bms.symbolic(source.text)
+                if name == source.stem:
+                    out.append(SourceFile(p, source.rel, text, made=True))
+    return out
+
+
 def load(root: Path) -> Estate:
     root = root.resolve()
     paths = _files(root)
@@ -1417,7 +1524,8 @@ def load(root: Path) -> Estate:
     def suffixed(suffixes: set[str]) -> list[Path]:
         return [p for p in paths if p.suffix.lower() in suffixes]
 
-    library = Library([_read(p, root) for p in suffixed(COPYBOOK_SUFFIXES)])
+    copybooks = [_read(p, root) for p in suffixed(COPYBOOK_SUFFIXES)]
+    library = Library(copybooks + _symbolic_maps(paths, root, copybooks))
     program_files = [_read(p, root) for p in suffixed(PROGRAM_SUFFIXES)]
     programs = [read_program(f, library) for f in program_files]
     procs = {}
@@ -1430,6 +1538,13 @@ def load(root: Path) -> Estate:
     assembler = {
         s.stem: s for s in (_read(p, root) for p in suffixed(ASSEMBLER_SUFFIXES))
     }
+    transactions = {
+        e.name: e.attrs["PROGRAM"]
+        for e in csd
+        if e.kind == "TRANSACTION" and "PROGRAM" in e.attrs
+    }
+    for read in programs:
+        read.calls += _runs(read, transactions)
     data_files = [
         p
         for p in paths
@@ -1449,4 +1564,6 @@ def load(root: Path) -> Estate:
         data_files,
         program_files,
         [_read(p, root) for p in suffixed(DDL_SUFFIXES)],
+        [_read(p, root) for p in suffixed({".java"})],
+        [_read(p, root) for p in suffixed(MAPSET_SUFFIXES)],
     )

@@ -266,8 +266,8 @@ fn deletes(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
     assert_eq!(cics.sql(text, &[Host::char(&commarea[..2])], &mut []), 0);
     match commarea[2] {
         b'A' => return finished(Err(cics.abend(b"9999").into())),
-        b'S' => cics.syncpoint(false),
-        b'R' => cics.syncpoint(true),
+        b'S' => assert_eq!(cics.syncpoint(false), 0),
+        b'R' => assert_eq!(cics.syncpoint(true), 0),
         _ => {}
     }
     assert_eq!(cics.dsntiac(*b"\0\x48DS"), 8);
@@ -295,4 +295,293 @@ fn a_task_is_a_unit_of_work_on_the_tables() {
     assert_eq!(log[1], "SQL DELETE FROM D.T WHERE K = \"AA\" sqlcode=0");
     assert_eq!(log[2], "CALL DSNTIAC lrecl=4736083 code=8");
     assert_eq!(starts(b"CCA").0, "01020304BBCCDD");
+}
+
+/// ONE LINKs to TWO on five bytes and to a program nobody has; the first of
+/// them says whether ONE has an exit.
+fn links(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
+    let mut area = commarea.to_vec();
+    if area[0] == b'H' {
+        cics.handle("ABEND LABEL");
+    }
+    assert_eq!(cics.eib.calen(), 5);
+    let resp = match cics.link(b"TWO     ", &mut area) {
+        Ok(resp) => resp,
+        Err(why) => {
+            if !cics.take_abend_exit() {
+                return Err(why);
+            }
+            let mut code = [0; 4];
+            cics.assign("ABCODE", &mut code);
+            cics.send_text(&code, true, &[]);
+            cics.return_(None, b"");
+            return Ok(());
+        }
+    };
+    cics.send_text(&area, true, &[]);
+    let (mut own, eib) = ([0; 8], cics.eib.clone());
+    cics.assign("PROGRAM", &mut own);
+    assert_eq!((&own, resp), (b"ONE     ", 0));
+    assert_eq!(eib.calen(), 5);
+    assert_eq!(cics.link(b"NOWHERE", &mut []), Ok(resp::PGMIDERR));
+    cics.return_(None, b"");
+    Ok(())
+}
+
+fn is_linked(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
+    let mut program = [0; 8];
+    cics.assign("PROGRAM", &mut program);
+    assert_eq!(&program, b"TWO     ");
+    let key = *b"NN";
+    assert_eq!(cics.write(b"FILE", &key, b"NN05"), 0);
+    assert_eq!(cics.write(b"LOG", &key, b"NN05"), 0);
+    if commarea[1] == b'A' {
+        return Err(cics.abend(b"OOPS"));
+    }
+    if commarea[1] == b'C' {
+        return Err(cics.abend_cancel(b"OOPS"));
+    }
+    let (mut into, mut token) = ([0; 4], [0; 4]);
+    assert_eq!(cics.read_token(b"FILE", b"NN", &mut into, &mut token), 0);
+    if commarea[1] == b'R' {
+        assert_eq!(cics.syncpoint(true), 0);
+        // The lock went with the unit of work.
+        assert_eq!(cics.delete_token(b"FILE", &token), resp::INVREQ);
+    } else {
+        assert_eq!(cics.delete_token(b"FILE", &token), 0);
+    }
+    cics.returned(b"TWO", 0, &[commarea[0], b'!', b'?', b'?', b'?']);
+    cics.return_(None, b"");
+    Ok(())
+}
+
+fn linked(commarea: &str, more: &str) -> (Vec<String>, BTreeMap<String, String>) {
+    let text = format!(
+        "program TWO\ndataset FILE 4 0 2 FILE.IMG\ndataset LOG 4 0 2 FILE.IMG\n\
+         recoverable FILE\n{more}start ONE ENTER {commarea}\n"
+    );
+    let find = |name: &str| match name {
+        "ONE" => Some(links as Program),
+        "TWO" => Some(is_linked as Program),
+        _ => None,
+    };
+    let cics = run(session(&text), &find);
+    let files = cics.datasets().into_iter();
+    let files = files.map(|(name, image)| (name, String::from_utf8(image).unwrap()));
+    (cics.log.clone(), files.collect())
+}
+
+const BEFORE: &str = "AA01BB02CC03DD04";
+const AFTER: &str = "AA01BB02CC03DD04NN05";
+
+#[test]
+fn a_link_gives_the_commarea_back() {
+    let (log, files) = linked("585A313233", "");
+    let sent = "SEND TEXT flags= from=\"X!???\" resp=NORMAL";
+    assert!(log.contains(&"LINK program=TWO commarea=\"XZ123\" resp=NORMAL".to_string()));
+    assert!(log.contains(&"TWO returned commarea=\"X!???\"".to_string()));
+    assert!(log.contains(&sent.to_string()), "{log:#?}");
+    assert_eq!(
+        (files["FILE"].as_str(), files["LOG"].as_str()),
+        (BEFORE, AFTER)
+    );
+}
+
+#[test]
+fn a_rollback_takes_back_only_recoverable_files() {
+    let (_, files) = linked("5852313233", "");
+    assert_eq!(
+        (files["FILE"].as_str(), files["LOG"].as_str()),
+        (BEFORE, AFTER)
+    );
+}
+
+#[test]
+fn an_abend_goes_up_to_the_nearest_exit() {
+    let (log, files) = linked("4841313233", "");
+    assert!(log.contains(&"abend exit: ABEND OOPS".to_string()));
+    let sent = "SEND TEXT flags= from=\"OOPS\" resp=NORMAL";
+    assert!(log.contains(&sent.to_string()), "{log:#?}");
+    // The exit went on to RETURN: the unit of work was committed.
+    assert_eq!(files["FILE"], AFTER);
+    // With no exit, or an ABEND CANCEL, the task ends and is backed out.
+    for commarea in ["5841313233", "4843313233"] {
+        let (log, files) = linked(commarea, "");
+        assert_eq!(log.last().unwrap(), "task 1 abended: ABEND OOPS");
+        assert_eq!(
+            (files["FILE"].as_str(), files["LOG"].as_str()),
+            (BEFORE, AFTER)
+        );
+    }
+}
+
+#[test]
+fn a_session_makes_the_nth_command_fail() {
+    let mut cics = Cics::new(session(
+        "dataset FILE 4 0 2 FILE.IMG\nfault READ 2 SYSIDERR\nfault LINK 1 PGMIDERR\n",
+    ));
+    let mut into = [0; 4];
+    let mut read = || cics.read(b"FILE", b"AA", &mut into, false);
+    assert_eq!((read(), read(), read()), (0, resp::SYSIDERR, 0));
+    assert_eq!(cics.link(b"ONE", &mut []), Ok(resp::PGMIDERR));
+    assert!(Session::parse("fault READ 1 MAPFAIL", &|_| Ok(vec![])).is_err());
+}
+
+#[test]
+fn a_seed_starts_the_random_numbers_again() {
+    let mut cics = Cics::new(session(""));
+    let first = [cics.random(Some(7)), cics.random(None), cics.random(None)];
+    assert_eq!(
+        first,
+        [cics.random(Some(7)), cics.random(None), cics.random(None)]
+    );
+    assert_ne!(first[0], first[1]);
+    let many: Vec<i64> = (0..10_000).map(|_| cics.random(None)).collect();
+    assert!(many.iter().all(|n| (0..1_000_000_000).contains(n)));
+    let mean = many.iter().sum::<i64>() / 10_000;
+    assert!((490_000_000..510_000_000).contains(&mean), "{mean}");
+}
+
+/// Runs TWO four times as child tasks, with a container, then fetches them.
+fn has_children(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    const CHANNEL: &[u8] = b"CHAN            ";
+    let mut reply = [b'?'; 6];
+    let mut length = 6;
+    let mut token = [0; 16];
+    assert_eq!(cics.fetch_any(true).0, resp::INVREQ);
+    cics.put_container(b"IN", CHANNEL, b"ABCD");
+    for _ in 0..4 {
+        assert_eq!(cics.run_transid(b"T002", CHANNEL, &mut token), resp::NORMAL);
+    }
+    assert_eq!(
+        cics.run_transid(b"T009", CHANNEL, &mut token),
+        resp::TRANSIDERR
+    );
+    let mut ended = Vec::new();
+    loop {
+        let (code, fetched) = cics.fetch_any(true);
+        let Some(child) = fetched else {
+            assert_eq!(code, resp::NOTFINISHED, "one is late");
+            break;
+        };
+        ended.push((child.status, child.abcode));
+        if child.status == cvda::NORMAL {
+            let got = cics.get_container(b"OUT", &child.channel, &mut reply, &mut length);
+            // Two bytes came: what was past them stays.
+            assert_eq!((got, length, &reply), (resp::NORMAL, 2, b"OK????"));
+            let none = cics.get_container(b"NONE", &child.channel, &mut reply, &mut length);
+            assert_eq!(none, resp::CONTAINERERR);
+        }
+    }
+    let how = [
+        (cvda::NORMAL, *b"    "),
+        (cvda::SECERROR, *b"    "),
+        (cvda::ABEND, *b"AICA"),
+    ];
+    assert_eq!(ended, how);
+    let (code, last) = cics.fetch_any(false); // waits
+    assert_eq!((code, last.unwrap().status), (resp::NORMAL, cvda::NORMAL));
+    assert_eq!(cics.fetch_any(false).0, resp::NOTFND);
+    // What a child was given it cannot change for its parent.
+    assert_eq!(
+        cics.get_container(b"IN", CHANNEL, &mut reply[..3], &mut length),
+        resp::LENGERR
+    );
+    assert_eq!((&reply[..3], length), (&b"ABC"[..], 4));
+    cics.return_(None, b"");
+    Ok(())
+}
+
+fn is_a_child(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    const CHANNEL: &[u8] = b"CHAN            ";
+    let (mut given, mut length) = ([0; 4], 4);
+    cics.get_container(b"IN", CHANNEL, &mut given, &mut length);
+    assert_eq!(&given, b"ABCD");
+    cics.put_container(b"IN", CHANNEL, b"changed");
+    cics.put_container(b"OUT", CHANNEL, b"OK");
+    cics.return_(None, b"");
+    Ok(())
+}
+
+#[test]
+fn child_tasks_end_each_in_its_own_way() {
+    let cics = run(
+        session(
+            "transaction T002 TWO\nchild 2 SECERROR\nchild 3 AICA\nchild 4 LATE\n\
+             input T001 ENTER\n",
+        ),
+        &|name| match name {
+            "ONE" => Some(has_children),
+            "TWO" => Some(is_a_child),
+            _ => None,
+        },
+    );
+    let log = rec(&cics);
+    let started = log.iter().filter(|e| e.ends_with("T002 TWO started"));
+    assert_eq!(started.count(), 2, "{log:#?}");
+    assert!(log.contains(&"TWO did not run: AICA".to_string()));
+}
+
+#[test]
+fn deedit_keeps_the_digits_and_the_sign() {
+    let mut cics = Cics::new(session(""));
+    for (typed, digits) in [
+        (&b" 1,234.50 "[..], &b"0000123450"[..]),
+        (b"12-", b"01K"),
+        (b"10-", b"01}"),
+        (b"12CR", b"001K"),
+        (b"-", b"-"),
+        (b"  1A", b"001A"), // A is a 1 with a sign
+        (b"    ", b"0000"),
+    ] {
+        let mut field = typed.to_vec();
+        cics.deedit(&mut field);
+        assert_eq!(field, digits, "{}", String::from_utf8_lossy(typed));
+    }
+}
+
+/// Receives its map, and has the terminal translate no more to upper case.
+fn receives(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let mut map = [b'?'; 14];
+    let mut how = 0;
+    cics.receive_map(b"M", b"M", &mut map);
+    cics.send_text(&map, true, &[]);
+    let term = cics.eib.trmid().to_vec();
+    assert_eq!(cics.uctranst(&term, &mut how), resp::NORMAL);
+    assert_eq!(cics.set_uctranst(&term, 0), resp::INVREQ);
+    assert_eq!(
+        cics.set_uctranst(&term, cvda::NOUCTRAN),
+        resp::NORMAL,
+        "from {how}"
+    );
+    if cics.return_resp(Some(b"T001"), b"", false) != resp::NORMAL {
+        cics.send_control(&["FREEKB"]);
+        cics.return_(None, b"");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_map_is_typed_into_as_its_fields_and_the_terminal_are() {
+    let typed = "type F1 3461\ntype F2 6162\n";
+    let log = rec(&run(
+        session(&format!(
+            "uctran\nmap M 14\nfield M F1 0 2 3 5 right0\nfield M F2 8 10 11 3\n\
+             fault RETURN 2 INVREQ\ninput T001 ENTER\n{typed}input - ENTER\n{typed}"
+        )),
+        &|name| (name == "ONE").then_some(receives as Program),
+    ));
+    let sent: Vec<&String> = log.iter().filter(|e| e.starts_with("SEND")).collect();
+    let map = |f1, f2| {
+        let front = r"\x00\x02\x00";
+        format!("SEND TEXT flags= from=\"{front}{f1}{front}{f2} \" resp=NORMAL")
+    };
+    assert_eq!(
+        sent,
+        [
+            &map("0004A", "AB"),
+            &map("0004a", "ab"),
+            "SEND CONTROL flags=FREEKB resp=NORMAL"
+        ]
+    );
 }

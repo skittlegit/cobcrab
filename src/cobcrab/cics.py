@@ -39,6 +39,7 @@ every command and the files afterwards.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import shutil
@@ -47,7 +48,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import copybook, estate, oracle, program, sql
+from . import bms, copybook, estate, oracle, program, sql
 
 ROOT = Path(__file__).resolve().parents[2]
 CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
@@ -55,10 +56,12 @@ AREA_END = 250  # the last column of variable format
 MAX_ARGS = 24  # CICSCALL's arguments after the id
 TRACE_KB = 65_536  # a traced run's files, at most
 
+# DFHRESP's numbers, as IBM's tables of EXEC CICS response codes give them.
 RESP = {
     "NORMAL": 0,
     "ERROR": 1,
     "EOF": 4,
+    "TERMIDERR": 11,
     "FILENOTFOUND": 12,
     "NOTFND": 13,
     "DUPREC": 14,
@@ -73,12 +76,28 @@ RESP = {
     "PGMIDERR": 27,
     "TRANSIDERR": 28,
     "MAPFAIL": 36,
+    "SYSIDERR": 53,
+    "CONTAINERERR": 110,
+    "NOTFINISHED": 113,
+    "CHANNELERR": 122,
+}
+# DFHVALUE's, as IBM's table of CVDAs gives them.
+CVDA = {
+    "UCTRAN": 450,
+    "NOUCTRAN": 451,
+    "TRANIDONLY": 452,
+    "ABEND": 900,
+    "NORMAL": 1016,
+    "SECERROR": 1214,
 }
 
 # Options whose value is a procedure name, not data.
 _LABELS = {"LABEL"} | set(RESP)
 # Commands after which the program does not go on.
 _ENDS = {"RETURN": "GOBACK", "ABEND": "GOBACK", "XCTL": "IF EIBRESP = 0 GOBACK END-IF"}
+
+
+_LINK = {"PROGRAM", "COMMAREA", "LENGTH", "RESP", "RESP2", "NOHANDLE", "SYNCONRETURN"}
 
 
 class TranslationError(ValueError):
@@ -97,7 +116,7 @@ def strip_columns(text: str) -> str:
 
 
 def _is_comment(line: str) -> bool:
-    return len(line) > 6 and line[6] in "*/"
+    return len(line) > 6 and line[6] in "*/Dd"  # D: only in debugging mode
 
 
 @dataclass
@@ -166,6 +185,18 @@ class Block:
     text: str  # between them
 
 
+def _quoted(before: str) -> bool:
+    """Whether what follows is in a literal."""
+
+    quote = ""
+    for c in before:
+        if quote:
+            quote = "" if c == quote else quote
+        elif c in "'\"":
+            quote = c
+    return bool(quote)
+
+
 def blocks(lines: list[str], kind: str = "CICS") -> list[Block]:
     """Every ``EXEC kind`` ... ``END-EXEC``."""
 
@@ -175,7 +206,7 @@ def blocks(lines: list[str], kind: str = "CICS") -> list[Block]:
         line = lines[i]
         area = line[7:]
         m = None if _is_comment(line) else re.search(rf"\bEXEC\s+{kind}\b", area, re.I)
-        if not m:
+        if not m or _quoted(area[: m.start()]):
             i += 1
             continue
         prefix, rest, first = area[: m.start()], area[m.end() :], i
@@ -214,8 +245,12 @@ class Translation:
     commands: list[Command]
 
 
-def translate(program: str, text: str) -> Translation:
-    """Translate one program's source (columns past 72 already blank)."""
+def translate(
+    program: str, text: str, commarea: bool = False, linked: bool = False
+) -> Translation:
+    """Translate one program's source (columns past 72 already blank).
+    ``commarea``: a copybook declares its DFHCOMMAREA. ``linked``: others
+    LINK to it, so an abend in it may go to an exit of theirs."""
 
     lines = text.splitlines()
     table: list[str] = []
@@ -270,23 +305,49 @@ def translate(program: str, text: str) -> Translation:
                 f"IF EIBRESP = {RESP[cond]} GO TO {label} END-IF"
                 for cond, label in sorted(handled.items())
             ]
-        if exits and c.name != "HANDLE" and not (c.has("RESP") or c.has("NOHANDLE")):
+        abends = c.name != "HANDLE" and not (c.has("RESP") or c.has("NOHANDLE"))
+        if c.name == "LINK":
+            if any(option not in _LINK for option, _ in c.options):
+                raise TranslationError(f"line {c.line}: LINK other than by COMMAREA")
+            area = c.value("COMMAREA") or "OMITTED"
+            statement.append(
+                f"IF RETURN-CODE = 3 CALL 'CICSLINK' USING DFHEIBLK {area} END-IF"
+            )
+            abends = True  # an abend of the program is no condition of LINK
+        if c.name == "RUN":
+            child = "IF RETURN-CODE = 3 CALL 'CICSLINK' USING DFHEIBLK OMITTED END-IF"
+            statement.append(child)
+        if exits and abends:
             (label,) = exits
             statement.append(f"IF RETURN-CODE = 1 GO TO {label} END-IF")
+        if linked and abends and c.name not in _ENDS:
+            statement.append("IF RETURN-CODE = 2 GOBACK END-IF")
         if c.name in _ENDS:
-            statement.append(_ENDS[c.name])
+            ends = _ENDS[c.name]
+            if c.name == "RETURN" and c.has("RESP"):
+                ends = _ENDS["XCTL"]
+            statement.append(ends)
         table.append("\t".join(entry))
         _place(lines, b, " ".join(statement))
     for i, line in enumerate(lines):
         if not _is_comment(line):
-            lines[i] = re.sub(
-                r"\bDFHRESP\s*\(\s*([A-Z0-9]+)\s*\)",
-                lambda m: str(RESP[m.group(1).upper()]),
-                line,
-                flags=re.I,
-            )
-    _linkage(lines)
+            lines[i] = _conditions(line, i + 1)
+    _linkage(lines, commarea)
     return Translation("\n".join(lines) + "\n", table, commands)
+
+
+def _conditions(line: str, number: int) -> str:
+    """DFHRESP(NAME) and DFHVALUE(NAME) as their numbers."""
+
+    def value(m: re.Match[str]) -> str:
+        function, name = m[1].upper(), m[2].upper()
+        known = RESP if function == "DFHRESP" else CVDA
+        if name not in known:
+            raise TranslationError(f"line {number}: {function}({name})")
+        return str(known[name])
+
+    pattern = r"\b(DFHRESP|DFHVALUE)\s*\(\s*([A-Z0-9]+)\s*\)"
+    return re.sub(pattern, value, line, flags=re.I)
 
 
 def _place(lines: list[str], b: Block, statement: str) -> None:
@@ -313,7 +374,7 @@ def _place(lines: list[str], b: Block, statement: str) -> None:
         lines[i] = (head + filled[k]).rstrip() if k < len(filled) else head.rstrip()
 
 
-def _linkage(lines: list[str]) -> None:
+def _linkage(lines: list[str], commarea: bool) -> None:
     code = [(i, line) for i, line in enumerate(lines) if not _is_comment(line)]
     linkage = next(
         (i for i, ln in code if re.search(r"\bLINKAGE\s+SECTION\b", ln)), None
@@ -323,23 +384,27 @@ def _linkage(lines: list[str]) -> None:
     )
     if procedure is None:
         raise TranslationError("no PROCEDURE DIVISION")
-    commarea = any(
+    commarea = commarea or any(
         re.search(r"\b0?1\s+DFHCOMMAREA\b", ln) for _, ln in code if not _is_comment(ln)
     )
     head = lines[procedure]
-    if re.search(r"\bUSING\b", head):
+    # IBM's translator adds USING DFHEIBLK DFHCOMMAREA, or the first of them
+    # to a USING DFHCOMMAREA the program has.
+    own = r"(\s+USING\s+DFHCOMMAREA)?"
+    if not re.search(rf"\bPROCEDURE\s+DIVISION{own}\s*\.", head):
         raise TranslationError("PROCEDURE DIVISION USING in a CICS program")
     lines[procedure] = re.sub(
-        r"\bPROCEDURE\s+DIVISION\s*\.",
+        rf"\bPROCEDURE\s+DIVISION{own}\s*\.",
         "PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.",
         head,
     )
     if linkage is not None:
+        own = "" if commarea else " 01 DFHCOMMAREA PIC X."  # as IBM's adds
         lines[linkage] = re.sub(
-            r"(\bLINKAGE\s+SECTION\s*\.)", r"\1 COPY DFHEIBLK.", lines[linkage]
+            r"(\bLINKAGE\s+SECTION\s*\.)",
+            rf"\1 COPY DFHEIBLK.{own}",
+            lines[linkage],
         )
-        if not commarea:
-            raise TranslationError("a LINKAGE SECTION without DFHCOMMAREA")
     else:
         extra = "LINKAGE SECTION. COPY DFHEIBLK. 01 DFHCOMMAREA PIC X. "
         lines[procedure] = re.sub(
@@ -359,6 +424,7 @@ class FileDef:
     reclen: int
     keyoff: int
     keylen: int
+    recoverable: bool = False  # SYNCPOINT ROLLBACK backs it out
 
 
 @dataclass
@@ -379,6 +445,7 @@ class MapField:
     f: int
     i: int
     length: int
+    justify: str = ""  # ``bms.justified``; from the left with blanks if not
 
 
 @dataclass
@@ -399,6 +466,9 @@ class Region:
     paths: dict[str, PathDef] = field(default_factory=dict)
     programs: list[str] = field(default_factory=list)  # every one defined
     tables: dict[str, sql.Table] = field(default_factory=dict)  # Db2's, by image
+    # The terminal translates what is typed to upper case: so an estate has
+    # it that switches it off (SET TERMINAL UCTRANST).
+    uctran: bool = False
 
 
 def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
@@ -418,6 +488,27 @@ def _clusters(scanned: estate.Estate) -> dict[str, tuple[int, int, int]]:
                 reclen = int(re.split(r"[\s,]+", p.get("RECORDSIZE", "0"))[-1])
                 out[p["NAME"].upper()] = (reclen, keyoff, keylen)
     return out
+
+
+def _cluster(
+    clusters: dict[str, tuple[int, int, int]], entry: estate.CsdEntry
+) -> tuple[int, int, int] | None:
+    """The cluster a CSD FILE's data set is. An estate's jobs may name it
+    with a placeholder an install fills in (``@PREFIX@.CUSTOMER``): the same
+    name but for that, and the same lengths."""
+
+    dsn = entry.attrs.get("DSNAME", "")
+    if dsn in clusters:
+        return clusters[dsn]
+    lengths = (entry.attrs.get("RECORDSIZE"), entry.attrs.get("KEYLENGTH"))
+    found = [
+        c
+        for name, c in clusters.items()
+        if "@" in name
+        and re.fullmatch(re.sub(r"@\w+@", ".+", re.sub(r"\.", r"\.", name)), dsn)
+        and lengths == (str(c[0]), str(c[2]))
+    ]
+    return found[0] if len(found) == 1 else None
 
 
 def _paths(scanned: estate.Estate) -> dict[str, tuple[str, int, int]]:
@@ -476,9 +567,11 @@ def region(scanned: estate.Estate) -> Region:
     clusters = _clusters(scanned)
     files = {}
     for e in scanned.csd:
-        if e.kind == "FILE" and e.attrs.get("DSNAME", "") in clusters:
-            reclen, keyoff, keylen = clusters[e.attrs["DSNAME"]]
-            files[e.name] = FileDef(e.name, e.attrs["DSNAME"], reclen, keyoff, keylen)
+        if e.kind == "FILE" and (cluster := _cluster(clusters, e)):
+            reclen, keyoff, keylen = cluster
+            undo = e.attrs.get("RECOVERY", "NONE") != "NONE"
+            dsn = e.attrs["DSNAME"]
+            files[e.name] = FileDef(e.name, dsn, reclen, keyoff, keylen, undo)
     bases = {f.dsn: f.name for f in files.values()}
     indexes = _paths(scanned)
     paths = {}
@@ -490,9 +583,22 @@ def region(scanned: estate.Estate) -> Region:
     programs = sorted({e.name for e in scanned.csd if e.kind == "PROGRAM"})
     maps: dict[str, MapDef] = {}
     for f in scanned.library.files.values():
-        if "cpy-bms" in f.rel.lower().split("/"):
+        if f.made or "cpy-bms" in f.rel.lower().split("/"):
             maps.update(map_defs(f.text, f.rel))
-    return Region(transactions, files, maps, paths=paths, programs=programs)
+    for f in scanned.mapsets:
+        with contextlib.suppress(bms.BmsError):  # one of another assembler's
+            for (name, label), how in bms.justified(f.text).items():
+                for x in maps[name].fields if name in maps else []:
+                    if x.name == label:
+                        x.justify = how
+    uctran = any(
+        e.kind == "CICS" and e.command == "SET" and e.option("UCTRANST")
+        for p in scanned.programs
+        for e in p.execs
+    )
+    return Region(
+        transactions, files, maps, paths=paths, programs=programs, uctran=uctran
+    )
 
 
 # --------------------------------------------------------------------------
@@ -523,7 +629,7 @@ def main_source(
     lengths of the items each of ``programs`` that is a subprogram takes.
     ``given_back``: the length of the commarea of each that others LINK to."""
 
-    calls = ""
+    calls = levels = ""
     for p in programs:
         lengths = (linkage or {}).get(p)
         calls += f"                   WHEN '{p}'\n"
@@ -540,6 +646,18 @@ def main_source(
             calls += _back(at - 1, "RETURN-CODE")
         for name in (p, *linked):
             calls += f"                       CANCEL '{name}'\n"
+        if lengths is None:
+            levels += f"""\
+               WHEN '{p}'
+                   CALL '{p}' USING LINK-EIB LINK-COMMAREA
+"""
+            for name in (p, *linked):
+                levels += f"                   CANCEL '{name}'\n"
+    if levels:  # a subprogram run alone LINKs to none
+        levels = f"""\
+           EVALUATE LINK-PROGRAM
+{levels}           END-EVALUATE
+"""
     return f"""\
        IDENTIFICATION DIVISION.
        PROGRAM-ID. {MAIN}.
@@ -559,6 +677,23 @@ def main_source(
 {calls}               END-EVALUATE
            END-PERFORM
            STOP RUN.
+       END PROGRAM {MAIN}.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CICSLINK IS RECURSIVE.
+      * A LINKed program, on a copy of its commarea, at its own level.
+       DATA DIVISION.
+       LOCAL-STORAGE SECTION.
+       01  LINK-EIB              PIC X(85).
+       01  LINK-COMMAREA         PIC X(32767).
+       01  LINK-PROGRAM          PIC X(8).
+       LINKAGE SECTION.
+       01  ITS-EIB               PIC X(85).
+       01  ITS-COMMAREA          PIC X.
+       PROCEDURE DIVISION USING ITS-EIB OPTIONAL ITS-COMMAREA.
+           CALL 'CICSDOWN' USING LINK-EIB LINK-COMMAREA LINK-PROGRAM
+{levels}           CALL 'CICSUP' USING ITS-EIB LINK-COMMAREA ITS-COMMAREA
+           GOBACK.
+       END PROGRAM CICSLINK.
 """
 
 
@@ -582,6 +717,38 @@ def staticlib() -> Path:
     return target / "release" / "libcobol_cics.a"
 
 
+def commarea(p: estate.Program) -> bool:
+    """Whether the program, with its copybooks, declares DFHCOMMAREA."""
+
+    linkage = estate._split_divisions(p.tokens).get("DATA", [])
+    return any(t.text == "DFHCOMMAREA" for t in linkage)
+
+
+def linked_to(scanned: estate.Estate, p: estate.Program) -> bool:
+    """Whether a program goes back to another: one LINKs to it, or runs it as
+    a child task."""
+
+    calls = (c for q in scanned.programs for c in q.calls)
+    return any(c.target == p.name and c.via in {"link", "run"} for c in calls)
+
+
+def links(scanned: estate.Estate, name: str) -> list[str]:
+    """The estate's programs a program LINKs to or runs as child tasks, and
+    those they do."""
+
+    out: list[str] = []
+    queue = [name]
+    while queue:
+        p = scanned.program(queue.pop(0))
+        for c in p.calls if p else []:
+            linked = c.via in {"link", "run"}
+            if linked and c.target and c.target not in (*out, name):
+                if scanned.program(c.target):
+                    out.append(c.target)
+                    queue.append(c.target)
+    return out
+
+
 def _translated(
     scanned: estate.Estate, p: estate.Program, copies: Path, copied: dict[str, str]
 ) -> tuple[Translation, list[str]]:
@@ -593,15 +760,15 @@ def _translated(
     text = prepared.source if prepared else strip_columns(p.source.text)
     done = Translation(text, [], [])
     if any(e.kind == "CICS" for e in p.execs):
-        done = translate(p.name, text)
+        done = translate(p.name, text, commarea(p), linked_to(scanned, p))
     for c in p.copies:
         if c.resolved is None:
             continue
-        path = scanned.root / c.resolved
-        if copied.setdefault(path.name, c.resolved) != c.resolved:
-            raise ValueError(f"two copybooks named {path.name}")
-        text = strip_columns(path.read_text(encoding="latin-1"))
-        (copies / path.name).write_text(text, encoding="latin-1")
+        source = scanned.library.files[c.name]
+        name = f"{c.name}.cpy" if source.made else source.path.name
+        if copied.setdefault(name, c.resolved) != c.resolved:
+            raise ValueError(f"two copybooks named {name}")
+        (copies / name).write_text(strip_columns(source.text), encoding="latin-1")
     if prepared:
         sql.copybook_files(prepared, copies)
     return done, prepared.table if prepared else []
@@ -627,7 +794,7 @@ def translated_source(
 @dataclass
 class Build:
     executable: Path
-    programs: list[str]
+    programs: list[str]  # those a session runs: its own, and those they LINK to
     table: Path
     translations: dict[str, Translation] = field(default_factory=dict)
 
@@ -647,8 +814,11 @@ def build(
     extra: tuple[str, ...] = (),
 ) -> Build:
     """Translate and compile ``programs`` (and the programs they CALL)
-    into one executable with the CICS model."""
+    into one executable with the CICS model; those they LINK to too."""
 
+    programs = [*programs]
+    for name in list(programs):
+        programs += [q for q in links(scanned, name) if q not in programs]
     work = work.resolve()
     copies = work / "copy"
     copies.mkdir(parents=True, exist_ok=True)
@@ -674,7 +844,10 @@ def build(
         if t.commands:
             translations[name] = t
             table += t.table
-        out = work / f"{name}.cbl"
+        # In a folder of its own: cobc looks for a copybook where it runs
+        # first, and COPY INQACC would be the program of that name.
+        out = work / "cbl" / f"{name}.cbl"
+        out.parent.mkdir(exist_ok=True)
         out.write_text(t.text, encoding="latin-1", newline="\n")
         sources.append(out)
         queue += [
@@ -732,6 +905,8 @@ class Input:
     # A program started directly with a commarea, as an XCTL from outside
     # the region would start it.
     start: tuple[str, bytes] | None = None
+    # The containers a parent task gives its child: (channel, name, data).
+    containers: list[tuple[str, str, bytes]] = field(default_factory=list)
 
 
 @dataclass
@@ -747,6 +922,11 @@ class Session:
     # What else is going on in Db2: "", "locked" by another application, or
     # Db2 is "down" (``cobol_sql::Around``).
     db2: str = ""
+    # What fails: (a command, which of them, counted from 1, its condition),
+    # or ("SQL", which statement, its SQLCODE), or ("LINK", which of them,
+    # "ABEND" and the code its program abends with), or ("CHILD", which task
+    # RUN TRANSID starts, "LATE", "SECERROR" or the code it abends with).
+    faults: list[tuple[str, int, str]] = field(default_factory=list)
 
 
 def session_text(reg: Region, programs: list[str], s: Session) -> str:
@@ -755,6 +935,7 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
         f"applid {reg.applid}",
         f"sysid {reg.sysid}",
     ]
+    lines += ["uctran"] if reg.uctran else []
     lines += [f"program {p}" for p in programs]
     if s.others:
         lines += [f"elsewhere {p}" for p in reg.programs if p not in programs]
@@ -762,6 +943,7 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
     for name in sorted(s.datasets.keys() - reg.tables.keys()):
         f = reg.files[name]
         lines.append(f"dataset {name} {f.reclen} {f.keyoff} {f.keylen} {name}.IMG")
+        lines += [f"recoverable {name}"] if f.recoverable else []
     for p in sorted(reg.paths.values(), key=lambda p: p.name):
         lines.append(f"path {p.name} {p.base} {p.keyoff} {p.keylen}")
     for name, t in sorted(reg.tables.items()):
@@ -769,10 +951,18 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
         lines += t.definition(image).splitlines()
     if s.db2:
         lines.append(f"db2 {s.db2}")
+    for command, n, how in s.faults:
+        what = "db2 fault" if command == "SQL" else f"fault {command}"
+        if how.startswith("ABEND "):  # the program a LINK runs abends
+            what, how = f"abend {command}", how.removeprefix("ABEND ")
+        elif command == "CHILD":  # the task of the nth RUN TRANSID
+            what = "child"
+        lines.append(f"{what} {n} {how}")
     for m in sorted(reg.maps.values(), key=lambda m: m.name):
         lines.append(f"map {m.name} {m.length}")
         lines += [
-            f"field {m.name} {f.name} {f.l} {f.f} {f.i} {f.length}" for f in m.fields
+            f"field {m.name} {f.name} {f.l} {f.f} {f.i} {f.length} {f.justify}".strip()
+            for f in m.fields
         ]
     for i in s.inputs:
         if i.start:
@@ -780,6 +970,8 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
             lines.append(f"start {program} {i.aid} {commarea.hex().upper() or '-'}")
         else:
             lines.append(f"input {i.transid or '-'} {i.aid}")
+        for channel, name, data in i.containers:
+            lines.append(f"container {channel} {name} {data.hex().upper()}")
         for k, v in i.fields.items():
             if not v:
                 raise ValueError(f"nothing typed into {k}: leave it out")

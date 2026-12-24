@@ -1,0 +1,34 @@
+//! One module per record, from `cobcrab.records`.
+
+pub mod abndinfo_rec;
+pub mod account_ky;
+pub mod account_ky2;
+pub mod data_store_type;
+pub mod db2_date_reformat;
+pub mod db2_exit_loop;
+pub mod desired_key;
+pub mod dfhcommarea;
+pub mod exit_browse_loop;
+pub mod fetch_data_cnt;
+pub mod host_account_row;
+pub mod my_abend_code;
+pub mod ncs_acc_no_stuff;
+pub mod output_data;
+pub mod returned_data;
+pub mod sortcode;
+pub mod sqlcode_display;
+pub mod storm_drain_condition;
+pub mod ws_abend_pgm;
+pub mod ws_cics_work_area;
+pub mod ws_cust_alt_key_len;
+pub mod ws_disp_acc_no_val;
+pub mod ws_orig_date;
+pub mod ws_orig_date_grp;
+pub mod ws_orig_date_grp_x;
+pub mod ws_pointer;
+pub mod ws_pointer_bytes;
+pub mod ws_pointer_number;
+pub mod ws_pointer_number_display;
+pub mod ws_storm_drain;
+pub mod ws_time_data;
+pub mod ws_u_time;

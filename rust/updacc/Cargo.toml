@@ -1,0 +1,16 @@
+[package]
+name = "updacc"
+version = "0.1.0"
+description = "CBSA's UPDACC in Rust, which updates an account's type, rate and limit, ported on its cobcrab scaffold"
+edition.workspace = true
+# A translation of CBSA's UPDACC.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+cbsa = { path = "../cbsa" }
+
+[dev-dependencies]
+serde_json = "1"

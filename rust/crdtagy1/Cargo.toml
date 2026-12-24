@@ -1,0 +1,17 @@
+[package]
+name = "crdtagy1"
+version = "0.1.0"
+description = "CBSA's credit agency 1, ported from CRDTAGY1.cbl"
+edition.workspace = true
+# A translation of CBSA's CRDTAGY1.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+cbsa = { path = "../cbsa" }
+abndproc = { path = "../abndproc" }
+
+[dev-dependencies]
+serde_json = "1"

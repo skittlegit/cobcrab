@@ -27,15 +27,6 @@ fn at(specs: &[Spec], name: &str) -> Range<usize> {
     spec.offset..spec.offset + spec.len
 }
 
-/// MOVE of an unsigned DISPLAY item to a packed one of as many digits, an
-/// odd number: the low half of each byte is a digit, whatever it is, as
-/// cobc's is.
-fn packed(digits: &[u8]) -> Vec<u8> {
-    let mut halves: Vec<u8> = digits.iter().map(|b| b & 0x0F).collect();
-    halves.push(0x0C);
-    halves.chunks(2).map(|h| h[0] << 4 | h[1]).collect()
-}
-
 const INSERT: &str = "\
     INSERT INTO CARDDEMO.AUTHFRDS (CARD_NUM ,AUTH_TS ,AUTH_TYPE ,CARD_EXPIRY_DATE \
     ,MESSAGE_TYPE ,MESSAGE_SOURCE ,AUTH_ID_CODE ,AUTH_RESP_CODE ,AUTH_RESP_REASON \
@@ -65,11 +56,12 @@ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
     };
     program.s.dfhcommarea =
         Dfhcommarea::from_bytes(&cobol_cics::passed::<272>(commarea)).expect("its length");
-    cobol_cics::finished(program.main())?;
-    // The program that LINKs to it gets the commarea back.
+    let ended = cobol_cics::finished(program.main());
+    // The program that LINKs to it gets the commarea back, abend or
+    // not.
     let given_back = program.s.dfhcommarea.as_bytes();
     program.cics.returned(b"COPAUS2C", 0, given_back);
-    Ok(())
+    ended
 }
 
 impl Program<'_> {
@@ -292,8 +284,8 @@ impl Program<'_> {
         d.set_match_status(c.pa_match_status());
         d.set_auth_fraud(c.ws_frd_action());
         let to = d.as_bytes_mut();
-        to[at(&TO, "ACCT-ID")].copy_from_slice(&packed(&c.ws_acct_id_stored().bytes));
-        to[at(&TO, "CUST-ID")].copy_from_slice(&packed(&c.ws_cust_id_stored().bytes));
+        to[at(&TO, "ACCT-ID")].copy_from_slice(&c.ws_acct_id_stored().packed(6));
+        to[at(&TO, "CUST-ID")].copy_from_slice(&c.ws_cust_id_stored().packed(5));
 
         let row = d.as_bytes();
         let code = self.cics.sql(

@@ -1,13 +1,13 @@
 # What the goldens cover in COTRN02C
 
 Measured on the original under GnuCOBOL (`cobc -ftraceall`) and the
-CICS model, over the 120 golden sessions: generated from the
+CICS model, over the 148 golden sessions: generated from the
 files the program reads, the maps it receives and the commarea it
 passes, and kept when they took a path no earlier one took. The port
 is checked only where a golden goes.
 
 - Paragraphs entered: 18 of the 18 reachable ones.
-- Statements run: 262 of 300.
+- Statements run: 292 of 300.
 
 ## Statements no golden runs
 
@@ -15,39 +15,9 @@ No golden checks these, so translate them with extra care.
 
 - `cbl/COTRN02C.cbl:156` (MAIN-PARA): `EXEC CICS RETURN`
 - `cbl/COTRN02C.cbl:238` (VALIDATE-INPUT-DATA-FIELDS): `MOVE SPACES      TO TTYPCDI  OF COTRN2AI`
-- `cbl/COTRN02C.cbl:295` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:296` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Merchant ID can NOT be empty...' TO`
-- `cbl/COTRN02C.cbl:298` (VALIDATE-INPUT-DATA-FIELDS): `MOVE -1       TO MIDL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:299` (VALIDATE-INPUT-DATA-FIELDS): `PERFORM SEND-TRNADD-SCREEN`
-- `cbl/COTRN02C.cbl:301` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:302` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Merchant Name can NOT be empty...' TO`
-- `cbl/COTRN02C.cbl:304` (VALIDATE-INPUT-DATA-FIELDS): `MOVE -1       TO MNAMEL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:305` (VALIDATE-INPUT-DATA-FIELDS): `PERFORM SEND-TRNADD-SCREEN`
-- `cbl/COTRN02C.cbl:324` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:325` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Type CD must be Numeric...' TO`
-- `cbl/COTRN02C.cbl:327` (VALIDATE-INPUT-DATA-FIELDS): `MOVE -1       TO TTYPCDL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:328` (VALIDATE-INPUT-DATA-FIELDS): `PERFORM SEND-TRNADD-SCREEN`
-- `cbl/COTRN02C.cbl:401` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Orig Date - Not a valid date...'`
-- `cbl/COTRN02C.cbl:403` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:404` (VALIDATE-INPUT-DATA-FIELDS): `MOVE -1       TO TORIGDTL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:405` (VALIDATE-INPUT-DATA-FIELDS): `PERFORM SEND-TRNADD-SCREEN`
-- `cbl/COTRN02C.cbl:431` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:432` (VALIDATE-INPUT-DATA-FIELDS): `MOVE 'Merchant ID must be Numeric...' TO`
-- `cbl/COTRN02C.cbl:434` (VALIDATE-INPUT-DATA-FIELDS): `MOVE -1       TO MIDL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:435` (VALIDATE-INPUT-DATA-FIELDS): `PERFORM SEND-TRNADD-SCREEN`
 - `cbl/COTRN02C.cbl:503` (RETURN-TO-PREV-SCREEN): `MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM`
 - `cbl/COTRN02C.cbl:656` (STARTBR-TRANSACT-FILE): `MOVE 'Y'     TO WS-ERR-FLG`
 - `cbl/COTRN02C.cbl:657` (STARTBR-TRANSACT-FILE): `MOVE 'Transaction ID NOT found...' TO`
 - `cbl/COTRN02C.cbl:659` (STARTBR-TRANSACT-FILE): `MOVE -1       TO ACTIDINL OF COTRN2AI`
 - `cbl/COTRN02C.cbl:660` (STARTBR-TRANSACT-FILE): `PERFORM SEND-TRNADD-SCREEN`
-- `cbl/COTRN02C.cbl:662` (STARTBR-TRANSACT-FILE): `DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`
-- `cbl/COTRN02C.cbl:663` (STARTBR-TRANSACT-FILE): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:664` (STARTBR-TRANSACT-FILE): `MOVE 'Unable to lookup Transaction...' TO`
-- `cbl/COTRN02C.cbl:666` (STARTBR-TRANSACT-FILE): `MOVE -1       TO ACTIDINL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:667` (STARTBR-TRANSACT-FILE): `PERFORM SEND-TRNADD-SCREEN`
 - `cbl/COTRN02C.cbl:689` (READPREV-TRANSACT-FILE): `MOVE ZEROS TO TRAN-ID`
-- `cbl/COTRN02C.cbl:743` (WRITE-TRANSACT-FILE): `DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD`
-- `cbl/COTRN02C.cbl:744` (WRITE-TRANSACT-FILE): `MOVE 'Y'     TO WS-ERR-FLG`
-- `cbl/COTRN02C.cbl:745` (WRITE-TRANSACT-FILE): `MOVE 'Unable to Add Transaction...' TO`
-- `cbl/COTRN02C.cbl:747` (WRITE-TRANSACT-FILE): `MOVE -1       TO ACTIDINL OF COTRN2AI`
-- `cbl/COTRN02C.cbl:748` (WRITE-TRANSACT-FILE): `PERFORM SEND-TRNADD-SCREEN`

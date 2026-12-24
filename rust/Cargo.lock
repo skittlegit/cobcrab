@@ -3,10 +3,149 @@
 version = 4
 
 [[package]]
+name = "abndproc"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
+name = "bankdata"
+version = "0.1.0"
+dependencies = [
+ "cobol-record",
+ "cobol-sql",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1cac"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "creacc",
+ "inqacccu",
+ "inqcust",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1cca"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "inqacccu",
+ "inqcust",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1ccs"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "crdtagy1",
+ "crdtagy2",
+ "crdtagy3",
+ "crdtagy4",
+ "crdtagy5",
+ "crecust",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1cra"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "dbcrfun",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1dac"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "delacc",
+ "inqacc",
+ "serde_json",
+]
+
+[[package]]
+name = "bnk1dcs"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "delacc",
+ "delcus",
+ "inqacccu",
+ "inqcust",
+ "serde_json",
+ "updcust",
+]
+
+[[package]]
+name = "bnk1tfn"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+ "xfrfun",
+]
+
+[[package]]
+name = "bnk1uac"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "inqacc",
+ "serde_json",
+ "updacc",
+]
+
+[[package]]
+name = "bnkmenu"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
 
 [[package]]
 name = "cbact01c"
@@ -46,6 +185,15 @@ version = "0.1.0"
 dependencies = [
  "cobol-record",
  "serde_json",
+]
+
+[[package]]
+name = "cbsa"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cobol-cics",
+ "cobol-record",
 ]
 
 [[package]]
@@ -105,6 +253,7 @@ dependencies = [
 name = "cobol-cics"
 version = "0.1.0"
 dependencies = [
+ "cobol-decimal",
  "cobol-sql",
 ]
 
@@ -302,6 +451,90 @@ dependencies = [
 ]
 
 [[package]]
+name = "crdtagy1"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "crdtagy2"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "crdtagy3"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "crdtagy4"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "crdtagy5"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "creacc"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "inqacccu",
+ "inqcust",
+ "serde_json",
+]
+
+[[package]]
+name = "crecust"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "crdtagy1",
+ "crdtagy2",
+ "crdtagy3",
+ "crdtagy4",
+ "crdtagy5",
+ "serde_json",
+]
+
+[[package]]
 name = "csutldtc"
 version = "0.1.0"
 dependencies = [
@@ -311,10 +544,98 @@ dependencies = [
 ]
 
 [[package]]
+name = "dbcrfun"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "delacc"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "delcus"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "delacc",
+ "inqacccu",
+ "inqcust",
+ "serde_json",
+]
+
+[[package]]
 name = "ethnum"
 version = "1.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40404c3f5f511ec4da6fe866ddf6a717c309fdbb69fbbad7b0f3edab8f2e835f"
+
+[[package]]
+name = "getcompy"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "getscode"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "inqacc"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "inqacccu"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "inqcust",
+ "serde_json",
+]
+
+[[package]]
+name = "inqcust"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
 
 [[package]]
 name = "itoa"
@@ -433,6 +754,36 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "updacc"
+version = "0.1.0"
+dependencies = [
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "updcust"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "xfrfun"
+version = "0.1.0"
+dependencies = [
+ "abndproc",
+ "cbsa",
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
 
 [[package]]
 name = "zmij"

@@ -27,23 +27,52 @@
 //!   the same task, with fresh storage) or with an abend, which ends the
 //!   session. A program defined in the region but not in the session
 //!   (`elsewhere`) takes an XCTL and is not run;
+//! - LINK runs a program of the session at a level of its own, with fresh
+//!   storage and its own EIB, on a copy of the commarea that goes back when
+//!   it returns (`level`). A program outside the session is PGMIDERR;
 //! - HANDLE ABEND LABEL: an abend (a condition not handled, ABEND) goes to
-//!   the label once, not to the end of the task; a program check does not;
+//!   the label once, not to the end of the task: that of the level it
+//!   happened at, or of the nearest above with one. ABEND CANCEL goes to
+//!   none. A program check goes to none either;
 //! - EXEC SQL runs on a model of Db2 (`cobol_sql`), whose tables are the
 //!   session's;
 //! - a commarea is followed by low-values: what a program finds past
 //!   EIBCALEN is not defined in CICS;
-//! - CEEDAYS, the one Language Environment service, is in [`le`];
+//! - CEEDAYS and CEELOCT, the Language Environment services, are in [`le`];
 //! - a subprogram keeps its storage from one CALL to the next in a task,
 //!   and starts the next task with fresh storage; a session can start one
 //!   alone, on the bytes of its commarea (`returned`);
-//! - no recovery of files: SYNCPOINT ROLLBACK and abends back out what was
-//!   done to Db2 tables, and nothing done to files.
+//! - SYNCPOINT ROLLBACK, an abended task and a -911 back out what was done to
+//!   Db2 tables and to files defined with RECOVERY (`recoverable`), and
+//!   nothing done to the others. A deferred SEND is logged where it was
+//!   issued, whatever comes after;
+//! - DELAY takes no time: the clock of a session stands still. A task's
+//!   delays are added up only to tell which of its children have ended. ENQ
+//!   always gets its resource, as nothing else runs;
+//! - RUN TRANSID: the child runs there and then, a task of its own with its
+//!   own unit of work and a copy of the channel, and the parent learns how it
+//!   went from FETCH, once the parent's delays are as long as the child's. A
+//!   session can make a child late, abend or fail its security check
+//!   (`Session::children`). Child tokens and reply channels are numbered;
+//! - a channel is there for the program that made it, and for the task or the
+//!   parent it is given to;
+//! - the terminal translates what is typed to upper case if it is set to when
+//!   the task starts (`uctranst`): IBM's ASIS changes nothing about the first
+//!   RECEIVE of a task;
+//! - RETURN TRANSID IMMEDIATE starts the transaction at once, with nothing
+//!   typed;
+//! - FUNCTION RANDOM is the model's (`random`): cobc and z/OS each have a
+//!   generator of their own, and cobc's starts from an address in memory;
+//! - a COMP-1 or COMP-2 item moved to a fixed-point one is rounded, as IBM's
+//!   compiler does and cobc does not (`Decimal::from_float`);
+//! - a session can make the nth command of a kind fail (`fault`): it does
+//!   nothing and gives that condition.
 //!
 //! Everything a program asks of CICS is a line of the session's log, with
 //! the response; the log and the files afterwards are what a run is
 //! compared on.
 
+use cobol_decimal::Random;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -51,25 +80,89 @@ pub mod ffi;
 pub mod le;
 pub mod session;
 
-pub use cobol_sql::{Host, Into, Sqlca};
+pub use cobol_sql::{hosts, row, Host, Into, Sqlca, Type};
 pub use session::{Dataset, Input, Map, MapField, Path, Session};
 
 /// RESP values (IBM's DFHRESP).
 pub mod resp {
     pub const NORMAL: i32 = 0;
+    pub const TERMIDERR: i32 = 11;
     pub const FILENOTFOUND: i32 = 12;
     pub const NOTFND: i32 = 13;
     pub const DUPREC: i32 = 14;
     pub const DUPKEY: i32 = 15;
     pub const INVREQ: i32 = 16;
+    pub const IOERR: i32 = 17;
+    pub const NOSPACE: i32 = 18;
+    pub const NOTOPEN: i32 = 19;
     pub const ENDFILE: i32 = 20;
+    pub const ILLOGIC: i32 = 21;
     pub const LENGERR: i32 = 22;
     pub const PGMIDERR: i32 = 27;
+    pub const TRANSIDERR: i32 = 28;
     pub const MAPFAIL: i32 = 36;
+    pub const SYSIDERR: i32 = 53;
+    pub const CONTAINERERR: i32 = 110;
+    pub const NOTFINISHED: i32 = 113;
+    pub const CHANNELERR: i32 = 122;
+
+    /// A condition a fault names (`Session::faults`).
+    pub fn of(name: &str) -> Option<i32> {
+        let known = [
+            FILENOTFOUND,
+            NOTFND,
+            DUPREC,
+            INVREQ,
+            IOERR,
+            NOSPACE,
+            NOTOPEN,
+            ILLOGIC,
+            LENGERR,
+            PGMIDERR,
+            TRANSIDERR,
+            SYSIDERR,
+            CONTAINERERR,
+            CHANNELERR,
+        ];
+        known.into_iter().find(|&resp| self::name(resp) == name)
+    }
+
+    /// The abend code of a task that did not handle the condition.
+    pub fn abcode(resp: i32) -> &'static [u8; 4] {
+        match resp {
+            FILENOTFOUND => b"AEIL",
+            NOTFND => b"AEIM",
+            DUPREC => b"AEIN",
+            DUPKEY => b"AEIO",
+            INVREQ => b"AEIP",
+            IOERR => b"AEIQ",
+            NOSPACE => b"AEIR",
+            NOTOPEN => b"AEIS",
+            ENDFILE => b"AEIT",
+            ILLOGIC => b"AEIU",
+            LENGERR => b"AEIV",
+            PGMIDERR => b"AEI0",
+            MAPFAIL => b"AEI9",
+            SYSIDERR => b"AEYQ",
+            TERMIDERR => b"AEIK",
+            TRANSIDERR => b"AEI1",
+            other => panic!("the abend code of condition {other} is not in the model"),
+        }
+    }
 
     /// The condition's name, for the log.
     pub fn name(resp: i32) -> String {
         match resp {
+            IOERR => "IOERR".into(),
+            NOSPACE => "NOSPACE".into(),
+            NOTOPEN => "NOTOPEN".into(),
+            ILLOGIC => "ILLOGIC".into(),
+            SYSIDERR => "SYSIDERR".into(),
+            TERMIDERR => "TERMIDERR".into(),
+            TRANSIDERR => "TRANSIDERR".into(),
+            CONTAINERERR => "CONTAINERERR".into(),
+            NOTFINISHED => "NOTFINISHED".into(),
+            CHANNELERR => "CHANNELERR".into(),
             NORMAL => "NORMAL".into(),
             FILENOTFOUND => "FILENOTFOUND".into(),
             NOTFND => "NOTFND".into(),
@@ -83,6 +176,17 @@ pub mod resp {
             other => other.to_string(),
         }
     }
+}
+
+/// CICS-value data areas (IBM's DFHVALUE).
+pub mod cvda {
+    pub const TERMINAL: i32 = 213;
+    pub const UCTRAN: i32 = 450;
+    pub const NOUCTRAN: i32 = 451;
+    pub const TRANIDONLY: i32 = 452;
+    pub const ABEND: i32 = 900;
+    pub const NORMAL: i32 = 1016;
+    pub const SECERROR: i32 = 1214;
 }
 
 /// The EXEC interface block, laid out as `cics/DFHEIBLK.cpy` declares it
@@ -118,6 +222,19 @@ impl Eib {
     }
     pub fn resp(&self) -> i32 {
         i32::from_be_bytes(self.0[Self::RESP..Self::RESP + 4].try_into().unwrap())
+    }
+    pub fn resp2(&self) -> i32 {
+        i32::from_be_bytes(self.0[Self::RESP2..Self::RESP2 + 4].try_into().unwrap())
+    }
+    /// EIBTRMID, the terminal.
+    pub fn trmid(&self) -> &[u8] {
+        &self.0[Self::TRMID..Self::TRMID + 4]
+    }
+    /// EIBTASKN, a packed number of seven digits.
+    pub fn taskn(&self) -> i32 {
+        let packed = &self.0[Self::TASKN..Self::TASKN + 4];
+        let digits = packed.iter().flat_map(|b| [b >> 4, b & 0x0F]).take(7);
+        digits.fold(0, |value, digit| value * 10 + i32::from(digit))
     }
     fn set_resp(&mut self, resp: i32, resp2: i32) {
         self.0[Self::RESP..Self::RESP + 4].copy_from_slice(&resp.to_be_bytes());
@@ -171,6 +288,8 @@ pub enum Ending {
     Return {
         transid: Option<Vec<u8>>,
         commarea: Vec<u8>,
+        /// The next transaction starts at once, without an input.
+        immediate: bool,
     },
     /// XCTL: the program runs next, in the same task.
     Xctl { program: String, commarea: Vec<u8> },
@@ -225,6 +344,78 @@ struct Browse {
     last: Option<(Vec<u8>, bool)>,
 }
 
+/// A program above the one running: it LINKed, and waits.
+#[derive(Clone, Debug)]
+struct Level {
+    program: String,
+    eib: Eib,
+    abend_exit: bool,
+    /// The bytes of the commarea it passed.
+    passed: usize,
+    sqlca: Sqlca,
+    channels: Channels,
+    /// It ran a child task (RUN TRANSID), which has all of these to itself.
+    parent: Option<Box<Parent>>,
+}
+
+/// What a task keeps while its child runs.
+#[derive(Clone, Debug)]
+struct Parent {
+    task: usize,
+    abcode: [u8; 4],
+    browses: BTreeMap<String, Browse>,
+    locks: BTreeMap<(String, u32), Vec<u8>>,
+    tokens: u32,
+    random: Random,
+    elapsed: i64,
+    children: Vec<Child>,
+    /// The recoverable files as the child found them.
+    files: BTreeMap<String, Records>,
+    /// The name of the channel the child was given.
+    channel: String,
+    /// How much later than its delays the child ends.
+    late: i64,
+}
+
+/// A task RUN TRANSID started, over by the time anyone asks.
+#[derive(Clone, Debug)]
+struct Child {
+    token: [u8; 16],
+    /// When it ends, in seconds of its parent's delays.
+    ends: i64,
+    channel: String,
+    status: i32,
+    abcode: [u8; 4],
+    fetched: bool,
+}
+
+/// What FETCH ANY says of a child.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Fetched {
+    pub token: [u8; 16],
+    /// Its reply channel, or spaces.
+    pub channel: [u8; 16],
+    /// COMPSTATUS (`cvda`).
+    pub status: i32,
+    pub abcode: [u8; 4],
+}
+
+/// Where the task began (INQUIRE ASSOCIATION's OD options).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Origin {
+    pub applid: [u8; 8],
+    pub userid: [u8; 8],
+    pub facilname: [u8; 8],
+    pub networkid: [u8; 8],
+    /// The facility's type (`cvda`).
+    pub faciltype: i32,
+}
+
+/// Channels by name, each its containers by name.
+type Channels = BTreeMap<String, BTreeMap<String, Vec<u8>>>;
+
+type Records = BTreeMap<Vec<u8>, Vec<u8>>;
+
 /// Bytes for the log: printable ASCII as it is, anything else `\xNN`,
 /// in quotes.
 pub fn show(bytes: &[u8]) -> String {
@@ -258,6 +449,13 @@ fn packed(value: u64, len: usize) -> Vec<u8> {
     nibbles.chunks(2).map(|p| p[0] << 4 | p[1]).collect()
 }
 
+/// `value`, padded with spaces to a name's length.
+fn name_<const N: usize>(value: &str) -> [u8; N] {
+    let mut out = [b' '; N];
+    put(&mut out, value.as_bytes(), b' ');
+    out
+}
+
 fn put(into: &mut [u8], value: &[u8], pad: u8) {
     for (i, b) in into.iter_mut().enumerate() {
         *b = value.get(i).copied().unwrap_or(pad);
@@ -272,14 +470,45 @@ pub struct Cics {
     /// What the programs DISPLAYed (`display`).
     pub displayed: Vec<u8>,
     pub eib: Eib,
-    files: BTreeMap<String, BTreeMap<Vec<u8>, Vec<u8>>>,
+    files: BTreeMap<String, Records>,
+    /// The recoverable files at the last syncpoint.
+    committed: BTreeMap<String, Records>,
+    /// The number of the task running, and the last one given out.
     task: usize,
+    tasks: usize,
     next_input: usize,
     input: Option<Input>,
     ending: Option<Ending>,
     pending: Option<(Vec<u8>, Vec<u8>)>,
+    /// The pending transaction starts without an input.
+    immediate: bool,
+    /// The channels of the program running.
+    channels: Channels,
+    /// The children of the task, and how long it has delayed itself.
+    children: Vec<Child>,
+    elapsed: i64,
+    /// Whether the terminal translates to upper case (`cvda`): now, and when
+    /// the task started.
+    uctranst: i32,
+    upper: bool,
     browses: BTreeMap<String, Browse>,
-    locks: BTreeMap<String, Vec<u8>>,
+    /// The key of the record read for UPDATE, by file and TOKEN (0: none).
+    locks: BTreeMap<(String, u32), Vec<u8>>,
+    /// The TOKENs given out in the task.
+    tokens: u32,
+    /// The program running, and those above it.
+    program: String,
+    levels: Vec<Level>,
+    /// The commarea the program that returned leaves (`returned`).
+    given_back: Vec<u8>,
+    /// The code of the task's last abend, for ASSIGN ABCODE.
+    abcode: [u8; 4],
+    /// Commands run so far that a fault can be on, by name.
+    counts: BTreeMap<String, usize>,
+    /// The programs a port runs (`run`), for LINK.
+    programs: BTreeMap<String, Program>,
+    /// Where FUNCTION RANDOM's sequence is.
+    random: Random,
     /// The region's Db2 tables (`cobol_sql`). A unit of work ends with the
     /// task that began it: RETURN commits, an abend rolls back.
     db: cobol_sql::Db,
@@ -290,13 +519,18 @@ pub struct Cics {
     done: bool,
 }
 
+/// The terminal's name (EIBTRMID).
+const TERMINAL: &[u8] = b"T001";
+/// How late a child is that a session makes late, in seconds.
+const LATE: i64 = 60;
+
 /// A task that XCTLs this often is taken to be in a loop (a program that
 /// goes to itself): the session ends, as an operator would purge the task.
 const MAX_XCTLS: usize = 100;
 
 impl Cics {
     pub fn new(session: Session) -> Cics {
-        let files = session
+        let files: BTreeMap<String, Records> = session
             .datasets
             .iter()
             .map(|d| {
@@ -308,24 +542,46 @@ impl Cics {
                 (d.name.clone(), records)
             })
             .collect();
+        let mut committed = files.clone();
+        committed.retain(|name, _| session.recoverable.contains(name));
         let db = session.database().expect("Session::parse has read it");
         Cics {
             db,
-            session,
             log: Vec::new(),
             displayed: Vec::new(),
             eib: Eib([0; Eib::LEN]),
             files,
+            committed,
             task: 0,
+            tasks: 0,
             next_input: 0,
             input: None,
             ending: None,
             pending: None,
+            immediate: false,
+            channels: Channels::new(),
+            children: Vec::new(),
+            elapsed: 0,
+            uctranst: if session.uctran {
+                cvda::UCTRAN
+            } else {
+                cvda::NOUCTRAN
+            },
+            upper: false,
             browses: BTreeMap::new(),
             locks: BTreeMap::new(),
+            tokens: 0,
+            program: String::new(),
+            levels: Vec::new(),
+            given_back: Vec::new(),
+            abcode: *b"    ",
+            counts: BTreeMap::new(),
+            programs: BTreeMap::new(),
+            random: Random::new(),
             abend_exit: false,
             xctls: 0,
             done: false,
+            session,
         }
     }
 
@@ -345,10 +601,18 @@ impl Cics {
         self.log.push(line);
     }
 
-    fn answer(&mut self, mut line: String, resp: i32) -> i32 {
+    fn answer(&mut self, line: String, resp: i32) -> i32 {
+        self.answer2(line, resp, 0)
+    }
+
+    /// The same, with a RESP2.
+    fn answer2(&mut self, mut line: String, resp: i32, resp2: i32) -> i32 {
         let _ = write!(line, " resp={}", resp::name(resp));
+        if resp2 != 0 {
+            let _ = write!(line, " resp2={resp2}");
+        }
         self.event(line);
-        self.eib.set_resp(resp, 0);
+        self.eib.set_resp(resp, resp2);
         resp
     }
 
@@ -362,9 +626,10 @@ impl Cics {
         self.db.start();
         match &self.ending {
             Some(Ending::Xctl { .. }) => {}
-            Some(Ending::Abend(_)) => self.db.rollback(),
-            _ => self.db.commit(),
+            Some(Ending::Abend(_)) => self.back_out(),
+            _ => self.commit(),
         }
+        self.levels.clear();
         match self.ending.take() {
             Some(Ending::Xctl { program, commarea }) => {
                 self.xctls += 1;
@@ -374,6 +639,7 @@ impl Cics {
                     return None;
                 }
                 self.set_calen(commarea.len());
+                self.program.clone_from(&program);
                 return Some((program, commarea));
             }
             Some(Ending::Abend(code)) => {
@@ -385,8 +651,13 @@ impl Cics {
                 self.event(format!("{program} runs, outside the session"));
                 self.pending = None;
             }
-            Some(Ending::Return { transid, commarea }) => {
+            Some(Ending::Return {
+                transid,
+                commarea,
+                immediate,
+            }) => {
                 self.pending = transid.map(|t| (t, commarea));
+                self.immediate = immediate;
             }
             None if self.task > 0 => {
                 // GOBACK without RETURN ends the task as RETURN does.
@@ -395,12 +666,20 @@ impl Cics {
             }
             None => {}
         }
-        let Some(input) = self.session.inputs.get(self.next_input).cloned() else {
-            self.event("end of input".into());
-            self.done = true;
-            return None;
+        let input = if std::mem::take(&mut self.immediate) {
+            Input {
+                aid: "ENTER".into(),
+                ..Input::default()
+            }
+        } else {
+            let Some(input) = self.session.inputs.get(self.next_input).cloned() else {
+                self.event("end of input".into());
+                self.done = true;
+                return None;
+            };
+            self.next_input += 1;
+            input
         };
-        self.next_input += 1;
         let (transid, commarea, started) = match (&input.start, &input.transid) {
             // A program started with a commarea, as an XCTL from outside the
             // region would: its transaction is the one the CSD gives it.
@@ -439,17 +718,24 @@ impl Cics {
             self.done = true;
             return None;
         }
-        self.task += 1;
+        self.tasks += 1;
+        self.task = self.tasks;
         self.xctls = 0;
         self.browses.clear();
         self.locks.clear();
-        self.eib = Eib([0; Eib::LEN]);
-        let (date, time) = self.session.eib_date_time();
-        self.eib.0[Eib::TIME..Eib::TIME + 4].copy_from_slice(&packed(time, 4));
-        self.eib.0[Eib::DATE..Eib::DATE + 4].copy_from_slice(&packed(date, 4));
-        put(&mut self.eib.0[Eib::TRNID..Eib::TRNID + 4], &transid, b' ');
-        self.eib.0[Eib::TASKN..Eib::TASKN + 4].copy_from_slice(&packed(self.task as u64, 4));
-        put(&mut self.eib.0[Eib::TRMID..Eib::TRMID + 4], b"T001", b' ');
+        self.tokens = 0;
+        self.abcode = *b"    ";
+        self.channels.clear();
+        for (channel, container, data) in &input.containers {
+            let channel = self.channels.entry(channel.clone()).or_default();
+            channel.insert(container.clone(), data.clone());
+        }
+        self.children.clear();
+        self.elapsed = 0;
+        self.upper = self.uctranst == cvda::UCTRAN;
+        self.program.clone_from(&program);
+        self.start_eib(&transid);
+        put(&mut self.eib.0[Eib::TRMID..Eib::TRMID + 4], TERMINAL, b' ');
         self.eib.0[Eib::AID] = aid(&input.aid).unwrap_or(b'\'');
         self.set_calen(commarea.len());
         self.event(format!(
@@ -460,6 +746,17 @@ impl Cics {
         ));
         self.input = Some(input);
         Some((program, commarea))
+    }
+
+    /// The EIB of a new task, without a terminal.
+    fn start_eib(&mut self, transid: &[u8]) {
+        self.eib = Eib([0; Eib::LEN]);
+        let (date, time) = self.session.eib_date_time();
+        self.eib.0[Eib::TIME..Eib::TIME + 4].copy_from_slice(&packed(time, 4));
+        self.eib.0[Eib::DATE..Eib::DATE + 4].copy_from_slice(&packed(date, 4));
+        put(&mut self.eib.0[Eib::TRNID..Eib::TRNID + 4], transid, b' ');
+        self.eib.0[Eib::TASKN..Eib::TASKN + 4].copy_from_slice(&packed(self.task as u64, 4));
+        put(&mut self.eib.0[Eib::TRMID..Eib::TRMID + 4], b"", b' ');
     }
 
     fn set_calen(&mut self, len: usize) {
@@ -489,8 +786,27 @@ impl Cics {
             return Ok(());
         }
         let why = format!("condition {} not handled", resp::name(resp));
+        self.abcode = *resp::abcode(resp);
         self.ending = Some(Ending::Abend(why.clone()));
         Err(Abend(why))
+    }
+
+    /// Whether the task is abending: a LINK gives the abend of the program
+    /// it ran.
+    pub fn abending(&self) -> Option<Abend> {
+        match &self.ending {
+            Some(Ending::Abend(why)) => Some(Abend(why.clone())),
+            _ => None,
+        }
+    }
+
+    /// Whether an abend of the program running ends it alone: a program
+    /// above it has an exit, or the task is a child's.
+    pub fn exit_above(&self) -> bool {
+        let above = self.levels.iter().rev();
+        above
+            .into_iter()
+            .any(|l| l.abend_exit || l.parent.is_some())
     }
 
     /// The task abended outside the model (a program error).
@@ -517,22 +833,44 @@ impl Cics {
     // ----------------------------------------------------------------------
 
     /// RETURN, with or without TRANSID and COMMAREA. The program returns
-    /// (GOBACK) after it.
+    /// (GOBACK) after it; one that was LINKed to, to the program above.
     pub fn return_(&mut self, transid: Option<&[u8]>, commarea: &[u8]) {
+        self.return_resp(transid, commarea, false);
+    }
+
+    /// RETURN TRANSID with RESP, or with IMMEDIATE: the program goes on if
+    /// it is not NORMAL, which only a session makes it (`fault`).
+    pub fn return_resp(&mut self, transid: Option<&[u8]>, commarea: &[u8], immediate: bool) -> i32 {
         let mut line = "RETURN".to_string();
         if let Some(t) = transid {
             let _ = write!(line, " transid={} commarea={}", show(t), show(commarea));
         }
+        if immediate {
+            line.push_str(" immediate");
+        }
+        if transid.is_some() {
+            if let Some(resp) = self.fault("RETURN") {
+                return self.answer(line, resp);
+            }
+        }
+        self.eib.set_resp(resp::NORMAL, 0);
         self.event(line);
+        if !self.levels.is_empty() {
+            assert!(transid.is_none(), "RETURN TRANSID from a LINKed program");
+            return resp::NORMAL;
+        }
         self.ending = Some(Ending::Return {
             transid: transid.map(<[u8]>::to_vec),
             commarea: commarea.to_vec(),
+            immediate,
         });
+        resp::NORMAL
     }
 
     /// XCTL: NORMAL, and the program returns; or PGMIDERR, and it goes on.
     pub fn xctl(&mut self, program: &[u8], commarea: &[u8]) -> i32 {
         let name = text(program);
+        assert!(self.levels.is_empty(), "XCTL from a LINKed program");
         let line = format!("XCTL program={name} commarea={}", show(commarea));
         self.ending = Some(if self.session.programs.contains(&name) {
             Ending::Xctl {
@@ -550,9 +888,345 @@ impl Cics {
     /// ABEND ABCODE: the task ends.
     pub fn abend(&mut self, code: &[u8]) -> Abend {
         self.event(format!("ABEND abcode={}", show(code)));
+        self.end_abended(code)
+    }
+
+    /// ABEND ABCODE CANCEL: no abend exit of any level gets it.
+    pub fn abend_cancel(&mut self, code: &[u8]) -> Abend {
+        self.event(format!("ABEND abcode={} cancel", show(code)));
+        self.abend_exit = false;
+        for level in &mut self.levels {
+            level.abend_exit = false;
+        }
+        self.end_abended(code)
+    }
+
+    fn end_abended(&mut self, code: &[u8]) -> Abend {
+        put(&mut self.abcode, code, b' ');
         let why = format!("ABEND {}", text(code));
         self.ending = Some(Ending::Abend(why.clone()));
         Abend(why)
+    }
+
+    /// The first half of LINK, up to the program's first statement: NORMAL,
+    /// and the program runs at a new level (`level`), until `unlink`; or
+    /// PGMIDERR; or the program abends there and then (`abending`), if the
+    /// session says so.
+    pub fn begin_link(&mut self, program: &[u8], commarea: &[u8]) -> i32 {
+        let name = text(program);
+        let line = format!("LINK program={name} commarea={}", show(commarea));
+        if let Some(resp) = self.fault("LINK") {
+            return self.answer(line, resp);
+        }
+        if !self.session.programs.contains(&name) {
+            return self.answer(line, resp::PGMIDERR);
+        }
+        self.answer(line, resp::NORMAL);
+        if let Some(code) = self.session.abends.get(&self.counts["LINK"]).cloned() {
+            self.event(format!("{name} abended: {code}"));
+            self.end_abended(code.as_bytes());
+            return resp::NORMAL;
+        }
+        self.go_down(name, commarea.len(), None);
+        self.set_calen(commarea.len());
+        self.given_back = commarea.to_vec();
+        resp::NORMAL
+    }
+
+    fn go_down(&mut self, program: String, passed: usize, parent: Option<Box<Parent>>) {
+        self.levels.push(Level {
+            program: std::mem::replace(&mut self.program, program),
+            eib: self.eib.clone(),
+            abend_exit: std::mem::take(&mut self.abend_exit),
+            passed,
+            sqlca: std::mem::take(&mut self.db.sqlca),
+            channels: std::mem::take(&mut self.channels),
+            parent,
+        });
+    }
+
+    /// The program LINKed to is over, `commarea` as it left it: the one
+    /// above goes on. So does the parent of a child task.
+    pub fn unlink(&mut self, commarea: &[u8]) {
+        let mut level = self.levels.pop().expect("a program that LINKed");
+        if let Some(parent) = level.parent.take() {
+            self.end_child(*parent, &mut level.channels);
+        } else if self.abending().is_none() {
+            let line = format!("{} returned commarea={}", self.program, show(commarea));
+            self.event(line);
+        }
+        self.program = level.program;
+        self.eib = level.eib;
+        self.abend_exit = level.abend_exit;
+        self.db.sqlca = level.sqlca;
+        self.channels = level.channels;
+    }
+
+    /// LINK: the program runs on the commarea and gives it back. `Err`: it
+    /// abended, and the program that LINKed abends with it, unless it has
+    /// an exit (`take_abend_exit`).
+    pub fn link(&mut self, program: &[u8], commarea: &mut [u8]) -> Result<i32, Abend> {
+        let resp = self.begin_link(program, commarea);
+        if let Some(abend) = self.abending() {
+            return Err(abend);
+        }
+        if resp != resp::NORMAL {
+            return Ok(resp);
+        }
+        self.run_program(commarea);
+        let back = std::mem::take(&mut self.given_back);
+        let n = back.len().min(commarea.len());
+        commarea[..n].copy_from_slice(&back[..n]);
+        self.unlink(commarea);
+        match self.abending() {
+            Some(abend) => Err(abend),
+            None => Ok(resp::NORMAL),
+        }
+    }
+
+    /// Run the program at the level just begun, as the port has it.
+    fn run_program(&mut self, commarea: &mut [u8]) {
+        let name = &self.program;
+        let run = *self
+            .programs
+            .get(name)
+            .unwrap_or_else(|| panic!("{name} is not in this build"));
+        let ended = run(self, commarea);
+        if let (Err(Abend(why)), None) = (&ended, &self.ending) {
+            self.abended(why);
+        }
+    }
+
+    // ----------------------------------------------------------------------
+    // child tasks, channels and containers
+    // ----------------------------------------------------------------------
+
+    /// The first half of RUN TRANSID, up to the child's first statement: its
+    /// token, and whether its program is to run now (`unlink` ends it). It is
+    /// not if the command failed or the session has the child fail.
+    pub fn begin_run(&mut self, transid: &[u8], channel: &[u8], child: &mut [u8]) -> (i32, bool) {
+        let (tran, channel) = (text(transid), text(channel));
+        let line = format!("RUN TRANSID transid={tran} channel={channel}");
+        if let Some(resp) = self.fault("RUN") {
+            return (self.answer(line, resp), false);
+        }
+        let Some(program) = self.session.transactions.get(&tran).cloned() else {
+            return (self.answer(line, resp::TRANSIDERR), false);
+        };
+        let n = self.counts["RUN"];
+        let how = self.session.children.get(&n).cloned();
+        let ran = how.as_deref().is_none_or(|how| how == "LATE");
+        let mut new = Child {
+            token: name_(&format!("CHILD{n:011}")),
+            ends: self.elapsed,
+            channel: format!("REPLY{n:011}"),
+            status: cvda::NORMAL,
+            abcode: *b"    ",
+            fetched: false,
+        };
+        put(child, &new.token, b' ');
+        self.answer(line, resp::NORMAL);
+        let given = self.channels.entry(channel.clone()).or_default().clone();
+        if !ran {
+            let how = how.unwrap_or_default();
+            if how == "SECERROR" {
+                new.status = cvda::SECERROR;
+                new.channel.clear();
+            } else {
+                new.status = cvda::ABEND;
+                new.abcode = name_(&how);
+                self.channels.insert(new.channel.clone(), given);
+            }
+            self.event(format!("{program} did not run: {how}"));
+            self.children.push(new);
+            return (resp::NORMAL, false);
+        }
+        assert!(
+            self.session.programs.contains(&program),
+            "{tran} runs {program}, outside the session"
+        );
+        let elapsed = self.elapsed;
+        self.children.push(new);
+        let parent = Parent {
+            task: self.task,
+            abcode: std::mem::replace(&mut self.abcode, *b"    "),
+            browses: std::mem::take(&mut self.browses),
+            locks: std::mem::take(&mut self.locks),
+            tokens: std::mem::take(&mut self.tokens),
+            random: self.random,
+            elapsed,
+            children: std::mem::take(&mut self.children),
+            files: self.recoverable_files(),
+            channel: channel.clone(),
+            late: if how.is_some() { LATE } else { 0 },
+        };
+        self.go_down(program.clone(), 0, Some(Box::new(parent)));
+        self.channels.insert(channel, given);
+        self.tasks += 1;
+        self.task = self.tasks;
+        self.start_eib(transid);
+        self.given_back.clear();
+        self.event(format!("task {} {tran} {program} started", self.task));
+        (resp::NORMAL, true)
+    }
+
+    /// RUN TRANSID: the child's program runs, to its end.
+    pub fn run_transid(&mut self, transid: &[u8], channel: &[u8], child: &mut [u8]) -> i32 {
+        let (resp, runs) = self.begin_run(transid, channel, child);
+        if runs {
+            self.run_program(&mut []);
+            self.given_back.clear();
+            self.unlink(&[]);
+        }
+        resp
+    }
+
+    fn recoverable_files(&self) -> BTreeMap<String, Records> {
+        let kept = self.committed.keys();
+        kept.map(|name| (name.clone(), self.files[name].clone()))
+            .collect()
+    }
+
+    /// A child task is over: its unit of work ends, and it leaves its parent
+    /// its channel and how it ended.
+    fn end_child(&mut self, parent: Parent, channels: &mut Channels) {
+        let abended = match self.ending.take() {
+            Some(Ending::Abend(why)) => Some(why),
+            _ => None,
+        };
+        match &abended {
+            Some(why) => self.event(format!("task {} abended: {why}", self.task)),
+            None => self.event(format!("task {} ended", self.task)),
+        }
+        for (name, before) in &parent.files {
+            if abended.is_some() {
+                self.files.insert(name.clone(), before.clone());
+                continue;
+            }
+            // What it changed is committed; what its parent had is not.
+            let committed = self.committed.get_mut(name).expect("recoverable");
+            let after = &self.files[name];
+            for key in before.keys().filter(|key| !after.contains_key(*key)) {
+                committed.remove(key);
+            }
+            for (key, record) in after {
+                if before.get(key) != Some(record) {
+                    committed.insert(key.clone(), record.clone());
+                }
+            }
+        }
+        let ends = self.elapsed + parent.late;
+        let abcode = self.abcode;
+        let reply = self.channels.remove(&parent.channel);
+        self.task = parent.task;
+        self.abcode = parent.abcode;
+        self.browses = parent.browses;
+        self.locks = parent.locks;
+        self.tokens = parent.tokens;
+        self.random = parent.random;
+        self.elapsed = parent.elapsed;
+        self.children = parent.children;
+        let child = self.children.last_mut().expect("the child that ran");
+        child.ends = ends;
+        if abended.is_some() {
+            child.status = cvda::ABEND;
+            child.abcode = abcode;
+        }
+        channels.insert(child.channel.clone(), reply.unwrap_or_default());
+    }
+
+    /// FETCH ANY: a child that has ended and was not fetched, the first to
+    /// end; without one, NOTFND (all were fetched), INVREQ (there never was
+    /// one) or, with NOSUSPEND, NOTFINISHED. Without it the task waits.
+    pub fn fetch_any(&mut self, nosuspend: bool) -> (i32, Option<Fetched>) {
+        let line = "FETCH ANY".to_string();
+        if let Some(resp) = self.fault("FETCH") {
+            return (self.answer(line, resp), None);
+        }
+        if self.children.is_empty() {
+            return (self.answer2(line, resp::INVREQ, 52), None);
+        }
+        let left = self.children.iter_mut().filter(|c| !c.fetched);
+        let Some(child) = left.min_by_key(|c| c.ends) else {
+            return (self.answer2(line, resp::NOTFND, 1), None);
+        };
+        if child.ends > self.elapsed {
+            if nosuspend {
+                return (self.answer2(line, resp::NOTFINISHED, 52), None);
+            }
+            self.elapsed = child.ends;
+        }
+        child.fetched = true;
+        let fetched = Fetched {
+            token: child.token,
+            channel: name_(&child.channel),
+            status: child.status,
+            abcode: child.abcode,
+        };
+        let line = format!(
+            "{line} child={} channel={} status={} abcode={}",
+            text(&fetched.token),
+            text(&fetched.channel),
+            fetched.status,
+            show(&fetched.abcode)
+        );
+        (self.answer(line, resp::NORMAL), Some(fetched))
+    }
+
+    /// PUT CONTAINER CHANNEL: the container, and the channel, are made if
+    /// they are not there.
+    pub fn put_container(&mut self, container: &[u8], channel: &[u8], from: &[u8]) -> i32 {
+        let (container, channel) = (text(container), text(channel));
+        let line = format!(
+            "PUT CONTAINER container={container} channel={channel} from={}",
+            show(from)
+        );
+        if let Some(resp) = self.fault("PUT") {
+            return self.answer(line, resp);
+        }
+        let there = self.channels.entry(channel).or_default();
+        there.insert(container, from.to_vec());
+        self.answer(line, resp::NORMAL)
+    }
+
+    /// GET CONTAINER CHANNEL INTO, `into` as long as FLENGTH says: LENGERR
+    /// if the container has more, and what `into` has past its end stays.
+    /// `flength` becomes the container's length.
+    pub fn get_container(
+        &mut self,
+        container: &[u8],
+        channel: &[u8],
+        into: &mut [u8],
+        flength: &mut i32,
+    ) -> i32 {
+        let (container, channel) = (text(container), text(channel));
+        let line = format!("GET CONTAINER container={container} channel={channel}");
+        if let Some(resp) = self.fault("GET") {
+            return self.answer(line, resp);
+        }
+        let Some(there) = self.channels.get(&channel) else {
+            return self.answer2(line, resp::CHANNELERR, 2);
+        };
+        let Some(data) = there.get(&container) else {
+            return self.answer2(line, resp::CONTAINERERR, 10);
+        };
+        *flength = data.len() as i32;
+        let resp = Self::deliver(data, into);
+        self.answer2(line, resp, if resp == resp::LENGERR { 11 } else { 0 })
+    }
+
+    /// INQUIRE ASSOCIATION of the task running: its session started it, at
+    /// the terminal, for the region's default user.
+    pub fn origin(&mut self) -> Origin {
+        let origin = Origin {
+            applid: name_(&self.session.applid),
+            userid: *b"CICSUSER",
+            facilname: name_(&text(TERMINAL)),
+            networkid: *b"LOCALNET",
+            faciltype: cvda::TERMINAL,
+        };
+        self.answer("INQUIRE ASSOCIATION".into(), resp::NORMAL);
+        origin
     }
 
     /// INQUIRE PROGRAM: NORMAL if the program is in the region.
@@ -565,7 +1239,16 @@ impl Cics {
 
     /// The subprogram a session runs alone has returned, with its
     /// RETURN-CODE and the items it was CALLed with, end to end.
+    ///
+    /// One a program LINKed to leaves its commarea here, for `link`.
     pub fn returned(&mut self, program: &[u8], code: i32, items: &[u8]) {
+        if !self.levels.is_empty() {
+            self.given_back = items.to_vec();
+            return;
+        }
+        if self.abending().is_some() {
+            return;
+        }
         self.event(format!(
             "{} returned {code} items={}",
             text(program),
@@ -592,21 +1275,87 @@ impl Cics {
         self.displayed.push(b'\n');
     }
 
-    /// SYNCPOINT, with or without ROLLBACK, for the Db2 tables.
-    pub fn syncpoint(&mut self, rollback: bool) {
-        if rollback {
-            self.db.rollback();
+    /// SYNCPOINT, with or without ROLLBACK, for the Db2 tables and the
+    /// recoverable files.
+    #[must_use = "without RESP the original abends on a condition: see `unhandled`"]
+    pub fn syncpoint(&mut self, rollback: bool) -> i32 {
+        let line = if rollback {
+            "SYNCPOINT ROLLBACK"
         } else {
-            self.db.commit();
+            "SYNCPOINT"
+        };
+        if let Some(resp) = self.fault("SYNCPOINT") {
+            return self.answer(line.into(), resp);
         }
-        self.event(
-            if rollback {
-                "SYNCPOINT ROLLBACK"
-            } else {
-                "SYNCPOINT"
-            }
-            .into(),
-        );
+        if rollback {
+            self.back_out();
+        } else {
+            self.commit();
+        }
+        self.event(line.into());
+        self.eib.set_resp(resp::NORMAL, 0);
+        resp::NORMAL
+    }
+
+    fn commit(&mut self) {
+        self.db.commit();
+        for (name, records) in &mut self.committed {
+            records.clone_from(&self.files[name]);
+        }
+        self.locks.clear();
+    }
+
+    fn back_out(&mut self) {
+        self.db.rollback();
+        self.files_back();
+    }
+
+    fn files_back(&mut self) {
+        for (name, records) in &self.committed {
+            self.files.insert(name.clone(), records.clone());
+        }
+        self.locks.clear();
+    }
+
+    /// The condition a session gives this command, the nth of its kind, if
+    /// it does.
+    fn fault(&mut self, command: &str) -> Option<i32> {
+        let n = self.counts.entry(command.to_string()).or_default();
+        *n += 1;
+        let found = self.session.faults.get(&(command.to_string(), *n));
+        found.copied()
+    }
+
+    /// FUNCTION RANDOM, with the seed of a new sequence or the next of the
+    /// one before: in billionths, from 0 to 999,999,999. The original has
+    /// it from here too (`ffi`), as a number of nine decimals.
+    pub fn random(&mut self, seed: Option<i64>) -> i64 {
+        self.random.next(seed)
+    }
+
+    /// DELAY, by the seconds it was given: a number in text, or a fullword.
+    pub fn delay(&mut self, time: &[u8]) -> i32 {
+        let resp = self.nothing("DELAY", time);
+        if resp == resp::NORMAL {
+            let digits = std::str::from_utf8(time).ok().and_then(|t| t.parse().ok());
+            let fullword = || time.try_into().ok().map(i32::from_be_bytes);
+            self.elapsed += i64::from(digits.or_else(fullword).unwrap_or(0));
+        }
+        resp
+    }
+
+    /// ENQ: the resource is free.
+    pub fn enq(&mut self, resource: &[u8]) -> i32 {
+        self.nothing("ENQ", resource)
+    }
+
+    pub fn deq(&mut self, resource: &[u8]) -> i32 {
+        self.nothing("DEQ", resource)
+    }
+
+    fn nothing(&mut self, command: &str, on: &[u8]) -> i32 {
+        let resp = self.fault(command).unwrap_or(resp::NORMAL);
+        self.answer(format!("{command} {}", show(on)), resp)
     }
 
     // ----------------------------------------------------------------------
@@ -622,24 +1371,103 @@ impl Cics {
             flags.join(","),
             show(from)
         );
+        self.sent(line)
+    }
+
+    /// SEND CONTROL.
+    pub fn send_control(&mut self, flags: &[&str]) -> i32 {
+        let line = format!("SEND CONTROL flags={}", flags.join(","));
+        self.sent(line)
+    }
+
+    fn sent(&mut self, line: String) -> i32 {
+        let resp = self.fault("SEND").unwrap_or(resp::NORMAL);
+        self.answer(line, resp)
+    }
+
+    /// INQUIRE TERMINAL UCTRANST: whether what is typed is translated to
+    /// upper case (`cvda`), of the only terminal there is.
+    pub fn uctranst(&mut self, terminal: &[u8], into: &mut i32) -> i32 {
+        let line = format!("INQUIRE TERMINAL {} UCTRANST", text(terminal));
+        if let Some(resp) = self.fault("INQUIRE") {
+            return self.answer(line, resp);
+        }
+        if text(terminal) != text(TERMINAL) {
+            return self.answer(line, resp::TERMIDERR);
+        }
+        *into = self.uctranst;
         self.answer(line, resp::NORMAL)
+    }
+
+    /// SET TERMINAL UCTRANST, for what is typed from now on.
+    pub fn set_uctranst(&mut self, terminal: &[u8], to: i32) -> i32 {
+        let line = format!("SET TERMINAL {} UCTRANST {to}", text(terminal));
+        if let Some(resp) = self.fault("SET") {
+            return self.answer(line, resp);
+        }
+        if text(terminal) != text(TERMINAL) {
+            return self.answer(line, resp::TERMIDERR);
+        }
+        if !(cvda::UCTRAN..=cvda::TRANIDONLY).contains(&to) {
+            return self.answer2(line, resp::INVREQ, 43);
+        }
+        self.uctranst = to;
+        self.answer(line, resp::NORMAL)
+    }
+
+    /// BIF DEEDIT: the digits of `field`, right-justified, zeros before
+    /// them; the last with a minus sign (`}`, `J` to `R`) if the field ends
+    /// with `-` or `CR`. A last byte that is a digit with some sign, as
+    /// EBCDIC has it (so every letter), stays as it is, and so does a field
+    /// of one byte.
+    pub fn deedit(&mut self, field: &mut [u8]) -> i32 {
+        let line = format!("BIF DEEDIT field={}", show(field));
+        if field.len() > 1 {
+            let last = field[field.len() - 1];
+            let minus = last == b'-' || field.ends_with(b"CR");
+            let zoned = matches!(last, b'0'..=b'9' | b'A'..=b'Z' | b's'..=b'z' | b'{' | b'}' | b'~' | b'\\');
+            let signed = zoned && !minus;
+            let edited = field.len() - usize::from(signed);
+            let mut kept: Vec<u8> = field[..edited]
+                .iter()
+                .copied()
+                .filter(u8::is_ascii_digit)
+                .collect();
+            if signed {
+                kept.push(last);
+            } else if minus {
+                match kept.last_mut() {
+                    Some(b'0') => *kept.last_mut().unwrap() = b'}',
+                    Some(digit) => *digit += b'J' - b'1',
+                    None => kept.push(b'}'),
+                }
+            }
+            field.fill(b'0');
+            let from = field.len() - kept.len();
+            field[from..].copy_from_slice(&kept);
+        }
+        self.answer(format!("{line} to={}", show(field)), resp::NORMAL)
     }
 
     /// SEND TEXT, or SEND of a raw data stream (`text` false).
     pub fn send_text(&mut self, from: &[u8], text_: bool, flags: &[&str]) -> i32 {
         let what = if text_ { "SEND TEXT" } else { "SEND" };
         let line = format!("{what} flags={} from={}", flags.join(","), show(from));
-        self.answer(line, resp::NORMAL)
+        self.sent(line)
     }
 
     /// RECEIVE MAP into the map's input area: each field typed gets its
-    /// length (L), a null flag byte (F) and its text, left-justified and
-    /// padded with spaces (I); a field not typed gets length 0 and nulls.
+    /// length (L), a null flag byte (F) and its text (I), left-justified
+    /// and padded with spaces, or as its JUSTIFY or NUM says; a field not
+    /// typed gets length 0 and nulls.
     /// No field typed, or a key that sends none (CLEAR, PA1 to PA3), is
     /// MAPFAIL, and the area is left as it was.
     pub fn receive_map(&mut self, map: &[u8], mapset: &[u8], into: &mut [u8]) -> i32 {
         let (map, mapset) = (text(map), text(mapset));
         let line = format!("RECEIVE MAP map={map} mapset={mapset}");
+        if let Some(resp) = self.fault("RECEIVE") {
+            return self.answer(line, resp);
+        }
         let typed = self
             .input
             .as_ref()
@@ -659,7 +1487,13 @@ impl Cics {
                 Some((_, v)) => {
                     let n = v.len().min(field.len);
                     let mut data = v[..n].to_vec();
-                    data.resize(field.len, b' ');
+                    if self.upper {
+                        data.make_ascii_uppercase();
+                    }
+                    data.resize(field.len, if field.zeros { b'0' } else { b' ' });
+                    if field.right {
+                        data.rotate_right(field.len - n);
+                    }
                     (n, data)
                 }
                 None => (0, vec![0; field.len]),
@@ -705,6 +1539,9 @@ impl Cics {
             show(ridfld),
             if update { " update" } else { "" }
         );
+        if let Some(resp) = self.fault("READ") {
+            return self.answer(line, resp);
+        }
         if let Some(path) = self.session.paths.get(&text(dataset)).cloned() {
             assert!(!update, "READ UPDATE through a path is not in the model");
             let Some(base) = self.files.get(&path.base) else {
@@ -728,12 +1565,30 @@ impl Cics {
             None => resp::NOTFND,
             Some(record) => {
                 if update {
-                    self.locks.insert(name, ridfld.to_vec());
+                    self.locks.insert((name, 0), ridfld.to_vec());
                 }
                 Self::deliver(&record, into)
             }
         };
         self.answer(line, resp)
+    }
+
+    /// READ UPDATE with TOKEN, which it sets: REWRITE and DELETE name the
+    /// record by it.
+    pub fn read_token(
+        &mut self,
+        dataset: &[u8],
+        ridfld: &[u8],
+        into: &mut [u8],
+        token: &mut [u8],
+    ) -> i32 {
+        let resp = self.read(dataset, ridfld, into, true);
+        if let Some(key) = self.locks.remove(&(text(dataset), 0)) {
+            self.tokens += 1;
+            token.copy_from_slice(&self.tokens.to_be_bytes());
+            self.locks.insert((text(dataset), self.tokens), key);
+        }
+        resp
     }
 
     /// WRITE a new record with key RIDFLD: DUPREC if it is there.
@@ -744,6 +1599,9 @@ impl Cics {
             show(ridfld),
             show(from)
         );
+        if let Some(resp) = self.fault("WRITE") {
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
@@ -760,10 +1618,13 @@ impl Cics {
     /// REWRITE the record read for UPDATE: INVREQ if none was.
     pub fn rewrite(&mut self, dataset: &[u8], from: &[u8]) -> i32 {
         let line = format!("REWRITE dataset={} from={}", text(dataset), show(from));
+        if let Some(resp) = self.fault("REWRITE") {
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
-        let resp = match self.locks.remove(&name) {
+        let resp = match self.locks.remove(&(name.clone(), 0)) {
             None => resp::INVREQ,
             Some(key) => {
                 self.files
@@ -778,16 +1639,29 @@ impl Cics {
 
     /// DELETE the record read for UPDATE, or the one with key RIDFLD.
     pub fn delete(&mut self, dataset: &[u8], ridfld: Option<&[u8]>) -> i32 {
+        self.delete_record(dataset, ridfld, 0)
+    }
+
+    /// DELETE the record read for UPDATE with this TOKEN.
+    pub fn delete_token(&mut self, dataset: &[u8], token: &[u8]) -> i32 {
+        let token = u32::from_be_bytes(token.try_into().expect("a fullword"));
+        self.delete_record(dataset, None, token)
+    }
+
+    fn delete_record(&mut self, dataset: &[u8], ridfld: Option<&[u8]>, token: u32) -> i32 {
         let mut line = format!("DELETE dataset={}", text(dataset));
         if let Some(k) = ridfld {
             let _ = write!(line, " ridfld={}", show(k));
+        }
+        if let Some(resp) = self.fault("DELETE") {
+            return self.answer(line, resp);
         }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
         let key = match ridfld {
             Some(k) => Some(k.to_vec()),
-            None => self.locks.remove(&name),
+            None => self.locks.remove(&(name.clone(), token)),
         };
         let resp = match key {
             None => resp::INVREQ,
@@ -809,6 +1683,9 @@ impl Cics {
             show(ridfld),
             if equal { " equal" } else { "" }
         );
+        if let Some(resp) = self.fault("STARTBR") {
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
@@ -860,6 +1737,9 @@ impl Cics {
     ) -> i32 {
         let what = if next { "READNEXT" } else { "READPREV" };
         let mut line = format!("{what} dataset={} ridfld={}", text(dataset), show(ridfld));
+        if let Some(resp) = self.fault(what) {
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
@@ -923,6 +1803,9 @@ impl Cics {
 
     pub fn endbr(&mut self, dataset: &[u8]) -> i32 {
         let line = format!("ENDBR dataset={}", text(dataset));
+        if let Some(resp) = self.fault("ENDBR") {
+            return self.answer(line, resp);
+        }
         let Some(name) = self.file(dataset) else {
             return self.answer(line, resp::FILENOTFOUND);
         };
@@ -953,13 +1836,28 @@ impl Cics {
         (lilian.to_be_bytes(), code.token())
     }
 
+    /// CALL 'CEELOCT': the session's time, as the caller's storage gets it.
+    pub fn ceeloct(&mut self) -> le::Local {
+        self.event("CALL CEELOCT".into());
+        le::ceeloct(self.session.now)
+    }
+
     /// EXEC SQL: `text` with a `?` for each host variable of `hosts`; the
     /// row a SELECT or a FETCH gives goes `into` those named. OPEN names its
     /// cursor's query: `OPEN C FOR SELECT ...`. The SQLCODE; the rest is in
     /// `sqlca()`.
     pub fn sql(&mut self, text: &str, hosts: &[Host], into: &mut [Into]) -> i32 {
+        assert!(
+            self.levels.iter().all(|l| l.parent.is_none()),
+            "SQL in a child task is not in the model"
+        );
         let line = self.db.execute(text, hosts, into);
         self.event(line);
+        if self.db.sqlca.code() == -911 {
+            // Db2 rolled back, and its attachment to CICS has CICS do so
+            // (DROLLBACK(YES), the default).
+            self.files_back();
+        }
         self.db.sqlca.code()
     }
 
@@ -988,11 +1886,15 @@ impl Cics {
         self.answer(line, resp::NORMAL)
     }
 
-    /// ASSIGN APPLID or SYSID.
+    /// ASSIGN APPLID, SYSID, PROGRAM (the one running) or ABCODE (blanks if
+    /// the task has not abended).
     pub fn assign(&mut self, what: &str, into: &mut [u8]) -> i32 {
         let value = match what {
             "APPLID" => self.session.applid.clone(),
-            _ => self.session.sysid.clone(),
+            "PROGRAM" => self.program.clone(),
+            "ABCODE" => String::from_utf8_lossy(&self.abcode).into_owned(),
+            "SYSID" => self.session.sysid.clone(),
+            other => panic!("ASSIGN {other} is not in the model"),
         };
         put(into, value.as_bytes(), b' ');
         self.answer(format!("ASSIGN {what}"), resp::NORMAL)
@@ -1012,6 +1914,21 @@ impl Cics {
         let value = format!("{mo:02}{sep}{d:02}{sep}{:02}", y % 100);
         put(into, value.as_bytes(), b' ');
         self.answer("FORMATTIME".into(), resp::NORMAL)
+    }
+
+    /// FORMATTIME DDMMYYYY (with DATESEP) and TIME (with TIMESEP).
+    pub fn formattime_ddmmyyyy(
+        &mut self,
+        date: Option<(&mut [u8], Option<u8>)>,
+        time: Option<(&mut [u8], Option<u8>)>,
+    ) -> i32 {
+        let (y, mo, d, ..) = self.session.now;
+        if let Some((into, sep)) = date {
+            let sep = sep.map_or(String::new(), |c| (c as char).to_string());
+            let value = format!("{d:02}{sep}{mo:02}{sep}{y:04}");
+            put(into, value.as_bytes(), b' ');
+        }
+        self.formattime(None, time)
     }
 
     /// FORMATTIME of the session's time: YYYYMMDD (with DATESEP) and TIME
@@ -1047,6 +1964,10 @@ pub type Program = fn(&mut Cics, &[u8]) -> Result<(), Abend>;
 /// Returns the log and the data sets afterwards.
 pub fn run(session: Session, find: &dyn Fn(&str) -> Option<Program>) -> Cics {
     let mut cics = Cics::new(session);
+    let programs = cics.session.programs.iter();
+    cics.programs = programs
+        .filter_map(|name| Some((name.clone(), find(name)?)))
+        .collect();
     while let Some((name, commarea)) = cics.next_program() {
         match find(&name) {
             Some(program) => {

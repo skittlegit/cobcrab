@@ -231,12 +231,18 @@ def shadow_data(
 
     e = estate.load(root)
     sets, _ = assess._lineage(e)
-    steps = [s for job in e.jobs for s in job.steps if s.pgm == spec.name]
+    steps = [
+        s for job in e.jobs for s in job.steps if spec.name in assess.programs_run(s)
+    ]
     if not steps:
         return None, [f"no JCL step runs {spec.name}"]
     step = steps[0]
     files, notes = {}, []
-    for f in oracle.inputs(spec):
+    inputs = oracle.inputs(spec)
+    if inputs and all(f.organization == "table" for f in inputs):
+        # The estate makes its tables empty, and this program fills them.
+        return {f.dd: b"" for f in inputs}, ["empty tables"]
+    for f in inputs:
         dd = step.dds.get(f.dd)
         if dd is None or not dd.dsn:
             notes.append(f"{f.dd}: no data set in {step.file}:{step.line}")
@@ -318,15 +324,22 @@ def costs(
             subprocess.run(
                 [str(build.loader)], cwd=cobc_dir, check=True, capture_output=True
             )
+        if spec.sql:
+            oracle._write_tables(spec.sql, cobc_dir)
         args = [case.parm] if spec.takes_parm else []
         env = port_environment(case.now, spec)
         stdin = oracle.stdin(spec, case.files)
-        sample, _ = measure.timed([build.program, *args], cobc_dir, env, stdin=stdin)
-        cobc_cpu += sample.user + sample.sys
-        cobc_rss = max(cobc_rss, sample.rss_mib)
-        sample, _ = measure.timed([binary, *args], port_dir, env, stdin=stdin)
-        port_cpu += sample.user + sample.sys
-        port_rss = max(port_rss, sample.rss_mib)
+        samples = []
+        for program, where in ((build.program, cobc_dir), (binary, port_dir)):
+            sample, code = measure.timed([program, *args], where, env, stdin=stdin)
+            if code != case.exit_code:  # it timed some other run
+                raise RuntimeError(f"{case.name}: exit code {code} when timed")
+            samples.append(sample)
+        cobc, port = samples
+        cobc_cpu += cobc.user + cobc.sys
+        cobc_rss = max(cobc_rss, cobc.rss_mib)
+        port_cpu += port.user + port.sys
+        port_rss = max(port_rss, port.rss_mib)
     return Cost(cobc_cpu, cobc_rss), Cost(port_cpu, port_rss)
 
 
@@ -337,6 +350,7 @@ def costs(
 # Not the scaffold's seed: scenarios the port never saw. An estate keeps
 # its own (``--seed``) where the translator could read this one.
 HELD_OUT_SEED = 1007
+SHADOW_TIMEOUT = 300  # seconds
 
 
 @dataclass
@@ -386,6 +400,28 @@ def package_name(crate: Path) -> str:
         if m:
             return m.group(1)
     raise ValueError(f"{crate}/Cargo.toml has no package name")
+
+
+def shadow_check(
+    binary: Path, spec: ProgramSpec, build: oracle.Build, root: Path, work: Path
+) -> tuple[list[Golden], Check]:
+    """The port against the original on the estate's own data and PARM."""
+
+    files, notes = shadow_data(spec, root)
+    if files is None:
+        return [], Check("shadow", None, "; ".join(notes))
+    case = scenarios.Scenario("estate-data", files, spec.parm or "")
+    shadow, unfinished = oracle.record(build, [case], work / "shadow", SHADOW_TIMEOUT)
+    if unfinished:  # nothing to compare is not equal
+        why = f"the original did not finish in {SHADOW_TIMEOUT} s"
+        return [], Check("shadow", False, why)
+    found = differential(binary, spec, shadow, work / "port-shadow")
+    sizes = ", ".join(_size(spec, dd, data) for dd, data in files.items())
+    if spec.parm:
+        sizes += f", PARM {spec.parm!r}"
+    if found:
+        return shadow, Check("shadow", False, _first(found))
+    return shadow, Check("shadow", True, f"equal on the estate's data ({sizes})")
 
 
 def _first(found: dict[str, list[str]]) -> str:
@@ -537,34 +573,21 @@ def gate(
     explored = cover.explore(
         spec, root, work / "explore", base, sign, budget, seed=seed
     )
-    held_out, _ = oracle.record(build, base + explored.added, work / "held-out")
+    held_out, left_out = oracle.record(build, base + explored.added, work / "held-out")
+    unfinished = f" ({len(left_out)} the original did not finish)" if left_out else ""
     found = differential(binary, spec, held_out, work / "port-held-out")
     checks.append(
         Check(
             "held out",
-            not found,
-            f"equal on {len(held_out)} new scenarios"
+            bool(held_out) and not found,
+            f"equal on {len(held_out)} new scenarios{unfinished}"
             if not found
             else f"{len(found)} of {len(held_out)} differ; {_first(found)}",
         )  # fmt: skip
     )
 
-    files, notes = shadow_data(spec, root)
-    shadow: list[Golden] = []
-    if files is None:
-        checks.append(Check("shadow", None, "; ".join(notes)))
-    else:
-        shadow_case = scenarios.Scenario("estate-data", files, spec.parm or "")
-        shadow, _ = oracle.record(build, [shadow_case], work / "shadow")
-        found = differential(binary, spec, shadow, work / "port-shadow")
-        sizes = ", ".join(_size(spec, dd, data) for dd, data in files.items())
-        checks.append(
-            Check(
-                "shadow",
-                not found,
-                f"equal on the estate's data ({sizes})" if not found else _first(found),
-            )  # fmt: skip
-        )
+    shadow, checked = shadow_check(binary, spec, build, root, work)
+    checks.append(checked)
 
     if rules is not None:
         checks += rule_checks(binary, spec, build, work, rules, change is not None)
@@ -638,7 +661,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cobcrab.gate")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("check", help="gate one port")
-    p.add_argument("estate", help="carddemo, or an estate's root directory")
+    p.add_argument("estate", help="carddemo, cbsa or an estate's root directory")
     p.add_argument("program")
     p.add_argument("--crate", type=Path, required=True)
     p.add_argument("--seed", type=int, default=HELD_OUT_SEED, help="held-out seed")

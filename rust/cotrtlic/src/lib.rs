@@ -427,7 +427,8 @@ impl Program<'_> {
         c.set_cdemo_user_type(b"A");
         self.set_from_here();
         self.set_context(0);
-        self.cics.syncpoint(false);
+        let resp = self.cics.syncpoint(false);
+        self.cics.unhandled(resp)?;
         let c = &self.s.carddemo_commarea;
         let resp = self.cics.xctl(c.cdemo_to_program(), c.as_bytes());
         self.cics.unhandled(resp)?;
@@ -2634,7 +2635,8 @@ impl Program<'_> {
         );
         self.show_code(code);
         if code == 0 {
-            self.cics.syncpoint(false);
+            let resp = self.cics.syncpoint(false);
+            self.cics.unhandled(resp)?;
             self.s.ws_this_progcommarea.set_ws_ca_update_flag(b"\0");
             if unset(self.s.ws_misc_storage.ws_info_msg()) {
                 self.inform(UPDATED);
@@ -2711,7 +2713,8 @@ impl Program<'_> {
         self.show_code(code);
         match code {
             0 => {
-                self.cics.syncpoint(false);
+                let resp = self.cics.syncpoint(false);
+                self.cics.unhandled(resp)?;
                 self.s.ws_this_progcommarea.set_ws_ca_delete_flag(b"\0");
                 if unset(self.s.ws_misc_storage.ws_info_msg()) {
                     self.inform(DELETED);
@@ -3088,11 +3091,12 @@ impl Program<'_> {
     /// 209900     .
     /// ```
     fn send_long_text(&mut self) -> Result<(), Leave> {
-        self.cics.send_text(
+        let resp = self.cics.send_text(
             self.s.ws_misc_storage.ws_long_msg(),
             true,
             &["ERASE", "FREEKB"],
         );
+        self.cics.unhandled(resp)?;
         self.cics.return_(None, &[]);
         Err(Leave::Ended)
     }

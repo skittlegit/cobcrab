@@ -149,41 +149,41 @@ Route **scaffold**: compiles under cobc and needs nothing that blocks a port; it
 | CBACT03C | batch | 178 | jcl/READXREF.jcl STEP05 | scaffold | indexed-files, le-service |
 | CBACT04C | batch | 652 | jcl/INTCALC.jcl STEP15 | scaffold | indexed-files, le-service |
 | CBCUS01C | batch | 178 | jcl/READCUST.jcl STEP05 | scaffold | indexed-files, le-service |
-| CBSTM03A | batch | 924 | jcl/CREASTMT.JCL STEP040 | scaffold | alter, data-feature, edited-pictures, le-service, tabs |
+| CBSTM03A | batch | 924 | jcl/CREASTMT.JCL STEP040 | scaffold | alter, edited-pictures, le-service, tabs |
 | CBSTM03B | batch | 230 | called by CBSTM03A | scaffold | indexed-files |
 | CBTRN02C | batch | 731 | jcl/POSTTRAN.jcl STEP15 | scaffold | indexed-files, le-service |
 | CBTRN03C | batch | 649 | jcl/TRANREPT.jcl STEP10R | scaffold | edited-pictures, indexed-files, invalid-data, le-service, no-test-data |
-| COACTUPC | CICS | 4236 | transaction CAUP (+1) | scaffold | cics, data-feature, edited-pictures |
-| COACTVWC | CICS | 941 | transaction CAVW (+1) | scaffold | cics, data-feature, edited-pictures |
-| COADM01C | CICS | 288 | transaction CA00 (+7) | scaffold | cics, data-feature |
-| COBIL00C | CICS | 572 | transaction CB00 (+1) | scaffold | cics, data-feature, edited-pictures |
+| COACTUPC | CICS | 4236 | transaction CAUP (+1) | scaffold | cics, edited-pictures |
+| COACTVWC | CICS | 941 | transaction CAVW (+1) | scaffold | cics, edited-pictures |
+| COADM01C | CICS | 288 | transaction CA00 (+7) | scaffold | cics |
+| COBIL00C | CICS | 572 | transaction CB00 (+1) | scaffold | cics, edited-pictures |
 | COBSWAIT | batch | 41 | jcl/WAITSTEP.jcl WAIT | scaffold | assembler |
 | COBTUPDT | SQL | 237 | app-transaction-type-db2/jcl/MNTTRDB2.jcl STEP1 | scaffold | edited-pictures, sql |
-| COCRDLIC | CICS | 1459 | transaction CCLI (+5) | scaffold | cics, data-feature |
-| COCRDSLC | CICS | 887 | transaction CCDL (+5) | scaffold | cics, data-feature |
-| COCRDUPC | CICS | 1560 | transaction CCUP (+4) | scaffold | cics, data-feature |
-| COMEN01C | CICS | 308 | transaction CM00 (+12) | scaffold | cics, data-feature |
+| COCRDLIC | CICS | 1459 | transaction CCLI (+5) | scaffold | cics |
+| COCRDSLC | CICS | 887 | transaction CCDL (+5) | scaffold | cics |
+| COCRDUPC | CICS | 1560 | transaction CCUP (+4) | scaffold | cics |
+| COMEN01C | CICS | 308 | transaction CM00 (+12) | scaffold | cics |
 | COPAUS2C | CICS/SQL | 244 | called by COPAUS1C | scaffold | cics, edited-pictures, sql |
-| CORPT00C | CICS | 649 | transaction CR00 (+1) | scaffold | cics, data-feature, edited-pictures |
-| COSGN00C | CICS | 260 | transaction CC00 (+12) | scaffold | cics, data-feature |
-| COTRN00C | CICS | 699 | transaction CT00 (+2) | scaffold | cics, data-feature, edited-pictures |
-| COTRN01C | CICS | 330 | transaction CT01 (+2) | scaffold | cics, data-feature, edited-pictures |
-| COTRN02C | CICS | 783 | transaction CT02 (+1) | scaffold | cics, data-feature, edited-pictures |
-| COTRTLIC | CICS/SQL | 2098 | transaction CTLI (+2) | scaffold | cics, data-feature, edited-pictures, sql |
-| COTRTUPC | CICS/SQL | 1702 | transaction CTTU (+2) | scaffold | cics, data-feature, edited-pictures, sql |
-| COUSR00C | CICS | 695 | transaction CU00 (+1) | scaffold | cics, data-feature |
-| COUSR01C | CICS | 299 | transaction CU01 (+1) | scaffold | cics, data-feature |
-| COUSR02C | CICS | 414 | transaction CU02 (+2) | scaffold | cics, data-feature |
-| COUSR03C | CICS | 359 | transaction CU03 (+2) | scaffold | cics, data-feature |
-| CSUTLDTC | batch | 157 | called by COACTUPC (+2) | scaffold | data-feature, le-service |
+| CORPT00C | CICS | 649 | transaction CR00 (+1) | scaffold | cics, edited-pictures |
+| COSGN00C | CICS | 260 | transaction CC00 (+12) | scaffold | cics |
+| COTRN00C | CICS | 699 | transaction CT00 (+2) | scaffold | cics, edited-pictures |
+| COTRN01C | CICS | 330 | transaction CT01 (+2) | scaffold | cics, edited-pictures |
+| COTRN02C | CICS | 783 | transaction CT02 (+1) | scaffold | cics, edited-pictures |
+| COTRTLIC | CICS/SQL | 2098 | transaction CTLI (+2) | scaffold | cics, edited-pictures, sql |
+| COTRTUPC | CICS/SQL | 1702 | transaction CTTU (+2) | scaffold | cics, edited-pictures, sql |
+| COUSR00C | CICS | 695 | transaction CU00 (+1) | scaffold | cics |
+| COUSR01C | CICS | 299 | transaction CU01 (+1) | scaffold | cics |
+| COUSR02C | CICS | 414 | transaction CU02 (+2) | scaffold | cics |
+| COUSR03C | CICS | 359 | transaction CU03 (+2) | scaffold | cics |
+| CSUTLDTC | batch | 157 | called by COACTUPC (+2) | scaffold | le-service |
 | CBEXPORT | batch | 582 | jcl/CBEXPORT.jcl STEP02 | blocked | compile, indexed-files, invalid-data, le-service |
 | CBIMPORT | batch | 487 | jcl/CBIMPORT.jcl STEP01 | blocked | compile, indexed-files, le-service |
 | CBPAUP0C | DLI | 386 | app-authorization-ims-db2-mq/jcl/CBPAUP0J.jcl STEP01 | blocked | compile, dli |
-| COACCT01 | CICS/MQ | 620 | transaction CDRA | blocked | cics-untranslated, compile, mq |
-| CODATE01 | CICS/MQ | 524 | transaction CDRD | blocked | cics-untranslated, compile, mq |
+| COACCT01 | CICS/MQ | 620 | transaction CDRA | blocked | cics, compile, mq |
+| CODATE01 | CICS/MQ | 524 | transaction CDRD | blocked | cics, compile, mq |
 | COPAUA0C | CICS/DLI/MQ | 1026 | transaction CP00 | blocked | cics, compile, dli, edited-pictures, mq |
-| COPAUS0C | CICS/DLI | 1032 | transaction CPVS (+2) | blocked | cics, compile, data-feature, dli, edited-pictures |
-| COPAUS1C | CICS/DLI | 604 | transaction CPVD (+1) | blocked | cics, compile, data-feature, dli, edited-pictures |
+| COPAUS0C | CICS/DLI | 1032 | transaction CPVS (+2) | blocked | cics, compile, dli, edited-pictures |
+| COPAUS1C | CICS/DLI | 604 | transaction CPVD (+1) | blocked | cics, compile, dli, edited-pictures |
 | DBUNLDGS | DLI | 366 | app-authorization-ims-db2-mq/jcl/UNLDGSAM.JCL STEP01 | blocked | data-feature, dli |
 | PAUDBLOD | DLI | 369 | app-authorization-ims-db2-mq/jcl/LOADPADB.JCL STEP01 | blocked | data-feature, dli |
 | PAUDBUNL | DLI | 317 | app-authorization-ims-db2-mq/jcl/UNLDPADB.JCL STEP01 | blocked | data-feature, dli |
@@ -195,8 +195,7 @@ Route **scaffold**: compiles under cobc and needs nothing that blocks a port; it
 
 | Gap | Blocks | Planned in | Programs |
 | --- | --- | --- | --- |
-| CICS online program: runs on the CICS model | no | X1 | COACTUPC, COACTVWC, COADM01C, COBIL00C, COCRDLIC, COCRDSLC, COCRDUPC, COMEN01C, COPAUA0C, COPAUS0C, COPAUS1C, COPAUS2C, CORPT00C, COSGN00C, COTRN00C, COTRN01C, COTRN02C, COTRTLIC, COTRTUPC, COUSR00C, COUSR01C, COUSR02C, COUSR03C |
-| data description not supported yet: OCCURS DEPENDING ON | no | not planned | COACTUPC, COACTVWC, COADM01C, COBIL00C, COCRDLIC, COCRDSLC, COCRDUPC, COMEN01C, COPAUS0C, COPAUS1C, CORPT00C, COSGN00C, COTRN00C, COTRN01C, COTRN02C, COTRTLIC, COTRTUPC, COUSR00C, COUSR01C, COUSR02C, COUSR03C, CSUTLDTC |
+| CICS online program: runs on the CICS model | no | X1 | COACCT01, COACTUPC, COACTVWC, COADM01C, COBIL00C, COCRDLIC, COCRDSLC, COCRDUPC, CODATE01, COMEN01C, COPAUA0C, COPAUS0C, COPAUS1C, COPAUS2C, CORPT00C, COSGN00C, COTRN00C, COTRN01C, COTRN02C, COTRTLIC, COTRTUPC, COUSR00C, COUSR01C, COUSR02C, COUSR03C |
 | edited (report) pictures | no | not planned | CBSTM03A, CBTRN03C, COACTUPC, COACTVWC, COBIL00C, COBTUPDT, COPAUA0C, COPAUS0C, COPAUS1C, COPAUS2C, CORPT00C, COTRN00C, COTRN01C, COTRN02C, COTRTLIC, COTRTUPC |
 | Language Environment callable service: CEE3ABD | no | R4 | CBACT01C, CBACT02C, CBACT03C, CBACT04C, CBCUS01C, CBEXPORT, CBIMPORT, CBSTM03A, CBTRN02C, CBTRN03C |
 | indexed (VSAM KSDS) files | no | R4 | CBACT01C, CBACT02C, CBACT03C, CBACT04C, CBCUS01C, CBEXPORT, CBIMPORT, CBSTM03B, CBTRN02C, CBTRN03C |
@@ -204,12 +203,10 @@ Route **scaffold**: compiles under cobc and needs nothing that blocks a port; it
 | DB2 (EXEC SQL): runs on the model of Db2 | no | X9 | COBTUPDT, COPAUS2C, COTRTLIC, COTRTUPC |
 | MQ calls | yes | not planned | COACCT01, CODATE01, COPAUA0C |
 | data description not supported yet: native binary (COMP-5) | no | not planned | DBUNLDGS, PAUDBLOD, PAUDBUNL |
-| EXEC CICS the translator cannot take | yes | not planned | COACCT01, CODATE01 |
 | ALTER (control flow changed at run time) | no | not planned | CBSTM03A |
 | Language Environment callable service: CEEDAYS | no | X8 | CSUTLDTC |
 | calls an assembler routine: COBDATFT | no | not planned | CBACT01C |
 | calls an assembler routine: MVSWAIT | no | not planned | COBSWAIT |
-| data description not supported yet: pointers | no | not planned | CBSTM03A |
 
 ### Estate work (what the owner must supply or decide)
 
@@ -304,7 +301,6 @@ Gaps:
 - le-service: CEE3ABD (cbl/CBSTM03A.CBL:923) [R4]
 - alter: 4 place(s) (cbl/CBSTM03A.CBL:300, cbl/CBSTM03A.CBL:303, cbl/CBSTM03A.CBL:306) [not planned]
 - edited-pictures: 3 place(s) (cbl/CBSTM03A.CBL:113, cbl/CBSTM03A.CBL:137, cbl/CBSTM03A.CBL:142) [not planned]
-- data-feature: pointers (cbl/CBSTM03A.CBL:235) [not planned]
 
 ### CBSTM03B
 
@@ -357,7 +353,6 @@ The scaffold must:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COACTUPC.cbl:862) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COACTUPC.cbl:855) [not planned]
 - edited-pictures: 1 place(s) (cbl/COACTUPC.cbl:371) [not planned]
 
 ### COACTVWC
@@ -366,7 +361,6 @@ cbl/COACTVWC.cbl, 941 lines, 37 paragraphs, 275 statements (0 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COACTVWC.cbl:264) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COACTVWC.cbl:258) [not planned]
 - edited-pictures: 5 place(s) (cpy-bms/COACTVW.CPY:302, cpy-bms/COACTVW.CPY:314, cpy-bms/COACTVW.CPY:326) [not planned]
 
 ### COADM01C
@@ -375,7 +369,6 @@ cbl/COADM01C.cbl, 288 lines, 8 paragraphs, 80 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COADM01C.cbl:77) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COADM01C.cbl:68) [not planned]
 
 ### COBIL00C
 
@@ -383,7 +376,6 @@ cbl/COBIL00C.cbl, 572 lines, 16 paragraphs, 190 statements (2 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COBIL00C.cbl:146) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COBIL00C.cbl:92) [not planned]
 - edited-pictures: 2 place(s) (cbl/COBIL00C.cbl:55, cbl/COBIL00C.cbl:56) [not planned]
 
 ### COBSWAIT
@@ -410,7 +402,6 @@ The scaffold must:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COCRDLIC.cbl:402) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COCRDLIC.cbl:294) [not planned]
 
 ### COCRDSLC
 
@@ -418,7 +409,6 @@ cbl/COCRDSLC.cbl, 887 lines, 36 paragraphs, 263 statements (0 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COCRDSLC.cbl:250) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COCRDSLC.cbl:244) [not planned]
 
 ### COCRDUPC
 
@@ -426,7 +416,6 @@ cbl/COCRDUPC.cbl, 1560 lines, 47 paragraphs, 488 statements (0 arithmetic). Run 
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COCRDUPC.cbl:370) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COCRDUPC.cbl:363) [not planned]
 
 ### COMEN01C
 
@@ -434,7 +423,6 @@ cbl/COMEN01C.cbl, 308 lines, 7 paragraphs, 91 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COMEN01C.cbl:107) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COMEN01C.cbl:68) [not planned]
 
 ### COPAUS2C
 
@@ -457,7 +445,6 @@ The scaffold must:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/CORPT00C.cbl:199) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/CORPT00C.cbl:156) [not planned]
 - edited-pictures: 1 place(s) (cbl/CORPT00C.cbl:77) [not planned]
 
 ### COSGN00C
@@ -470,7 +457,6 @@ The scaffold must:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COSGN00C.cbl:98) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COSGN00C.cbl:66) [not planned]
 
 ### COTRN00C
 
@@ -478,7 +464,6 @@ cbl/COTRN00C.cbl, 699 lines, 16 paragraphs, 294 statements (5 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COTRN00C.cbl:138) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COTRN00C.cbl:88) [not planned]
 - edited-pictures: 1 place(s) (cbl/COTRN00C.cbl:56) [not planned]
 
 ### COTRN01C
@@ -487,7 +472,6 @@ cbl/COTRN01C.cbl, 330 lines, 9 paragraphs, 95 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COTRN01C.cbl:136) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COTRN01C.cbl:79) [not planned]
 - edited-pictures: 1 place(s) (cbl/COTRN01C.cbl:49) [not planned]
 
 ### COTRN02C
@@ -499,7 +483,6 @@ The scaffold must:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COTRN02C.cbl:156) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COTRN02C.cbl:100) [not planned]
 - edited-pictures: 2 place(s) (cbl/COTRN02C.cbl:53, cbl/COTRN02C.cbl:59) [not planned]
 
 ### COTRTLIC
@@ -512,7 +495,6 @@ The scaffold must:
 Gaps:
 - cics: CICS online program: runs on the CICS model (app-transaction-type-db2/cbl/COTRTLIC.cbl:616) [X1]
 - sql: DB2 (EXEC SQL): runs on the model of Db2 (app-transaction-type-db2/cbl/COTRTLIC.cbl:1626) [X9]
-- data-feature: OCCURS DEPENDING ON (app-transaction-type-db2/cbl/COTRTLIC.cbl:494) [not planned]
 - edited-pictures: 1 place(s) (app-transaction-type-db2/cpy/CSDB2RWY.cpy:22) [not planned]
 
 ### COTRTUPC
@@ -522,7 +504,6 @@ app-transaction-type-db2/cbl/COTRTUPC.cbl, 1702 lines, 65 paragraphs, 436 statem
 Gaps:
 - cics: CICS online program: runs on the CICS model (app-transaction-type-db2/cbl/COTRTUPC.cbl:348) [X1]
 - sql: DB2 (EXEC SQL): runs on the model of Db2 (app-transaction-type-db2/cbl/COTRTUPC.cbl:1475) [X9]
-- data-feature: OCCURS DEPENDING ON (app-transaction-type-db2/cbl/COTRTUPC.cbl:341) [not planned]
 - edited-pictures: 2 place(s) (app-transaction-type-db2/cbl/COTRTUPC.cbl:68, app-transaction-type-db2/cbl/COTRTUPC.cbl:118) [not planned]
 
 ### COUSR00C
@@ -531,7 +512,6 @@ cbl/COUSR00C.cbl, 695 lines, 16 paragraphs, 288 statements (5 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COUSR00C.cbl:141) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COUSR00C.cbl:91) [not planned]
 
 ### COUSR01C
 
@@ -539,7 +519,6 @@ cbl/COUSR01C.cbl, 299 lines, 9 paragraphs, 94 statements (0 arithmetic). Run by:
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COUSR01C.cbl:107) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COUSR01C.cbl:64) [not planned]
 
 ### COUSR02C
 
@@ -547,7 +526,6 @@ cbl/COUSR02C.cbl, 414 lines, 11 paragraphs, 148 statements (0 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COUSR02C.cbl:135) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COUSR02C.cbl:75) [not planned]
 
 ### COUSR03C
 
@@ -555,7 +533,6 @@ cbl/COUSR03C.cbl, 359 lines, 11 paragraphs, 115 statements (0 arithmetic). Run b
 
 Gaps:
 - cics: CICS online program: runs on the CICS model (cbl/COUSR03C.cbl:134) [X1]
-- data-feature: OCCURS DEPENDING ON (cbl/COUSR03C.cbl:75) [not planned]
 
 ### CSUTLDTC
 
@@ -563,7 +540,6 @@ cbl/CSUTLDTC.cbl, 157 lines, 2 paragraphs, 27 statements (0 arithmetic). Run by:
 
 Gaps:
 - le-service: CEEDAYS (cbl/CSUTLDTC.cbl:116) [X8]
-- data-feature: OCCURS DEPENDING ON (cbl/CSUTLDTC.cbl:28, cbl/CSUTLDTC.cbl:36) [not planned]
 
 ## Translation hazards
 

@@ -43,6 +43,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import (
+    bms,
     cics,
     cobc,
     copybook,
@@ -64,6 +65,35 @@ CICS_RUNTIME = ROOT / "rust" / "cobol-cics"  # the CICS model, for online progra
 SQL_RUNTIME = ROOT / "rust" / "cobol-sql"  # the model of Db2, for batch programs
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
 CARDDEMO_NOTICE = ROOT / "rust" / "cbact04c"  # its LICENSE and NOTICE
+
+
+@dataclass(frozen=True)
+class Known:
+    """An estate ``scripts/fetch_corpora.sh`` fetches, whose ports are in
+    ``rust/``: they keep its licence, whose text and notice are in one."""
+
+    title: str
+    root: Path
+    license: str
+    notice: Path
+
+
+ESTATES = {
+    "carddemo": Known("AWS CardDemo", CARDDEMO, "Apache-2.0", CARDDEMO_NOTICE),
+    "cbsa": Known(
+        "IBM CBSA",
+        ROOT / "data" / "corpora" / "cbsa",
+        "EPL-2.0",
+        ROOT / "rust" / "getcompy",
+    ),
+}
+
+
+def known(root: Path) -> str | None:
+    """The name of the estate at ``root``, if it is one of those."""
+
+    return next((name for name, e in ESTATES.items() if e.root == root), None)
+
 
 _KEYWORDS = records._RUST_KEYWORDS
 
@@ -172,16 +202,20 @@ def slots(spec: ProgramSpec, sign: str) -> list[Slot]:
     return out
 
 
-def probe_name(r: Record) -> str:
-    """What the probe calls a record: a FILLER is renamed in place."""
+def probe_name(spec: ProgramSpec, r: Record) -> str:
+    """What the probe calls a record: a FILLER, or one of two of a name (no
+    statement can tell them apart), is renamed in place."""
 
-    return f"F{r.line:05d}" if r.name == "FILLER" else r.name
+    alike = [t for t in spec.records if t.name == r.name]
+    unnamed = r.name == "FILLER" or len(alike) > 1 and len(r.name) >= 6
+    return f"F{r.line:05d}" if unnamed and r.file == spec.path else r.name
 
 
 def probe_source(spec: ProgramSpec, root: Path, names: list[str]) -> str:
     """The program's own source up to its PROCEDURE DIVISION, then one that
     DISPLAYs each record in hex. A FILLER ``01`` in the program's own source
-    gets a name of the same width (``F`` and its line), so it can be shown."""
+    gets a name of the same width (``F`` and its line), so it can be shown;
+    so does one whose name another has."""
 
     lines = (
         spec.sql.source
@@ -190,9 +224,11 @@ def probe_source(spec: ProgramSpec, root: Path, names: list[str]) -> str:
     ).splitlines()
     head = lines[: spec.procedure_line - 1]
     for r in spec.records:
-        if r.name == "FILLER" and r.file == spec.path and probe_name(r) in names:
+        name = probe_name(spec, r)
+        if name != r.name and name in names:
             i = r.line - 1
-            head[i] = re.sub(r"\bFILLER\b", probe_name(r), head[i], count=1)
+            called = rf"(?<![\w-]){re.escape(r.name)}(?![\w-])"
+            head[i] = re.sub(called, f"{name:{len(r.name)}}", head[i], count=1)
     body = ["       PROCEDURE DIVISION."]
     for name in names:
         body += [
@@ -211,11 +247,11 @@ def probe(
     def probed(r: Record) -> bool:
         if r.section == "LINKAGE":
             return False
-        if r.name == "FILLER":
-            return r.file == spec.path
+        if probe_name(spec, r) != r.name:
+            return True
         return sum(t.record.name == r.name for t in items) == 1
 
-    names = [probe_name(s.record) for s in items if probed(s.record)]
+    names = [probe_name(spec, s.record) for s in items if probed(s.record)]
     if not names:
         return None
     work.mkdir(parents=True, exist_ok=True)
@@ -230,6 +266,13 @@ def probe(
     if spec.sql:
         sql.source_files(spec.sql, spec.name, dirs, work.resolve())
         includes = ("-I", str(work.resolve() / "copy"), *sql.FLAGS)
+    made = work.resolve() / "maps"  # the copybooks a build makes of BMS maps
+    for file in sorted({r.file for r in spec.records}):
+        if Path(file).suffix.lower() in estate.MAPSET_SUFFIXES:
+            made.mkdir(exist_ok=True)
+            name, copy = bms.symbolic((root / file).read_text(encoding="latin-1"))
+            (made / f"{name}.cpy").write_text(copy, encoding="latin-1")
+            includes = ("-I", str(made), *includes)
     source.write_text(text, encoding="latin-1")
     if spec.online:  # DFHAID, DFHBMSCA: the CICS model's copybooks
         includes += ("-I", str(cics.CICS))
@@ -252,8 +295,8 @@ def probe(
         images[name] = bytes.fromhex(hexed.strip())
     by_ident = {s.ident: s for s in items}
     for s in items:
-        if probed(s.record) and probe_name(s.record) in images:
-            s.image = images[probe_name(s.record)]
+        if probed(s.record) and probe_name(spec, s.record) in images:
+            s.image = images[probe_name(spec, s.record)]
     for s in items:
         if s.image is None and s.view_of and by_ident[s.view_of].image is not None:
             base = by_ident[s.view_of].image
@@ -264,7 +307,7 @@ def probe(
         # HEX-OF shows an OCCURS DEPENDING ON record at its length now; past
         # it cobc has the low-values it starts storage without a VALUE with.
         layout = s.record.layout
-        if s.image and layout and copybook.varies(layout.root):
+        if s.image is not None and layout and copybook.varies(layout.root):
             s.image = s.image.ljust(layout.length, b"\0")
     return None
 
@@ -1301,8 +1344,11 @@ def generate(
             _relative(RUNTIME, out),
             license,
             cics_runtime,
-            # The ports of the subprograms it CALLs, next to it.
-            {crate_name(n): f"../{crate_name(n)}" for n in spec.linked},
+            # The ports of the programs it CALLs and LINKs to, next to it.
+            {
+                crate_name(n): f"../{crate_name(n)}"
+                for n in sorted({*spec.linked, *spec.links})
+            },
             _relative(SQL_RUNTIME, out) if spec.sql and not spec.online else None,
         ),
         out / "src" / "lib.rs": online.lib_rs(spec) if spec.online else lib_rs(spec),
@@ -1526,7 +1572,7 @@ def report(rows: list[Row]) -> str:
 
 
 def _estate_root(name: str) -> Path:
-    return CARDDEMO if name == "carddemo" else Path(name)
+    return ESTATES[name].root if name in ESTATES else Path(name)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1534,7 +1580,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("new", "goldens"):
         p = sub.add_parser(command)
-        p.add_argument("estate", help="carddemo, or an estate's root directory")
+        p.add_argument("estate", help="carddemo, cbsa or an estate's root directory")
         p.add_argument("program")
         p.add_argument("--out", type=Path, required=True)
         p.add_argument("--sign", default="ebcdic", choices=sorted(oracle.SIGN_FLAGS))
@@ -1545,7 +1591,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--work", type=Path)
     args = parser.parse_args(argv)
     root = _estate_root(args.estate)
-    carddemo = args.estate == "carddemo"
+    ours = ESTATES.get(args.estate)
     with tempfile.TemporaryDirectory() as tmp:
         work = args.work or Path(tmp)
         if args.command == "check":
@@ -1558,8 +1604,8 @@ def main(argv: list[str] | None = None) -> int:
                 root,
                 args.out,
                 args.sign,
-                license="Apache-2.0" if carddemo else None,
-                notice=CARDDEMO_NOTICE if carddemo else None,
+                license=ours.license if ours else None,
+                notice=ours.notice if ours else None,
                 work=work,
             )
             print(f"{args.out}: {len(spec.paragraphs)} paragraphs, "

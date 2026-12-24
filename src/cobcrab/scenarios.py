@@ -293,6 +293,39 @@ def sysin_lines(
     return "".join(line(first + n) + "\n" for n in range(count)).encode("ascii")
 
 
+def parm_like(rng: random.Random, parm: str) -> str:
+    """A PARM of several parts (``1,10000,1``) with other numbers: one that
+    was more than the one before it mostly still is, by a few, so that a
+    range they give is a short one; now and then one that is zero, missing
+    or no number."""
+
+    pieces = re.split(r"([ ,]+)", parm)
+    was = [int(p) if p.isdigit() else 0 for p in pieces[::2]]
+    base = rng.choice([0, 0, 0, 10 ** rng.randint(2, 9) + rng.randint(0, 99)])
+    now = 0
+    for n, number in enumerate(was):
+        grew = n > 0 and number > was[n - 1]
+        if grew and rng.random() < 0.85:
+            now += rng.randint(0, 12)
+        else:
+            now = rng.randint(1, 5) + (base if n == 0 else 0)
+        pieces[2 * n] = str(now)
+    if rng.random() < 0.3:
+        n = rng.randrange(0, len(pieces), 2)
+        pieces[n] = rng.choice(["0", "", "X", " 7", "00003"])
+    if rng.random() < 0.2:
+        pieces[1::2] = [rng.choice([" ", ",", ", "]) for _ in pieces[1::2]]
+    if rng.random() < 0.1:
+        del pieces[rng.randrange(1, len(pieces)) :]
+    return "".join(pieces)
+
+
+def parts(parm: str) -> bool:
+    """Whether a PARM has several, by its commas or blanks."""
+
+    return len(re.split(r"[ ,]+", parm)) > 1
+
+
 def possible(spec: ProgramSpec, files: dict[str, bytes]) -> dict[str, bytes]:
     """The inputs with tables Db2 could hold."""
 
@@ -330,18 +363,21 @@ def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = 
         files = {f.dd: files[f.dd] for f in spec.files if f.dd in files}
         return possible(spec, files)
 
+    def a_parm() -> str:
+        return parm_like(rng, parm) if parts(parm) else parm
+
     def sysin(files: dict[str, bytes]) -> dict[str, bytes]:
         if spec.sysin:
             count = rng.randint(1, len(spec.sysin) + 1)
             files[oracle.SYSIN] = sysin_lines(rng, count, spec)
         return files
 
-    out = [Scenario("empty", {f.dd: b"" for f in inputs}, parm)]
+    out = [Scenario("empty", {f.dd: b"" for f in inputs}, a_parm())]
     for missing in inputs:
         files = fill(3)
         del files[missing.dd]
-        out.append(Scenario(f"missing-{missing.dd}", sysin(files), parm))
+        out.append(Scenario(f"missing-{missing.dd}", sysin(files), a_parm()))
     for n in range(count):
         files = sysin(fill(rng.randint(1, 8)))
-        out.append(Scenario(f"random-{n:03d}", files, parm))
+        out.append(Scenario(f"random-{n:03d}", files, a_parm()))
     return out

@@ -263,6 +263,23 @@ with Db2**: a green gate says the port does what the original does on the
 model, not that the model is right. [X9](docs/tasks/X9.md) lists its choices,
 and the defects found in the originals.
 
+## A second estate: IBM's CBSA
+
+All of the above was built on one estate. [X10](docs/tasks/X10.md) points
+cobcrab at one it had never seen, IBM's CICS Banking Sample Application, and
+records what broke: the first command crashed, and 19 of the 29 programs were
+blocked. After the framework work all 29 are ported on their scaffolds and pass
+the gate ([report](docs/gate/cbsa.md), [assessment](docs/assess/cbsa.md)): 13
+back-end programs that LINK to each other and use Db2 and VSAM, and with
+[X11](docs/tasks/X11.md) the nine screens, the customer creation with the
+credit agencies it asks as child tasks, and the batch loader.
+
+The gate caught one wrong port that passed all its goldens: a money transfer
+that credited another account when the number was not digits. In the originals
+it found, among others, that deleting a customer leaves behind the accounts it
+could not delete, and still reports success, and that leaving the new customer
+screen after a PA key ends in an abend.
+
 ## `cobol-decimal`
 
 A Rust crate for COBOL numeric fields (DISPLAY, COMP-3, COMP) whose MOVE and
@@ -318,8 +335,10 @@ See [CLAUDE.md](CLAUDE.md) for the layout and commands, and
 
 ## Licence
 
-MIT. AWS CardDemo (Apache-2.0) is fetched at a pinned commit, never vendored.
-The ports in `rust/` (the crates named after a CardDemo program) and the
+MIT, but for the ports. AWS CardDemo (Apache-2.0) and IBM's CBSA (EPL-2.0) are
+fetched at pinned commits, never vendored. The ports of CardDemo in `rust/` (the crates named after a CardDemo program) and the
 routine models in `routines/` are translations of CardDemo code, so they
 are derivative works under Apache-2.0. The ports' `LICENSE` and `NOTICE`
-come from CardDemo. A scaffold generated from CardDemo gets the same.
+come from CardDemo. A scaffold generated from CardDemo gets the same. In the
+same way the crates named after a CBSA program, and `rust/cbsa`, which they
+share, are under the EPL-2.0.

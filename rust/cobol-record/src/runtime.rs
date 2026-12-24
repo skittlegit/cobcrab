@@ -164,6 +164,14 @@ pub fn literal(value: impl Into<i64>) -> Field {
     Field::with_value(pic, &value.to_string()).expect("eighteen digits at most")
 }
 
+/// MOVE of an alphanumeric item to an unsigned DISPLAY one of so many
+/// digits: what the MOVE leaves in it.
+pub fn digits(source: &[u8], count: u32) -> Field {
+    let mut to = Field::new(Pic::new(count, 0, false, Usage::Display));
+    cobol_decimal::move_alphanumeric(source, &mut to);
+    to
+}
+
 /// The LINKAGE area z/OS passes for a JCL PARM: a halfword length (big
 /// endian, as COMP is under `-std=ibm`), then the text. The oracle's driver
 /// passes the text in a space-filled 100-byte area, so bytes past the PARM

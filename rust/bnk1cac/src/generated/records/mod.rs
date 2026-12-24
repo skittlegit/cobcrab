@@ -1,0 +1,32 @@
+//! One module per record, from `cobcrab.records`.
+
+pub mod abndinfo_rec;
+pub mod action_alpha;
+pub mod actual_balance_display;
+pub mod available_balance_display;
+pub mod bnk1cai;
+pub mod bnk1cao;
+pub mod comm_dob_split;
+pub mod communication_area;
+pub mod company_name_full;
+pub mod date_reformed;
+pub mod end_of_session_message;
+pub mod flags;
+pub mod intrt_pic9;
+pub mod intrti_comp_1;
+pub mod more_string_convs;
+pub mod response_code;
+pub mod subpgm_parms;
+pub mod switches;
+pub mod ws_abend_pgm;
+pub mod ws_cics_work_area;
+pub mod ws_comm_area;
+pub mod ws_fail_info;
+pub mod ws_num_count_point;
+pub mod ws_num_count_total;
+pub mod ws_orig_date;
+pub mod ws_orig_date_grp;
+pub mod ws_orig_date_grp_x;
+pub mod ws_reverse;
+pub mod ws_time_data;
+pub mod ws_u_time;

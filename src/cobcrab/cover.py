@@ -52,7 +52,14 @@ from pathlib import Path
 
 from . import oracle
 from .copybook import Field
-from .program import Comparison, FileSpec, KeyJoin, Operand, ProgramSpec
+from .program import (
+    Comparison,
+    FileSpec,
+    KeyJoin,
+    Operand,
+    ParagraphSpec,
+    ProgramSpec,
+)
 from .scenarios import (
     SEED,
     Scenario,
@@ -60,6 +67,8 @@ from .scenarios import (
     _data_layout,
     _items,
     negative_zero,
+    parm_like,
+    parts,
     possible,
     sysin_lines,
 )
@@ -166,7 +175,8 @@ class Report:
     paragraphs: int  # reachable ones with statements
     entered: int
     missed: list[tuple[str, int]]  # statements no run reached
-    unentered: list[str]  # "NAME (file:line)"
+    # "NAME (file:line)"; not those that only EXIT, which do nothing
+    unentered: list[str]
     dead: list[str]
 
     @property
@@ -191,6 +201,14 @@ def target(spec: ProgramSpec) -> Lines:
     return out
 
 
+def _only_exits(p: ParagraphSpec) -> bool:
+    """Whether there is nothing in the paragraph but EXIT."""
+
+    code = [line[7:72] for line in p.text if line[6:7] not in ("*", "/")]
+    words = " ".join(code).upper().replace(".", " ").split()
+    return [w for w in words if w not in {p.name, "SECTION"}] == ["EXIT"]
+
+
 def report(spec: ProgramSpec, covered: Lines) -> Report:
     want = target(spec)
     missed = sorted(want - covered)
@@ -203,7 +221,7 @@ def report(spec: ProgramSpec, covered: Lines) -> Report:
         paragraphs += 1
         if mine & covered:
             entered += 1
-        else:
+        elif not _only_exits(p):
             unentered.append(f"{p.name} ({p.file}:{p.start})")
     return Report(
         len(want), len(want & covered), paragraphs, entered, missed, unentered,
@@ -418,7 +436,9 @@ class Mutator:
         case.tails[dd] = self._fresh(dd)[: self.rng.randrange(1, n)]
 
     def _parm(self, case: _Case) -> None:
-        if case.parm:
+        if case.parm and parts(case.parm) and self.rng.random() < 0.8:
+            case.parm = parm_like(self.rng, case.parm)
+        elif case.parm:
             case.parm = case.parm[: self.rng.randrange(len(case.parm))]
 
     def _join(self, case: _Case) -> None:

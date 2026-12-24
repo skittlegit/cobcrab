@@ -270,3 +270,43 @@ def test_a_variable_length_fd_says_its_sizes_and_length_item():
     )
     assert _varying("F RECORD IS VARYING TO 80".split()) == (0, 80, None)
     assert _varying("F RECORD CONTAINS 80 CHARACTERS".split()) is None
+
+
+def _dead(*lines: str) -> list[str]:
+    tokens = estate.tokenize(_fixed("PROCEDURE DIVISION.", *lines), "x")
+    paragraphs, _ = estate._procedure(tokens[3:])
+    return [p.name for p in dead_paragraphs(paragraphs)]
+
+
+def test_nothing_goes_on_after_a_perform_that_never_comes_back():
+    """X10: CBSA ends its tasks in a paragraph it PERFORMs."""
+
+    ends = [
+        "MAIN-PARA.",
+        "    DISPLAY 'A'.",
+        "    PERFORM GET-OUT.",
+        "AFTER-IT.",
+        "    DISPLAY 'B'.",
+        "GET-OUT.",
+        "    GOBACK.",
+    ]
+    assert _dead(*ends) == ["AFTER-IT"]
+    # It may come back: by falling out of its end, or by an EXIT.
+    assert _dead(*ends[:-1], "    DISPLAY 'C'.") == []
+    maybe = "    IF A = 1 EXIT PARAGRAPH END-IF GOBACK."
+    assert _dead(*ends[:-1], maybe) == []
+    # Under a condition the PERFORM is not all that may happen.
+    assert _dead(*ends[:2], "    IF A = 1 PERFORM GET-OUT END-IF.", *ends[3:]) == []
+
+
+def test_a_perform_that_only_goes_on_to_the_end_does_not_come_back_either():
+    assert _dead(
+        "MAIN-PARA.",
+        "    PERFORM FIRST-WAY.",
+        "AFTER-IT.",
+        "    DISPLAY 'B'.",
+        "FIRST-WAY.",
+        "    PERFORM GET-OUT.",
+        "GET-OUT.",
+        "    GOBACK.",
+    ) == ["AFTER-IT"]

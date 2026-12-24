@@ -247,7 +247,8 @@ impl Program<'_> {
         c.set_cdemo_pgm_context(&literal(0));
         c.set_cdemo_last_mapset(lit.lit_thismapset());
         c.set_cdemo_last_map(lit.lit_thismap());
-        self.cics.syncpoint(false);
+        let resp = self.cics.syncpoint(false);
+        self.cics.unhandled(resp)?;
         let resp = self.cics.xctl(c.cdemo_to_program(), c.as_bytes());
         self.cics.unhandled(resp)?;
         Err(Leave::Ended)
@@ -2128,7 +2129,10 @@ impl Program<'_> {
         );
         self.show_code(code);
         match code {
-            0 => self.cics.syncpoint(false),
+            0 => {
+                let resp = self.cics.syncpoint(false);
+                self.cics.unhandled(resp)?;
+            }
             100 => self.p9700_insert_record()?,
             -911 => {
                 self.s.ws_misc_storage.set_ws_input_flag(b"1");
@@ -2197,7 +2201,8 @@ impl Program<'_> {
             &mut [],
         );
         if code == 0 {
-            self.cics.syncpoint(false);
+            let resp = self.cics.syncpoint(false);
+            self.cics.unhandled(resp)?;
             return Ok(());
         }
         // WS-DISP-SQLCODE is still the UPDATE's, 100.
@@ -2268,7 +2273,8 @@ impl Program<'_> {
         match code {
             0 => {
                 self.set_action(b'7');
-                self.cics.syncpoint(false);
+                let resp = self.cics.syncpoint(false);
+                self.cics.unhandled(resp)?;
             }
             -532 => {
                 self.say(&[DELETE_FAILED]);

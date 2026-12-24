@@ -491,6 +491,19 @@ impl Int {
     }
 }
 
+/// `value × 10^scale` as a fraction, exactly.
+fn ratio(value: f64, scale: i64) -> (BigInt, BigInt) {
+    let bits = value.to_bits();
+    let (exponent, fraction) = (bits >> 52 & 0x7FF, bits & ((1 << 52) - 1));
+    let hidden = u64::from(exponent > 0) << 52;
+    let power = exponent.max(1) as i64 - 1075;
+    let of = |base: u8, n: i64| BigInt::from(base).pow(n.max(0) as u32);
+    (
+        BigInt::from(fraction | hidden) * of(2, power) * of(10, scale),
+        of(2, -power) * of(10, -scale),
+    )
+}
+
 /// An intermediate arithmetic result: `value × 10^-scale` (a `cob_decimal`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decimal {
@@ -517,6 +530,32 @@ impl Decimal {
 
     pub fn scale(&self) -> i64 {
         self.scale
+    }
+
+    /// The number as a COMP-2 item holds it: cut to its 53 bits, not
+    /// rounded, as cobc does. A COMP-1 item has this one `as f32`.
+    pub fn to_f64(&self) -> f64 {
+        let text = format!("{}e{}", self.value(), -self.scale);
+        let near: f64 = text.parse().expect("a number");
+        // The nearest may be the one above; then it is the next below.
+        let (top, bottom) = ratio(near.abs(), self.scale);
+        if near.is_finite() && top > self.value().abs() * bottom {
+            f64::from_bits(near.to_bits() - 1)
+        } else {
+            near
+        }
+    }
+
+    /// A COMP-2 item (or a COMP-1 one) moved to an item with `scale`
+    /// decimals: rounded, as IBM's compiler does ("Conversions that result in
+    /// rounding", Enterprise COBOL Programming Guide), so that an amount
+    /// comes back from it as it went in. cobc's MOVE cuts, and 782.08 comes
+    /// back as 782.07; the model has this one in its place (`cobol-cics`).
+    pub fn from_float(value: f64, scale: i64) -> Decimal {
+        let (top, bottom) = ratio(value.abs(), scale);
+        let rounded = (top * 2 + &bottom) / (bottom * 2);
+        let sign = if value < 0.0 { -1 } else { 1 };
+        Decimal::new(rounded * sign, scale)
     }
 
     /// `shift_decimal`: multiply by 10^n (n > 0) or truncate-divide (n < 0).
@@ -2003,6 +2042,32 @@ pub fn move_alphanumeric(source: &[u8], to: &mut Field) {
     }
 }
 
+/// FUNCTION RANDOM: the sequence the original and the port both draw from,
+/// since cobc and z/OS each have one of their own (SplitMix64, of which the
+/// high half is scaled down).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Random(u64);
+
+impl Random {
+    /// A run's, before any seed.
+    pub const fn new() -> Self {
+        Self(0)
+    }
+
+    /// The first number of the sequence `seed` starts, or the next one: in
+    /// billionths, from 0 to 999,999,999.
+    pub fn next(&mut self, seed: Option<i64>) -> i64 {
+        self.0 = seed
+            .map_or(self.0, |seed| seed as u64)
+            .wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        (((z >> 32) * 1_000_000_000) >> 32) as i64
+    }
+}
+
 /// X3: Kani harnesses on the library itself. Run with
 /// `cargo kani -p cobol-decimal -Z function-contracts -Z stubbing`.
 #[cfg(kani)]
@@ -2063,6 +2128,30 @@ mod proofs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What cobc stores: a MOVE of each to PIC S9(10)V99, cut, was a cent less.
+    #[test]
+    fn a_float_is_cut_when_stored_and_rounded_when_moved() {
+        let amount = |cents: i64| Decimal::new(cents.into(), 2);
+        assert_eq!(amount(78_208).to_f64().to_bits(), 4650090464249789808);
+        assert_eq!(amount(736_460).to_f64().to_bits(), 4664819478035011993);
+        assert_eq!(amount(153_762).to_f64().to_bits(), 4654477339722755604);
+        for cents in (-200_000..200_000).chain([999_999_999_999, -999_999_999_999]) {
+            let stored = amount(cents).to_f64();
+            assert_eq!(Decimal::from_float(stored, 2), amount(cents));
+            if cents.abs() < 1_000_000 {
+                let short = f64::from(stored as f32);
+                assert_eq!(Decimal::from_float(short, 2), amount(cents));
+            }
+        }
+        for (value, scale, moved) in [(0.125, 2, 13), (-2.5, 0, -3), (0.0, 2, 0), (1e3, -2, 10)] {
+            assert_eq!(
+                Decimal::from_float(value, scale),
+                Decimal::new(moved.into(), scale)
+            );
+        }
+        assert_eq!(Decimal::new(BigInt::from(1), 400).to_f64(), 0.0);
+    }
 
     /// The long division in `last_four_digits` is `/` and `%` by 10^4.
     #[test]

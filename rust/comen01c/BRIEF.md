@@ -100,15 +100,22 @@ afterwards.
 - EXEC CICS `X` is the `Cics` method of its name (`read`, `send_map`,
   `return_`, `xctl`, ...), with the areas the command names; copy an
   output area back into its record (`as_bytes_mut()`).
-- A command with RESP stores the code it returns (RESP2 is 0). One
-  without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
+- A command with RESP stores the code it returns; RESP2 is 0. EIBRESP is
+  `self.cics.eib.resp()`, EIBRESP2 `resp2()`, EIBTASKN `taskn()`. Some
+  sessions make a command, a LINK or an SQL statement fail with a condition
+  its files do not give (an I/O error, a deadlock): keep what the original
+  does then. A command without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
   abends the task: `self.cics.unhandled(resp)?`.
 - RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
   after the call (`Err(self.cics.abend(code).into())` for ABEND).
 - HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
   active an abend goes to the label once: when a paragraph returns
   `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and
-  if true runs the label's paragraph.
+  if true runs the label's paragraph. ABEND CANCEL is `abend_cancel`,
+  which no exit gets.
+- READ UPDATE, REWRITE and DELETE with TOKEN are `read_token` and
+  `delete_token`; ASSIGN is `assign("ABCODE", &mut item)`; FUNCTION RANDOM
+  is `random(seed)`, the model's own sequence and not IBM's.
 - A FILE that is the path of an alternate index is read as the original
   reads it: DUPKEY (15) when more than one record has the key.
 - What the program reads of DFHCOMMAREA past EIBCALEN is low-values.
@@ -126,6 +133,8 @@ afterwards.
   which read such bytes as cobc does.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
+- A MOVE of text to a PIC 9 item is `runtime::digits(text, len)`; of a
+  DISPLAY number to a COMP-3 one, sign as stored, `x_stored().packed(len)`.
 - SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
   CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
 - Each task starts from fresh storage, as the original does when the

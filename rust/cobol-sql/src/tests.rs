@@ -183,6 +183,30 @@ fn a_unit_of_work_is_kept_or_not() {
 }
 
 #[test]
+fn a_rollback_takes_back_each_change_and_a_failed_update_all_of_its_own() {
+    let db = &mut db("");
+    let all = "SELECT T, NAME FROM D.TYPE";
+    let before = rows(db, all, &[]);
+    let insert = "INSERT INTO D.TYPE (T, NAME) VALUES ('09', 'NEW')";
+    assert_eq!(code(db, insert, &[]), 0);
+    // Both rows move to one key: neither does.
+    let both = "UPDATE D.TYPE SET T = '08' WHERE (T = '02' OR T = '09')";
+    assert_eq!(code(db, both, &[]), -803);
+    assert_eq!(rows(db, all, &[]).len(), 4);
+    assert_eq!(
+        code(db, "UPDATE D.TYPE SET T = '08' WHERE T = '09'", &[]),
+        0
+    );
+    assert_eq!(
+        code(db, "UPDATE D.TYPE SET NAME = 'X' WHERE T = '02'", &[]),
+        0
+    );
+    assert_eq!(code(db, "DELETE FROM D.TYPE WHERE T = '02'", &[]), 0);
+    db.rollback();
+    assert_eq!(rows(db, all, &[]), before);
+}
+
+#[test]
 fn db2_can_be_locked_down_or_a_table_stopped() {
     let all = "SELECT T, NAME FROM D.TYPE";
     let locked = &mut db("db2 locked\n");
@@ -266,4 +290,72 @@ fn a_run_reads_and_writes_its_tables() {
     assert_eq!(std::fs::read(&kept).unwrap(), b"");
     assert!(!lost.exists());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+const NO_KEY: &str = "\
+table D.LOG LOG
+column WHO CHAR 1 null
+column DAY DATE null
+";
+
+fn log(more: &str) -> Db {
+    let image = |_: &str| Ok(b"B2022-07-19A2022-07-18B2022-07-19".to_vec());
+    Db::parse(&format!("{NO_KEY}{more}"), &image).unwrap()
+}
+
+fn image(db: &Db) -> String {
+    let table = db.tables().next().unwrap();
+    String::from_utf8(table.image().unwrap()).unwrap()
+}
+
+#[test]
+fn a_table_without_a_key_keeps_every_row_in_the_order_they_came() {
+    let mut db = log("");
+    let add = "INSERT INTO D.LOG (WHO, DAY) VALUES (?, '19.07.2022')";
+    assert_eq!(code(&mut db, add, &[Host::char(b"A")]), 0);
+    assert_eq!(image(&db), "B2022-07-19A2022-07-18B2022-07-19A2022-07-19");
+    let change = "UPDATE D.LOG SET WHO = 'C' WHERE WHO = 'B'";
+    assert_eq!(code(&mut db, change, &[]), 0);
+    assert_eq!(db.sqlca.errd(3), 2);
+    assert_eq!(code(&mut db, "DELETE FROM D.LOG WHERE WHO = 'A'", &[]), 0);
+    assert_eq!(image(&db), "C2022-07-19C2022-07-19");
+    assert_eq!(code(&mut db, add, &[Host::char(b"D")]), 0);
+    assert_eq!(image(&db), "C2022-07-19C2022-07-19D2022-07-19");
+}
+
+#[test]
+fn a_date_is_read_in_three_forms_and_kept_in_one() {
+    let day = |text: &str| date(text.as_bytes());
+    for text in ["2024-02-29", "02/29/2024", "29.02.2024"] {
+        assert_eq!(day(text).unwrap(), "2024-02-29");
+    }
+    assert_eq!(day("29.02.2023"), Err(-181));
+    assert_eq!(day("00.00.0000"), Err(-181));
+    for text in [
+        "",
+        "29022024",
+        "2.29.2024",
+        "29.02.24",
+        "29.2A.2024",
+        "29-02-2024",
+    ] {
+        assert_eq!(day(text), Err(-180), "{text}");
+    }
+    let mut db = log("");
+    let add = "INSERT INTO D.LOG (WHO, DAY) VALUES ('A', ?)";
+    assert_eq!(code(&mut db, add, &[Host::char(b"31.04.2022")]), -181);
+    assert_eq!(db.sqlca.state(), b"22007");
+}
+
+#[test]
+fn a_session_makes_the_nth_statement_fail() {
+    let mut db = log("db2 fault 2 -911\ndb2 fault 3 -904\n");
+    let change = "UPDATE D.LOG SET WHO = 'C' WHERE WHO = 'B'";
+    assert_eq!(code(&mut db, change, &[]), 0);
+    // The second is rolled back with what came before it.
+    assert_eq!(code(&mut db, change, &[]), -911);
+    assert_eq!(image(&db), "B2022-07-19A2022-07-18B2022-07-19");
+    assert_eq!(code(&mut db, change, &[]), -904);
+    assert_eq!(code(&mut db, change, &[]), 0);
+    assert!(Db::parse("db2 fault 1 -1", &|_| Ok(vec![])).is_err());
 }

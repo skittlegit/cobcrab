@@ -598,7 +598,8 @@ impl Program<'_> {
             c.set_cdemo_pgm_context(&literal(0));
             c.set_cdemo_last_mapset(lit.lit_thismapset());
             c.set_cdemo_last_map(lit.lit_thismap());
-            self.cics.syncpoint(false);
+            let resp = self.cics.syncpoint(false);
+            self.cics.unhandled(resp)?;
             let resp = self.cics.xctl(c.cdemo_to_program(), c.as_bytes());
             self.cics.unhandled(resp)?;
             return Err(Leave::Ended);
@@ -4660,7 +4661,8 @@ impl Program<'_> {
         self.responded(resp);
         if resp != resp::NORMAL {
             self.s.ws_misc_storage.set_ws_return_msg(NOT_UPDATED);
-            self.cics.syncpoint(true);
+            let resp = self.cics.syncpoint(true);
+            self.cics.unhandled(resp)?;
         }
         Ok(())
     }

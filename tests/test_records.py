@@ -153,3 +153,11 @@ def test_carddemo_records_match_cobc(tmp_path):
         "DALYTRAN-MERCHANT-ID",
     ]
     assert all("'ERR', 'ERR'" in d for d in rust_only)
+
+
+def test_initialize_makes_a_pointer_null():
+    text = "       01  R.\n           05  A PIC X.\n           05  P POINTER.\n"
+    code = records.rust_module(parse(text, source="R.cpy"), sign="ebcdic")
+    assert "kind: Kind::Pointer," in code
+    assert "/// POINTER items to NULL." in code
+    assert "`P` POINTER (" in code

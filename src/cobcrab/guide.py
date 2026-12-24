@@ -188,6 +188,12 @@ class Guide:
         self._verdicts: dict[tuple[str, str], gate.Verdict] = {}
         self._lock, self._n = Lock(), 0
 
+    def told(self, work: Path) -> dict:
+        """What makes the same guide in another process, with its own ``work``."""
+
+        same = ("root", "name", "ports", "sign", "seed", "only", "decisions")
+        return {"work": work} | {k: getattr(self, k) for k in same}
+
     # -- the original ------------------------------------------------------
 
     @cached_property
@@ -626,7 +632,7 @@ def main(argv: list[str] | None = None) -> int:
         ("serve", "the guide as MCP tools, over stdio"),
     ):
         p = sub.add_parser(name, help=said)
-        p.add_argument("estate", help="carddemo, or an estate's root directory")
+        p.add_argument("estate", help="carddemo, cbsa or an estate's root directory")
         if name == "next":
             p.add_argument("program")
         if name != "serve":
@@ -637,12 +643,12 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--sign", default="ebcdic", choices=["ebcdic", "ascii"])
     args = parser.parse_args(argv)
     root = scaffold._estate_root(args.estate)
-    carddemo = root == scaffold.CARDDEMO
-    ports = args.ports or (scaffold.ROOT / "rust" if carddemo else root)
+    known = scaffold.known(root)
+    ports = args.ports or (scaffold.ROOT / "rust" if known else root)
     with tempfile.TemporaryDirectory() as tmp:
         guide = Guide(
             root,
-            "carddemo" if carddemo else root.name,
+            known or root.name,
             ports,
             Path(tmp),
             args.sign,

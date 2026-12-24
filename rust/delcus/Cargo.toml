@@ -1,0 +1,20 @@
+[package]
+name = "delcus"
+version = "0.1.0"
+description = "CBSA's DELCUS in Rust, which deletes a customer and their accounts, ported on its cobcrab scaffold and run on the CICS and Db2 models"
+edition.workspace = true
+# A translation of CBSA's DELCUS.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+cbsa = { path = "../cbsa" }
+abndproc = { path = "../abndproc" }
+delacc = { path = "../delacc" }
+inqacccu = { path = "../inqacccu" }
+inqcust = { path = "../inqcust" }
+
+[dev-dependencies]
+serde_json = "1"

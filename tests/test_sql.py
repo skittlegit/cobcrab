@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import random
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -128,9 +129,9 @@ def test_tables_come_from_the_ddl(shop):
     kind, price = sql.tables(estate.load(shop)).values()
     assert (kind.name, kind.short, kind.key) == ("SHOP.KIND", "KIND", ["KD_CODE"])
     assert [c.type for c in kind.columns] == ["CHAR 2", "VARCHAR 10"]
-    assert (kind.layout.length, kind.key_length) == (14, 2)
+    assert (kind.layout.length, kind.key_span) == (14, (0, 2))
     assert price.foreign == [("OFKIND", ["PR_KIND"], "SHOP.KIND", ["KD_CODE"])]
-    assert price.key_length == 6
+    assert price.key_span == (0, 6)
     assert price.definition("-").splitlines() == [
         "table SHOP.PRICE -",
         "column PR_KIND CHAR 2 key",
@@ -264,6 +265,79 @@ def test_a_batch_program_runs_on_the_model(shop, tmp_path):
     assert run.outputs["KIND"] == kinds[14:]
 
 
+DRAWS = """\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DRAWS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01  WS-R         PIC 9V9(9).
+       01  WS-LILIAN    PIC S9(8) BINARY.
+       01  WS-SECONDS   COMP-2.
+       01  WS-FC        PIC X(12).
+       01  WS-PICTURE.
+           05  WS-LEN   PIC 9999 COMP VALUE 14.
+           05  WS-PIC   PIC X(14) VALUE 'YYYYMMDDHHMISS'.
+       01  WS-OUT       PIC X(80).
+       PROCEDURE DIVISION.
+           COMPUTE WS-R = FUNCTION RANDOM(5)
+           DISPLAY WS-R
+           COMPUTE WS-R = FUNCTION RANDOM
+           DISPLAY WS-R
+           COMPUTE WS-R = FUNCTION RANDOM(5)
+           DISPLAY WS-R
+           CALL 'CEEGMT' USING WS-LILIAN WS-SECONDS WS-FC
+           CALL 'CEEDATM' USING WS-SECONDS WS-PICTURE WS-OUT WS-FC
+           DISPLAY WS-LILIAN ' ' WS-OUT(1:14)
+           EXEC SQL DELETE FROM SHOP.PRICE END-EXEC
+           GOBACK.
+"""
+
+
+def test_random_in_a_batch_program_needs_the_models(shop):
+    """X11: the port and the original draw from one sequence (`Random`)."""
+
+    at = shop / "cbl" / "DRAWS.cbl"
+    at.write_text(DRAWS)
+    assert program.load(shop, "DRAWS").blockers == []
+    without = [x for x in DRAWS.splitlines() if "EXEC SQL" not in x]
+    at.write_text("\n".join(without) + "\n")
+    (blocker,) = program.load(shop, "DRAWS").blockers
+    assert "FUNCTION RANDOM" in blocker
+
+
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="cargo missing")
+def test_a_batch_program_draws_and_asks_for_the_time(shop, tmp_path):
+    """X11: SplitMix64's numbers of seed 5, and LE's date services."""
+
+    try:
+        cobc.find_cobc()
+    except cobc.CobcMissing:
+        pytest.skip("cobc missing")
+    (shop / "cbl" / "DRAWS.cbl").write_text(DRAWS)
+    build = oracle.build(program.load(shop, "DRAWS"), shop, tmp_path / "build")
+    run = oracle.run(build, {"PRICE": b""}, tmp_path / "ran")
+
+    def numbers(state: int):
+        mask = 2**64 - 1
+        while True:
+            state = state + 0x9E3779B97F4A7C15 & mask
+            z = (state ^ state >> 30) * 0xBF58476D1CE4E5B9 & mask
+            z = (z ^ z >> 27) * 0x94D049BB133111EB & mask
+            yield (z ^ z >> 31) >> 32
+
+    drawn = numbers(5)
+    first, second = (next(drawn) * 10**9 >> 32 for _ in range(2))
+    # Lilian day 1 is 1582-10-15; the run's clock is 2022-07-19 01:02:03.
+    day = (date(2022, 7, 19) - date(1582, 10, 14)).days
+    assert run.stdout.decode().splitlines() == [
+        f"0{first:09}",
+        f"0{second:09}",
+        f"0{first:09}",
+        f"+{day:010} 20220719010203",
+    ]
+
+
 # --------------------------------------------------------------------------
 # CardDemo's programs
 # --------------------------------------------------------------------------
@@ -317,3 +391,66 @@ def test_a_program_linked_to_starts_with_what_is_passed(carddemo):
     for s in online.sessions(ctx, "ebcdic", 6, 1):
         assert s.inputs and all(i.start[0] == "COPAUS2C" for i in s.inputs)
         assert all(not i.fields for i in s.inputs)
+
+
+# --------------------------------------------------------------------------
+# X10: what CBSA's tables and statements needed
+# --------------------------------------------------------------------------
+
+IN_A_JOB = """\
+//MAKE     JOB
+//STEP     EXEC PGM=IKJEFT01
+//SYSIN    DD  *
+CREATE TABLE BANK.CONTROL
+  (CT_NAME  CHAR(8), CT_VALUE INTEGER);
+CREATE TABLE BANK.ACCOUNT
+  (AC_EYE   CHAR(4), AC_SORT CHAR(6) NOT NULL, AC_NO CHAR(8) NOT NULL);
+CREATE UNIQUE INDEX BANK.ACIX ON BANK.ACCOUNT (AC_SORT, AC_NO DESC);
+/*
+"""
+
+
+def test_tables_and_unique_indexes_come_from_a_jobs_stream(tmp_path):
+    (tmp_path / "jcl").mkdir()
+    (tmp_path / "jcl" / "MAKE.jcl").write_text(IN_A_JOB)
+    found = sql.tables(estate.load(tmp_path))
+    account, control = found["BANK.ACCOUNT"], found["BANK.CONTROL"]
+    # The unique index keeps the rows apart; its key is not the first column.
+    assert account.key == ["AC_SORT", "AC_NO"] and account.key_span == (4, 14)
+    # Without either, two rows may be alike, and none is dropped.
+    assert control.key == [] and control.key_span == (0, 0)
+    row = b"NAME    " + (7).to_bytes(4, "big")
+    assert sql.valid([control], {"CONTROL": row * 3}) == {"CONTROL": row * 3}
+    twice = b"ACCT" + b"987654" + b"00000001"
+    assert sql.valid([account], {"ACCOUNT": twice * 2}) == {"ACCOUNT": twice}
+
+
+def test_a_table_without_its_schema_gets_it(shop):
+    known = sql.tables(estate.load(shop))
+    assert sql._qualified("KIND", known) == "SHOP.KIND"
+    assert sql._qualified("OTHER.KIND", known) == "OTHER.KIND"
+    assert sql._qualified("NOSUCH", known) == "NOSUCH"
+    at = shop / "cbl" / "KINDS.cbl"
+    at.write_text(PROGRAM.replace("SHOP.KIND", "KIND"))
+    spec = program.load(shop, "KINDS")
+    assert spec.blockers == []
+    named = [s.text for s in spec.sql.statements if "FROM" in s.text]
+    assert len(named) == 3 and all("FROM SHOP.KIND" in text for text in named)
+
+
+def test_clauses_that_change_nothing_here_are_left_out():
+    cursors = {"C": "SELECT A FROM T"}
+    assert sql._read("COMMIT WORK", cursors)[0] == "COMMIT"
+    assert sql._read("FETCH FROM C INTO :X", cursors)[0] == "FETCH C"
+    assert sql._read("OPEN C", {"C": "SELECT A FROM T FOR FETCH ONLY"})[0] == (
+        "OPEN C FOR SELECT A FROM T"
+    )
+
+
+def test_a_program_that_copies_its_namesake_does_not_get_itself(shop, tmp_path):
+    """COPY INQACC in the program INQACC: cobc looks where the source is."""
+
+    p = estate.load(shop).program("KINDS")
+    prepared = sql.prepare(estate.load(shop), p)
+    at = sql.source_files(prepared, "KINDS", [], tmp_path / "work")
+    assert at.parent != tmp_path / "work" and list(at.parent.iterdir()) == [at]

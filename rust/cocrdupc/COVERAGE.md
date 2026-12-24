@@ -1,20 +1,19 @@
 # What the goldens cover in COCRDUPC
 
 Measured on the original under GnuCOBOL (`cobc -ftraceall`) and the
-CICS model, over the 177 golden sessions: generated from the
+CICS model, over the 163 golden sessions: generated from the
 files the program reads, the maps it receives and the commarea it
 passes, and kept when they took a path no earlier one took. The port
 is checked only where a golden goes.
 
 - Paragraphs entered: 45 of the 45 reachable ones (2 dead: 0000-MAIN-EXIT, ABEND-ROUTINE-EXIT).
-- Statements run: 464 of 488.
+- Statements run: 467 of 486.
 
 ## Statements no golden runs
 
 No golden checks these, so translate them with extra care.
 
 - `cbl/COCRDUPC.cbl:976` (2000-DECIDE-ACTION): `SET CCUP-CHANGES-OK-NOT-CONFIRMED TO TRUE`
-- `cbl/COCRDUPC.cbl:996` (2000-DECIDE-ACTION): `SET CCUP-CHANGES-OKAYED-BUT-FAILED TO TRUE`
 - `cbl/COCRDUPC.cbl:1012` (2000-DECIDE-ACTION): `SET CCUP-SHOW-DETAILS TO TRUE`
 - `cbl/COCRDUPC.cbl:1013` (2000-DECIDE-ACTION): `IF CDEMO-FROM-TRANID    EQUAL LOW-VALUES`
 - `cbl/COCRDUPC.cbl:1015` (2000-DECIDE-ACTION): `MOVE ZEROES       TO CDEMO-ACCT-ID`
@@ -29,11 +28,7 @@ No golden checks these, so translate them with extra care.
 - `cbl/COCRDUPC.cbl:1127` (3200-SETUP-SCREEN-VARS): `MOVE CCUP-OLD-EXPDAY     TO EXPDAYO  OF CCRDUPAO`
 - `cbl/COCRDUPC.cbl:1128` (3200-SETUP-SCREEN-VARS): `MOVE CCUP-OLD-EXPMON     TO EXPMONO  OF CCRDUPAO`
 - `cbl/COCRDUPC.cbl:1129` (3200-SETUP-SCREEN-VARS): `MOVE CCUP-OLD-EXPYEAR    TO EXPYEARO OF CCRDUPAO`
-- `cbl/COCRDUPC.cbl:1156` (3250-SETUP-INFOMSG): `SET INFORM-FAILURE             TO TRUE`
 - `cbl/COCRDUPC.cbl:1158` (3250-SETUP-INFOMSG): `SET PROMPT-FOR-SEARCH-KEYS      TO TRUE`
 - `cbl/COCRDUPC.cbl:1310` (3300-SETUP-SCREEN-ATTRS): `MOVE DFHBMDAR           TO INFOMSGA OF CCRDUPAI`
 - `cbl/COCRDUPC.cbl:1456` (9200-WRITE-PROCESSING): `GO TO 9200-WRITE-PROCESSING-EXIT`
-- `cbl/COCRDUPC.cbl:1478` (9200-WRITE-PROCESSING): `REWRITE FILE(LIT-CARDFILENAME)`
-- `cbl/COCRDUPC.cbl:1491` (9200-WRITE-PROCESSING): `SET LOCKED-BUT-UPDATE-FAILED    TO TRUE`
 - `cbl/COCRDUPC.cbl:1534` (ABEND-ROUTINE): `MOVE 'UNEXPECTED ABEND OCCURRED.' TO ABEND-MSG`
-- `cbl/COCRDUPC.cbl:1547` (ABEND-ROUTINE): `CANCEL`

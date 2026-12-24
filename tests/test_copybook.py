@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab.copybook import Unsupported, _entries, parse, parse_entries
+from cobcrab.copybook import Unsupported, _entries, parse, parse_entries, varies
 
 SAMPLE = (Path(__file__).parent / "data" / "SAMPLE.cpy").read_text(encoding="utf-8")
 
@@ -70,6 +70,8 @@ def test_elementary_fields_cover_the_record_once_per_view():
     [
         "PIC ZZ9.99",
         "PIC S9(5) SIGN LEADING SEPARATE",
+        "PIC S9(5) SIGN TRAILING",
+        "PIC 9(5) SIGN LEADING SEPARATE",
         "PIC 9(4) COMP-5",
         "PIC 9(3)PP",
         "OCCURS 1 TO 5 DEPENDING ON N PIC X",
@@ -146,5 +148,61 @@ def test_a_table_depending_on_a_count_is_laid_out_at_its_most():
     more = text + "           05  AFTER         PIC X.\n"
     with pytest.raises(Unsupported, match="follows an OCCURS DEPENDING ON"):
         parse_entries(_entries(more), "X.cpy", depending=True)
+    with pytest.raises(Unsupported, match="OCCURS DEPENDING ON"):
+        parse(text, source="X.cpy")
+
+
+def test_a_separate_sign_is_laid_out_as_an_edited_item():
+    """X10: it takes a byte of its own, before the digits or after them."""
+
+    text = """
+       01  R.
+           05  A             PIC S9(8) SIGN LEADING SEPARATE.
+           05  B             PIC S9(3)V99 SIGN IS TRAILING
+                             SEPARATE CHARACTER.
+           05  C             PIC X.
+    """
+    (layout,) = parse_entries(_entries(text), "X.cpy", edited_as_text=True)
+    found = {f.name: (f.offset, f.length, f.edited) for f in layout.fields()}
+    assert found["A"] == (0, 9, "+9(8)")
+    assert found["B"] == (9, 6, "9(3)V99+")
+    assert found["C"] == (15, 1, None)
+
+
+def test_a_pointer_is_its_eight_bytes():
+    text = """
+       01  R.
+           05  A             PIC X.
+           05  P             POINTER.
+           05  Q             USAGE IS POINTER.
+    """
+    by_name = {f.name: f for f in parse(text, source="X.cpy").fields()}
+    assert (by_name["P"].offset, by_name["P"].length) == (1, 8)
+    assert by_name["Q"].offset == 9 and by_name["Q"].pointer
+    assert not by_name["A"].pointer
+
+
+def test_floating_point_only_in_a_program():
+    text = """
+       01  R.
+           05  A             PIC X.
+           05  F             COMP-1.
+           05  D             USAGE IS COMPUTATIONAL-2.
+    """
+    (layout,) = parse_entries(_entries(text), "X.cbl", edited_as_text=True)
+    by_name = {f.name: f for f in layout.fields()}
+    assert (by_name["F"].offset, by_name["F"].length) == (1, 4)
+    assert (by_name["D"].offset, by_name["D"].length) == (5, 8)
+    assert [by_name[n].floating for n in "AFD"] == [None, "COMP-1", "COMP-2"]
+    with pytest.raises(Unsupported, match="line 4: USAGE COMP-1"):
+        parse(text, source="X.cpy")
+
+
+def test_an_occurs_depending_on_without_a_least_count():
+    """X11: OCCURS 5 DEPENDING ON, laid out at its most as 1 TO 5 is."""
+
+    text = "       01  R.\n           05  A PIC X(3) OCCURS 5 DEPENDING ON N.\n"
+    (layout,) = parse_entries(_entries(text), "X.cpy", depending=True)
+    assert layout.length == 15 and varies(layout.root)
     with pytest.raises(Unsupported, match="OCCURS DEPENDING ON"):
         parse(text, source="X.cpy")

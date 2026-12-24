@@ -166,8 +166,16 @@ def test_the_main_program_passes_a_subprogram_its_items():
     assert "CICS-COMMAREA(1:10)\n" in call and "CICS-COMMAREA(11:80)\n" in call
     assert "MOVE 90 TO CICS-LENGTH" in call and "CALL 'CICSBACK'" in call
     # Fresh storage for the next run, in what the programs CALL too.
-    assert text.count("CANCEL 'OTHER'") == 2
+    assert text.count("CANCEL 'OTHER'") == 3  # and for each LINK
     assert all(len(line) <= 72 for line in text.splitlines())
+
+
+def test_a_subprogram_run_alone_leaves_nothing_to_link_to():
+    source = cics.main_source(["DATES"], linkage={"DATES": [10]})
+    link = source.partition("PROGRAM-ID. CICSLINK")[2]
+    assert "EVALUATE" not in link  # cobc takes no EVALUATE without a WHEN
+    link = cics.main_source(["MENU"]).partition("PROGRAM-ID. CICSLINK")[2]
+    assert "WHEN 'MENU'" in link
 
 
 def test_columns_past_72_are_blanked():
@@ -269,3 +277,74 @@ def test_carddemo_signon_runs_under_the_model(signon, tmp_path):
     assert "ADMIN001A0" in xctl and xctl.endswith(" resp=PGMIDERR")
     assert out.events[-1] == "task 4 abended: condition PGMIDERR not handled"
     assert out.datasets["USRSEC"] == users
+
+
+# --------------------------------------------------------------------------
+# X10: programs that LINK to others
+# --------------------------------------------------------------------------
+
+
+def test_a_link_runs_its_program_and_its_abend_goes_up():
+    text = _cobol(
+        "PROCEDURE DIVISION USING DFHCOMMAREA.",
+        "    EXEC CICS HANDLE ABEND LABEL(ON-ABEND) END-EXEC",
+        "    EXEC CICS LINK PROGRAM('BELOW') COMMAREA(WS-AREA)",
+        "              RESP(WS-RESP)",
+        "    END-EXEC",
+        "    EXEC CICS SYNCPOINT RESP(WS-RESP)",
+        "    END-EXEC.",
+        "ON-ABEND.",
+        "    EXEC CICS RETURN END-EXEC.",
+    )
+    lines = cics.translate("TINY", text, commarea=True).text.splitlines()
+    assert lines[0].endswith("PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.")
+    link = " ".join(" ".join(lines[2:5]).split())
+    runs = "IF RETURN-CODE = 3 CALL 'CICSLINK' USING DFHEIBLK WS-AREA END-IF"
+    # An abend is no condition of LINK: RESP does not keep it from the exit.
+    assert link.endswith(f"{runs} IF RETURN-CODE = 1 GO TO ON-ABEND END-IF")
+    # In a program that is LINKed to, one may go to an exit further up.
+    lines = cics.translate("TINY", text, True, linked=True).text.splitlines()
+    link = " ".join(" ".join(lines[2:5]).split())
+    assert link.endswith("GO TO ON-ABEND END-IF IF RETURN-CODE = 2 GOBACK END-IF")
+    assert "RETURN-CODE = 2" not in " ".join(lines[5:7])  # RESP: no abend
+
+
+@pytest.mark.parametrize(
+    ("command", "why"),
+    [
+        ("EXEC CICS LINK PROGRAM('B') CHANNEL('C') END-EXEC.", "by COMMAREA"),
+        ("IF X = DFHRESP(NOSUCH) GOBACK.", r"DFHRESP\(NOSUCH\)"),
+        ("IF X = DFHVALUE(BUSY) GOBACK.", "DFHVALUE"),
+    ],
+)
+def test_what_the_translator_lacks_has_its_line(command, why):
+    text = _cobol("PROCEDURE DIVISION.", f"    {command}")
+    with pytest.raises(cics.TranslationError, match=f"line 2: .*{why}"):
+        cics.translate("TINY", text)
+
+
+def test_a_csd_file_is_the_cluster_whose_name_an_install_fills_in():
+    clusters = {"@HLQ@.CUSTOMER": (259, 0, 16), "@HLQ@.ABND": (681, 0, 12)}
+    attrs = {"DSNAME": "MY.OWN.CUSTOMER", "RECORDSIZE": "259", "KEYLENGTH": "16"}
+
+    def cluster(**more: str):
+        entry = estate.CsdEntry("FILE", "CUSTOMER", attrs | more, "x.csd", 1)
+        return cics._cluster(clusters, entry)
+
+    assert cluster() == (259, 0, 16)
+    assert cluster(KEYLENGTH="10") is None
+    assert cluster(DSNAME="MY.OWN.OTHER") is None
+
+
+def test_a_session_names_what_fails_and_what_a_rollback_undoes():
+    region = cics.Region(
+        {}, {"BASE": cics.FileDef("BASE", "A.BASE", 10, 0, 4, recoverable=True)}, {}
+    )
+    s = cics.Session({"BASE": b""}, [cics.Input(None, start=("TINY", b"x"))])
+    s.faults = [("READ", 2, "IOERR"), ("SQL", 1, "-911"), ("LINK", 1, "ABEND AFCR")]
+    text = cics.session_text(region, ["TINY"], s).splitlines()
+    assert (
+        text.index("recoverable BASE") == text.index("dataset BASE 10 0 4 BASE.IMG") + 1
+    )
+    for line in ("fault READ 2 IOERR", "db2 fault 1 -911", "abend LINK 1 AFCR"):
+        assert line in text

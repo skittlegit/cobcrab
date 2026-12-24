@@ -79,6 +79,10 @@ def _picture_text(f: Field) -> str:
         return "group"
     if f.edited:
         return f"PIC {f.edited}"
+    if f.pointer:
+        return "POINTER"
+    if f.floating:
+        return f.floating
     if f.pic is None:
         return f"PIC X({f.length})" + (" JUSTIFIED" if f.justified else "")
     return "PIC " + f.pic.clause()
@@ -147,6 +151,10 @@ def _kind(f: Field) -> str:
         return "Kind::Group"
     if f.edited:
         return f'Kind::Edited("{f.edited}")'
+    if f.pointer:
+        return "Kind::Pointer"
+    if f.floating:
+        return "Kind::Float"
     if f.pic is None:
         return "Kind::Justified" if f.justified else "Kind::Alnum"
     p = f.pic
@@ -200,6 +208,7 @@ def _initialize(layout: Layout, fields: list[Field]) -> list[str]:
         f"    /// `INITIALIZE {layout.name}`: numeric items to zero (edited ones",
         "    /// to zero edited), the others to spaces; FILLER and REDEFINES",
         "    /// views keep their bytes.",
+        *["    /// POINTER items to NULL."] * any(f.pointer for f in fields),
         "    pub fn initialize(&mut self) {",
     ]
     for index, f in enumerate(fields):

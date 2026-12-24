@@ -30,6 +30,33 @@
 //! eras, times) are not in the model: it stops the run, as it does for an
 //! EXEC CICS it does not have. No program of CardDemo passes one.
 
+/// What CEELOCT gives: the Lilian day, the seconds since 14 October 1582 at
+/// midnight, the time as `YYYYMMDDHHMISS999`, and the feedback code, always
+/// CEE000's. (IBM's z/OS Language Environment Programming Reference; a
+/// session's time has no thousandths.)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Local {
+    pub lilian: [u8; 4],
+    pub seconds: f64,
+    pub gregorian: [u8; 17],
+    pub feedback: [u8; 12],
+}
+
+/// CEELOCT at a time: year, month, day, hour, minute, second.
+pub fn ceeloct(now: (u32, u32, u32, u32, u32, u32)) -> Local {
+    let (y, mo, d, h, mi, s) = now;
+    let days = crate::session::days_from_civil;
+    let lilian = days(y.into(), mo.into(), d.into()) - days(1582, 10, 14);
+    let seconds = lilian * 86_400 + i64::from(h * 3600 + mi * 60 + s);
+    let text = format!("{y:04}{mo:02}{d:02}{h:02}{mi:02}{s:02}000");
+    Local {
+        lilian: (lilian as i32).to_be_bytes(),
+        seconds: seconds as f64,
+        gregorian: text.as_bytes().try_into().expect("17 characters"),
+        feedback: Feedback::Ok.token(),
+    }
+}
+
 /// A feedback code, by its message number.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Feedback {
@@ -189,6 +216,15 @@ pub fn ceedays(date: &[u8], picture: &[u8]) -> Result<i32, Feedback> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn local_time() {
+        let now = ceeloct((1988, 5, 16, 1, 2, 3));
+        assert_eq!(now.lilian, 148_138_i32.to_be_bytes());
+        assert_eq!(now.seconds, 148_138.0 * 86_400.0 + 3723.0);
+        assert_eq!(&now.gregorian, b"19880516010203000");
+        assert_eq!(now.feedback, [0; 12]);
+    }
 
     #[test]
     fn ibm_s_own_examples() {

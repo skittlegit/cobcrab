@@ -1,0 +1,23 @@
+[package]
+name = "bnk1ccs"
+version = "0.1.0"
+description = "CBSA's BNK1CCS in Rust, which opens a customer's record, ported on its cobcrab scaffold and run on the CICS model"
+edition.workspace = true
+# A translation of CBSA's BNK1CCS.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+cbsa = { path = "../cbsa" }
+abndproc = { path = "../abndproc" }
+crdtagy1 = { path = "../crdtagy1" }
+crdtagy2 = { path = "../crdtagy2" }
+crdtagy3 = { path = "../crdtagy3" }
+crdtagy4 = { path = "../crdtagy4" }
+crdtagy5 = { path = "../crdtagy5" }
+crecust = { path = "../crecust" }
+
+[dev-dependencies]
+serde_json = "1"

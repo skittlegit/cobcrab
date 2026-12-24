@@ -33,6 +33,7 @@ the sessions whose region lacks them, in the original and the port alike.
 
 from __future__ import annotations
 
+import calendar
 import json
 import os
 import random
@@ -54,12 +55,14 @@ from .program import (
     condition_values,
     forms,
     joined,
+    of,
 )
 from .scenarios import Values
 
 SESSIONS = 24  # random sessions before exploring
 BUDGET = 10_000  # explored candidates, at most
 BATCH = 24
+FAIR = 2_000  # candidates before giving up for want of anything new
 STALE = 8  # batches one session is gone on from without anything new
 TOGETHER = 3  # fields a correction changes at most
 HELD_OUT_SEED = 1_000_003
@@ -97,6 +100,16 @@ class Context:
     complements: bool = False
     # The fields of a list's rows (``_overlaid``), with the item of each.
     rows: dict[str, str] = field(default_factory=dict)
+    # The commands it and the programs it LINKs to give, with the conditions
+    # one may fail with (``cics.Session.faults``).
+    faults: dict[str, list[str]] = field(default_factory=dict)
+    # What it compares each item of its commarea with, and the one-word
+    # literals it has.
+    passes: dict[str, list[str]] = field(default_factory=dict)
+    words: list[str] = field(default_factory=list)
+    # The containers it GETs, a child task: the channel, the name, and the
+    # record each is read into.
+    containers: list[tuple[str, str, Layout]] = field(default_factory=list)
 
 
 class _Values(Values):
@@ -129,12 +142,15 @@ class _Values(Values):
 def _commarea(
     program: estate.Program, spec: ProgramSpec, passed: str | None
 ) -> list[Layout]:
-    """The records the program moves DFHCOMMAREA to, in order (``MOVE
-    DFHCOMMAREA(1:n) TO a``, ``MOVE DFHCOMMAREA(n + 1:m) TO b``), else the
-    one it passes on."""
+    """DFHCOMMAREA itself if the program gives it back; the records it moves
+    DFHCOMMAREA to, in order (``MOVE DFHCOMMAREA(1:n) TO a``, ``MOVE
+    DFHCOMMAREA(n + 1:m) TO b``); else the one it passes on."""
 
+    if spec.given_back:
+        area = spec.record("DFHCOMMAREA")
+        return [area.layout] if area and area.layout else []
     text = [t.text if not t.literal else "" for t in program.tokens]
-    names: list[str] = ["DFHCOMMAREA"] if spec.given_back else []
+    names: list[str] = []
     for i, word in enumerate(text[:-1]):
         if word != "MOVE" or text[i + 1] != "DFHCOMMAREA":
             continue
@@ -228,6 +244,77 @@ def subprogram_context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     )
 
 
+# What a command may fail with whatever the session's files hold: an I/O
+# error, a file closed or full, a region or a Db2 that does not answer.
+_FILE = ["ILLOGIC", "IOERR", "NOTOPEN", "SYSIDERR"]
+_FAULTS = {
+    "READ": _FILE,
+    "WRITE": [*_FILE, "NOSPACE"],
+    "REWRITE": _FILE,
+    "DELETE": _FILE,
+    "STARTBR": _FILE,
+    "READNEXT": _FILE,
+    "READPREV": _FILE,
+    "ENDBR": ["INVREQ", "SYSIDERR"],
+    "LINK": ["INVREQ", "PGMIDERR", "SYSIDERR"],
+    "SYNCPOINT": ["INVREQ"],
+    "DELAY": ["INVREQ"],
+    "ENQ": ["INVREQ", "SYSIDERR"],
+    "DEQ": ["INVREQ", "SYSIDERR"],
+}
+# These only where the program asks for the response: it has code for it.
+_ANSWERED = {
+    "SEND": ["INVREQ"],
+    "RECEIVE": ["INVREQ"],
+    "RETURN": ["INVREQ", "LENGERR"],
+    "INQUIRE": ["INVREQ"],
+    "SET": ["INVREQ"],
+    "RUN": ["INVREQ", "TRANSIDERR"],
+    "PUT": ["CHANNELERR", "CONTAINERERR"],
+    "GET": ["CHANNELERR", "CONTAINERERR", "LENGERR"],
+    "FETCH": ["INVREQ"],
+}
+# How a child task ends that does not end as it would (``CHILD``, of the nth
+# RUN TRANSID), whatever its program is.
+_CHILD = ["LATE", "LATE", "SECERROR", "AICA"]
+_SQL_FAULTS = ["-904", "-911"]  # a resource not available; a deadlock
+
+
+def _faults(
+    commands: list[cics.Command], text: str, spec: ProgramSpec, codes: list[str]
+) -> dict[str, list[str]]:
+    """The conditions the program tests for count most. ``codes``: the abend
+    codes its exit tests for, which a program it LINKs to can end with."""
+
+    tested = set(re.findall(r"\bDFHRESP\s*\(\s*(\w+)\s*\)", text, re.I))
+    out = {}
+    answered = {c.name for c in commands if c.has("RESP")}
+    known = _FAULTS | {k: v for k, v in _ANSWERED.items() if k in answered}
+    for name in sorted({c.name for c in commands} & set(known)):
+        ours = [c for c in known[name] if c in tested]
+        out[name] = known[name] + ours * 3
+    if any(c.name == "RUN" for c in commands):
+        out["CHILD"] = _CHILD
+    if codes and spec.links:
+        out["LINK"] += [f"ABEND {code}" for code in [*codes, "AICA"]]
+    if spec.sql:
+        out["SQL"] = _SQL_FAULTS
+    return out
+
+
+def _calls(scanned: estate.Estate) -> list[estate.Call]:
+    return [c for p in scanned.programs for c in p.calls]
+
+
+def _moved(program: estate.Program, value: str) -> str:
+    """A name a command gives: a literal, or the one MOVEd to the item."""
+
+    text = cics._literal(value)
+    if text is None:
+        text = next(iter(_value(program, value)), "")
+    return text.strip().upper()
+
+
 def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     if spec.subprogram:
         return subprogram_context(scanned, spec)
@@ -235,7 +322,8 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     assert program is not None
     region = cics.region(scanned)
     values = {d.name: d.value for d in program.data if d.value}
-    t = cics.translate(spec.name, cics_text(program, spec.sql))
+    text = cics_text(program, spec.sql)
+    t = cics.translate(spec.name, text, cics.commarea(program))
     datasets: dict[str, Layout | None] = {}
     maps: list[cics.MapDef] = []
     paths: dict[str, cics.PathDef] = {}
@@ -267,11 +355,36 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
                 maps.append(m)
         if c.name in {"RETURN", "XCTL"} and passed is None:
             passed = c.value("COMMAREA")
+    containers = []
+    if any(c.target == spec.name and c.via == "run" for c in _calls(scanned)):
+        for c in t.commands:
+            into = spec.record(c.value("INTO") or "") if c.name == "GET" else None
+            if into and into.layout:
+                channel, name = (
+                    _moved(program, c.value(option) or "")
+                    for option in ("CHANNEL", "CONTAINER")
+                )
+                containers.append((channel, name, into.layout))
     transids = sorted(t for t, p in region.transactions.items() if p == spec.name)
+    codes = [c.value("ABCODE") for c in t.commands if c.name == "ASSIGN"]
+    tested = compared_literals(program.tokens, spec.records, [c for c in codes if c])
+    faults = _faults(
+        t.commands,
+        text,
+        spec,
+        sorted({v for found in tested.values() for v in found}),
+    )
     # A Db2 table is a file of its rows, by its primary key.
     tables = {t.short: t for t in (spec.sql.tables if spec.sql else [])}
+    # The programs it LINKs to run in its sessions, on their files and tables.
+    for below in cics.links(scanned, spec.name):
+        theirs = context(scanned, of(scanned, below))
+        for name, layout in theirs.datasets.items():
+            datasets[name] = datasets.get(name) or layout
+        tables |= theirs.region.tables
+        faults = theirs.faults | faults
     rows = {
-        name: cics.FileDef(name, t.name, t.layout.length, 0, t.key_length)
+        name: cics.FileDef(name, t.name, t.layout.length, *t.key_span)
         for name, t in tables.items()
     }
     datasets |= {name: t.layout for name, t in tables.items()}
@@ -286,6 +399,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         paths,
         [p for p in region.programs if scanned.program(p)],
         tables,
+        region.uctran,
     )
     # The symbolic map declares every field; the procedure names those used.
     text = [w.text for w in program.tokens]
@@ -309,13 +423,16 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     counts = Counter(v for found in compared.values() for v in found)
     common = {v for v, n in counts.items() if n > max(3, len(compared) / 2)}
     lengths = {f"{f.name}I": f.length for m in maps for f in m.fields}
+    commarea = _commarea(program, spec, passed)
+    leaves = sorted({x.base for part in commarea for x in _leaves(part)})
+    passes = compared_literals(program.tokens, spec.records, leaves, moves=2)
     return Context(
         spec,
         region,
         datasets,
         maps,
         transids,
-        _commarea(program, spec, passed),
+        commarea,
         typed or {f.name for m in maps for f in m.fields},
         literals,
         {
@@ -330,6 +447,16 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         ],
         complements=any(re.fullmatch("9{6,}", w) for w in words),
         rows=in_rows,
+        faults=faults,
+        passes={name: found for name, found in passes.items() if found},
+        words=sorted(
+            {
+                w.value.strip()
+                for w in program.tokens
+                if w.literal and re.fullmatch("[A-Z][A-Za-z]{1,11} *", w.value)
+            }
+        ),
+        containers=containers,
     )
 
 
@@ -355,7 +482,9 @@ def _records(ctx: Context, values: Values, rng: random.Random) -> dict[str, byte
             else:
                 row = values.record(layout, f.reclen)
             key = row[f.keyoff : f.keyoff + f.keylen]
-            if key in rows and n < 1000:
+            if not f.keylen:  # a table without a key keeps every row
+                key = b"%06d" % n
+            elif key in rows and n < 1000:
                 # A new record next to it: a list needs more records than
                 # the few keys the other files ask for.
                 key = key[:-3] + f"{n:03d}".encode()[-len(key) :]
@@ -597,17 +726,59 @@ def _passed(
         for x in _leaves(layout):
             roll = rng.random()
             fit = [v for v in row if len(v) == x.length]
+            if x.pic is not None and rng.random() < 0.95:  # a number is digits
+                fit = [v for v in fit if v[:-1].isdigit()]
             lits = [v for v in ctx.spec.literals if len(v) == x.length]
-            if fit and x.length > 4 and roll < 0.5:
+            known = [v for v in ctx.passes.get(x.base, []) if len(v) <= x.length]
+            if known and rng.random() < 0.5:
+                value = rng.choice(known)
+                if x.pic is None:
+                    _set(area, x, value.encode("latin-1"))
+                elif re.fullmatch(r"[+-]?\d+", value):
+                    _set(area, x, values.encode(x, int(value) * 10**x.pic.scale))
+            elif x.pic is None and x.length > 12 and ctx.words and 0.6 < roll < 0.7:
+                # A text whose first word is one the program knows: a title.
+                rest = bytes(area[x.offset : x.offset + x.length])
+                _set(area, x, rng.choice(ctx.words).encode("latin-1") + b" " + rest)
+            elif fit and x.length > 4 and roll < 0.5:
                 _set(area, x, rng.choice(fit))
             elif x.pic is None and lits and roll < 0.6:
                 _set(area, x, rng.choice(lits).encode("latin-1"))
             elif x.pic is None and roll > 0.8:
                 _set(area, x, rng.choice([b" ", b"\0"]) * x.length)
+        _dated(area, layout, rng)
         out += bytes(area)
         if rng.random() < 0.25:
             break
     return out
+
+
+_DATE_PARTS = {"DAY": 2, "DD": 2, "MONTH": 2, "MM": 2, "YEAR": 4, "YYYY": 4}
+
+
+def _dated(area: bytearray, layout: Layout, rng: random.Random) -> None:
+    """Mostly a date where the record has a day, a month and a year in a
+    row, in any order: one a person living may be born on, a hundred years
+    more, or one to come."""
+
+    parts = []
+    for x in sorted(_leaves(layout), key=lambda x: x.offset):
+        part = x.base.rpartition("-")[2]
+        if x.pic and x.pic.usage == "display" and _DATE_PARTS.get(part) == x.length:
+            parts.append(("Y" if x.length == 4 else part[0], x))
+    for three in zip(parts, parts[1:], parts[2:], strict=False):
+        ends = [x.offset + x.length for _, x in three]
+        joined = [x.offset for _, x in three][1:] == ends[:2]
+        if {part for part, _ in three} != {"D", "M", "Y"} or not joined:
+            continue
+        if rng.random() < 0.15:
+            continue
+        year = rng.choice([rng.randint(1925, 2005)] * 3 + [rng.randint(1600, 2100)])
+        date = {"Y": year, "M": rng.randint(1, 12), "D": rng.randint(1, 28)}
+        if rng.random() < 0.1:  # the last of a month, or the day after it
+            date["D"] = rng.randint(29, 32)
+        for part, x in three:
+            area[x.offset : x.offset + x.length] = b"%0*d" % (x.length, date[part])
 
 
 def _linked(
@@ -649,6 +820,26 @@ def _linked(
             end = x.offset + x.length
             area[x.offset : end] = fresh[x.offset : end]
     inputs.append(cics.Input(None, "ENTER", start=(ctx.spec.name, bytes(area))))
+
+
+def _child(
+    ctx: Context, held: list[list[bytes]], values: Values, rng: random.Random
+) -> cics.Input:
+    """The program started as a child task: with its containers, now and
+    then without one, or with one that is too long or too short."""
+
+    given = []
+    for channel, name, layout in ctx.containers:
+        roll = rng.random()
+        if roll < 0.1:
+            continue
+        data = values.record(layout, layout.length)
+        if roll < 0.2:
+            data = (data + b"MORE")[: rng.choice([layout.length // 2, len(data) + 4])]
+        given.append((channel, name, data))
+    if not given and rng.random() < 0.5:  # the channel, without the container
+        given = [(channel, "OTHER", b"?") for channel, _, _ in ctx.containers[:1]]
+    return cics.Input(rng.choice(ctx.transids), containers=given)
 
 
 def _items(ctx: Context, values: Values, rng: random.Random) -> bytes:
@@ -837,6 +1028,56 @@ def _possible(ctx: Context, s: cics.Session) -> cics.Session:
     return s
 
 
+def _failures(
+    ctx: Context, rng: random.Random, events: list[str] = ()
+) -> list[tuple[str, int, str]]:
+    """One or two commands of a session that fail, or none; mostly some the
+    original gave in it (``events``)."""
+
+    given = Counter(e.split(" ", 1)[0] for e in events)
+    given["CHILD"] = given["RUN"]
+    given = {command: given[command] for command in ctx.faults if given[command]}
+    out = {}
+    for _ in range(rng.choice([1, 1, 1, 2]) if ctx.faults else 0):
+        if given and rng.random() < 0.8:
+            command = rng.choice(sorted(given))
+            last = given[command]
+            n = last if rng.random() < 0.5 else rng.randint(1, last)
+        else:
+            command = rng.choice(sorted(ctx.faults))
+            n = rng.choice([1, 1, 1, 2, 2, 3, 4, 5])
+        out[command, n] = rng.choice(ctx.faults[command])
+    return [(command, n, how) for (command, n), how in sorted(out.items())]
+
+
+def _refailed(
+    ctx: Context,
+    before: list[tuple[str, int, str]],
+    rng: random.Random,
+    events: list[str],
+) -> list[tuple[str, int, str]]:
+    """One more failure on top of those before it, others, or none."""
+
+    roll = rng.random()
+    if before and roll < 0.2:
+        return []
+    more = _failures(ctx, rng, events)
+    if roll < 0.6:
+        known = {(command, n): how for command, n, how in [*before, *more]}
+        return [(command, n, how) for (command, n), how in sorted(known.items())]
+    return more
+
+
+def _now(rng: random.Random) -> tuple[int, int, int, int, int, int]:
+    """A time for the session: leap years and month ends among them."""
+
+    year = rng.choice([2000, 2022, 2023, 2024, 2100])
+    month = rng.choice([1, 2, 2, 3, 4, 6, 7, 9, 11, 12])
+    last = calendar.monthrange(year, month)[1]
+    day = rng.choice([1, last, rng.randint(1, last)])
+    return year, month, day, rng.randrange(24), rng.randrange(60), rng.randrange(60)
+
+
 def _db2(ctx: Context, rng: random.Random) -> str:
     """Now and then another application locks the tables, or Db2 is down."""
 
@@ -867,10 +1108,16 @@ def _random_session(ctx: Context, rng: random.Random, sign: str) -> cics.Session
             items = _items(ctx, values, rng)
             inputs.append(cics.Input(None, "ENTER", start=(ctx.spec.name, items)))
         return cics.Session({}, inputs)
+    if ctx.containers:
+        for _ in range(rng.randint(1, 3)):
+            inputs.append(_child(ctx, held, values, rng))
+        failing = _failures(ctx, rng) if rng.random() < 0.5 else []
+        return cics.Session(datasets, inputs, faults=failing)
     if ctx.spec.given_back:
         for _ in range(rng.randint(1, 4)):
             _linked(ctx, held, values, rng, inputs)
-        return cics.Session(datasets, inputs, db2=_db2(ctx, rng))
+        failing = _failures(ctx, rng) if rng.random() < 0.3 else []
+        return cics.Session(datasets, inputs, db2=_db2(ctx, rng), faults=failing)
     if ctx.transids and (rng.random() < 0.3 or not ctx.commarea):
         inputs.append(cics.Input(rng.choice(ctx.transids), _aid(rng)))
     else:
@@ -887,7 +1134,9 @@ def _random_session(ctx: Context, rng: random.Random, sign: str) -> cics.Session
         )
         inputs.append(cics.Input(transid, _aid(rng), typed))
     others = rng.random() < 0.7
-    return cics.Session(datasets, inputs, others=others, db2=_db2(ctx, rng))
+    failing = _failures(ctx, rng) if rng.random() < 0.05 else []
+    db2 = _db2(ctx, rng)
+    return cics.Session(datasets, inputs, others=others, db2=db2, faults=failing)
 
 
 def mutate(
@@ -903,15 +1152,17 @@ def mutate(
     s = parent
     if ctx.spec.subprogram:
         return random_session(ctx, rng, sign)
+    if ctx.containers:
+        fresh = random_session(ctx, rng, sign)
+        if rng.random() < 0.5:
+            return replace(s, faults=_refailed(ctx, s.faults, rng, events))
+        return replace(s, inputs=fresh.inputs, datasets=fresh.datasets)
     if ctx.spec.given_back:
-        values = _Values(rng, sign, ctx.spec.literals)
-        inputs = list(parent.inputs)
-        held = _held(ctx, parent.datasets)
-        _linked(ctx, held, values, rng, inputs)
-        db2 = _db2(ctx, rng) if rng.random() < 0.3 else parent.db2
-        return _possible(ctx, replace(parent, inputs=inputs, db2=db2))
+        for _ in range(rng.choice([1, 1, 2])):
+            s = _relinked(ctx, s, rng, sign, events)
+        return _possible(ctx, s)
     for _ in range(rng.choice([1, 1, 2, 3])):
-        s = _change(ctx, s, rng, sign, screens(events))
+        s = _change(ctx, s, rng, sign, events)
     _orphan(ctx, s, rng)
     return _possible(ctx, s)
 
@@ -936,9 +1187,7 @@ def _onward(
     cursor = _cursor(ctx, last)
     if cursor is None:
         return mutate(ctx, parent, rng, sign, events)
-    inputs = [
-        cics.Input(i.transid, i.aid, dict(i.fields), i.start) for i in parent.inputs
-    ]
+    inputs = [replace(i, fields=dict(i.fields)) for i in parent.inputs]
     fields = _echo(ctx, last)
     asked = re.search(r"\bPress P?F(\d+)", _said(ctx, last)) if last else None
     if ctx.rows and asked and rng.random() < 0.5:
@@ -1015,6 +1264,7 @@ def _join(
     carries: a READ by that value finds it."""
 
     files = [ctx.region.files[name] for name in sorted(ctx.datasets)]
+    files = [f for f in files if f.keylen]
     keys = [(f.name, f.keyoff, f.keylen) for f in files]
     keys += [(p.base, p.keyoff, p.keylen) for p in ctx.region.paths.values()]
     if not keys:
@@ -1054,12 +1304,127 @@ def _join(
     datasets[name] = b"".join(kept[k] for k in sorted(kept))
 
 
+_READ = re.compile(r'READ dataset=(\w+) ridfld="(.*?)".* resp=NOTFND')
+_QUERY = re.compile(
+    r"SQL (?:OPEN (?P<cursor>[\w-]+) FOR )?(?:SELECT|UPDATE|DELETE)\b.*?"
+    r"\b(?:FROM|UPDATE) (?P<table>[\w.]+).* WHERE (?P<where>.*) sqlcode=(?P<code>\S+)"
+)
+_EQUAL = re.compile(r'([\w.]+) = (?:"((?:[^"\\]|\\.)*)"|(-?[\d.]+))')
+
+
+def _shown(text: str) -> bytes:
+    """The bytes the model's log shows as ``text``."""
+
+    return re.sub(
+        rb'\\(x[0-9A-F]{2}|["\\])',
+        lambda m: bytes.fromhex(m[1][1:].decode()) if len(m[1]) == 3 else m[1],
+        text.encode("latin-1"),
+    )
+
+
+def _asked(ctx: Context, events: list[str]) -> list[tuple[str, dict[str, object]]]:
+    """What the original looked for in vain: a file and a key ("": all of
+    it), or a table and what its columns must equal."""
+
+    out: list[tuple[str, dict[str, object]]] = []
+    empty = {e.split()[2] for e in events if re.match(r"SQL FETCH .*=100$", e)}
+    for e in events:
+        if m := _READ.match(e):
+            out.append((m[1], {"": _shown(m[2])}))
+        elif m := _QUERY.match(e):
+            if m["cursor"] and m["cursor"] not in empty:
+                continue
+            if m["code"] != ("0" if m["cursor"] else "100"):
+                continue
+            wanted = {
+                column.rpartition(".")[2]: _shown(text) if text else (number or b"")
+                for column, text, number in _EQUAL.findall(m["where"])
+            }
+            out.append((m["table"].rpartition(".")[2], wanted))
+    return [(name, wanted) for name, wanted in out if name in ctx.datasets]
+
+
+def _supply(
+    ctx: Context,
+    datasets: dict[str, bytes],
+    asked: tuple[str, dict[str, object]],
+    values: Values,
+    rng: random.Random,
+) -> None:
+    """Give a file the record asked for; a table one or more such rows."""
+
+    name, wanted = asked
+    path = ctx.region.paths.get(name)
+    f, layout = ctx.region.files[path.base if path else name], ctx.datasets[name]
+    if layout is None:
+        return
+    table = ctx.region.tables.get(name)
+    spans = {x.base: x for x in layout.fields()}
+    data = datasets.get(name, b"")
+    rows = [data[i : i + f.reclen] for i in range(0, len(data), f.reclen)]
+    held = {r[f.keyoff : f.keyoff + f.keylen] for r in rows}
+    for n in range(rng.choice([1, 1, 2, 5, 25]) if table else 1):
+        row = bytearray(values.record(layout, f.reclen))
+        if n and f.keylen:  # another row: the key's end tells them apart
+            end = f.keyoff + f.keylen
+            row[end - 3 : end] = f"{n:03d}".encode()
+        for column, value in wanted.items():
+            if not column:
+                row[f.keyoff : f.keyoff + f.keylen] = value
+            elif x := spans.get(column.replace("_", "-")):
+                if x.pic is not None:
+                    value = values.encode(
+                        x, int(float(str(value)) * 10**x.pic.scale) if value else 0
+                    )
+                row[x.offset : x.offset + x.length] = value.ljust(x.length)
+        key = bytes(row[f.keyoff : f.keyoff + f.keylen])
+        if f.keylen and key in held:
+            continue
+        held.add(key)
+        rows.append(bytes(row))
+    if f.keylen:
+        rows.sort(key=lambda r: r[f.keyoff : f.keyoff + f.keylen])
+    datasets[name] = b"".join(rows)
+
+
+def _relinked(
+    ctx: Context,
+    parent: cics.Session,
+    rng: random.Random,
+    sign: str,
+    events: list[str],
+) -> cics.Session:
+    """A copy of a session of LINKs with one thing changed: what the
+    original looked for in vain is there, another LINK, what fails, or
+    what ``_change`` does to files and commareas."""
+
+    values = _Values(rng, sign, ctx.spec.literals)
+    asked = _asked(ctx, events)
+    roll = rng.random()
+    if asked and roll < 0.45:
+        datasets = dict(parent.datasets)
+        for wanted in rng.sample(asked, min(len(asked), rng.choice([1, 1, 2, 4]))):
+            _supply(ctx, datasets, wanted, values, rng)
+        return replace(parent, datasets=datasets)
+    if roll < 0.6 and len(parent.inputs) < 8:
+        inputs = list(parent.inputs)
+        _linked(ctx, _held(ctx, parent.datasets), values, rng, inputs)
+        return replace(parent, inputs=inputs)
+    if roll < 0.75:
+        return replace(parent, faults=_refailed(ctx, parent.faults, rng, events))
+    if roll < 0.8:
+        return replace(parent, db2=_db2(ctx, rng))
+    if roll < 0.85:
+        return replace(parent, now=_now(rng))
+    return _change(ctx, parent, rng, sign, events)
+
+
 def _change(
     ctx: Context,
     parent: cics.Session,
     rng: random.Random,
     sign: str,
-    shown: list[tuple[str, bytes] | None],
+    events: list[str],
 ) -> cics.Session:
     """A copy of ``parent`` with one thing changed: a record's field set to
     a literal of the program or a new value, a record some READ will find
@@ -1070,19 +1435,28 @@ def _change(
 
     values = _Values(rng, sign, ctx.spec.literals)
     datasets = dict(parent.datasets)
-    inputs = [
-        cics.Input(i.transid, i.aid, dict(i.fields), i.start) for i in parent.inputs
-    ]
+    inputs = [replace(i, fields=dict(i.fields)) for i in parent.inputs]
     held = _held(ctx, datasets)
+    shown = screens(events)
+    asked = _asked(ctx, events)
     kinds = ["field", "field", "files", "aid", "typed", "one", "one", "add", "drop"]
-    how = rng.choice(kinds + ["echo", "echo", "echo", "passed", "passed", "others"])
+    kinds += ["echo", "echo", "echo", "passed", "passed", "others"]
+    if ctx.spec.given_back:
+        kinds, shown = ["field", "field", "files", "drop", "passed", "passed"], []
+    how = rng.choice(kinds)
     roll = rng.random()
     if roll < 0.15:
         how = "join"
     elif roll < 0.35 and shown:
         how = "next"
-    others, db2 = parent.others, parent.db2
-    if how == "join":
+    others, db2, failing = parent.others, parent.db2, parent.faults
+    if rng.random() < 0.06:
+        how = "fault"
+    if how == "fault":
+        failing = _refailed(ctx, failing, rng, events)
+    elif how == "join" and asked and rng.random() < 0.7:
+        _supply(ctx, datasets, rng.choice(asked), values, rng)
+    elif how == "join":
         _join(ctx, datasets, inputs, values, rng)
     elif how == "others":
         others = not others
@@ -1107,19 +1481,22 @@ def _change(
             else:
                 inputs.append(cics.Input(None, _aid(rng), fields))
     elif how == "passed" and inputs and inputs[0].start and ctx.commarea:
-        program, commarea = inputs[0].start
+        changed = rng.choice([i for i in inputs if i.start])
+        program, commarea = changed.start
         area, base = bytearray(commarea), 0
         for layout in ctx.commarea:
             here = area[base : base + layout.length]
             if len(here) == layout.length and rng.random() < 0.7:
-                x = rng.choice(_leaves(layout))
+                leaves = _leaves(layout)
+                keys = [x for x in leaves if x.base in ctx.passes]
+                x = rng.choice(keys if keys and rng.random() < 0.4 else leaves)
                 fresh = _passed(ctx, held, values, rng)[base : base + layout.length]
                 if len(fresh) == layout.length:
                     end = x.offset + x.length
                     here[x.offset : end] = fresh[x.offset : end]
                     area[base : base + layout.length] = here
             base += layout.length
-        inputs[0].start = (program, bytes(area))
+        changed.start = (program, bytes(area))
     elif how == "field" and datasets:
         name = rng.choice(sorted(datasets))
         f, layout = ctx.region.files[name], ctx.datasets.get(name)
@@ -1186,7 +1563,7 @@ def _change(
         )
     elif how == "drop" and len(inputs) > 1:
         del inputs[rng.randint(1, len(inputs) - 1)]
-    return cics.Session(datasets, inputs, parent.now, others, db2)
+    return cics.Session(datasets, inputs, parent.now, others, db2, failing)
 
 
 def sessions(
@@ -1221,10 +1598,16 @@ def parse_trace(text: str, files: dict[str, str]) -> list[tuple[str, int]]:
 
 
 def traced_files(scanned: estate.Estate, spec: ProgramSpec) -> dict[str, str]:
-    program = scanned.program(spec.name)
-    assert program is not None
-    out = {Path(c.resolved).name: c.resolved for c in program.copies if c.resolved}
-    out[f"{spec.name}.cbl"] = spec.path
+    """The program's source and copybooks, and those of the programs it LINKs
+    to: a session that gets further in one of those is worth keeping, though
+    only the program's own statements count as covered."""
+
+    out = {}
+    for name in (spec.name, *spec.links):
+        program = scanned.program(name)
+        assert program is not None
+        out |= {Path(c.resolved).name: c.resolved for c in program.copies if c.resolved}
+        out[f"{name}.cbl"] = program.source.rel
     return out
 
 
@@ -1262,8 +1645,8 @@ def explore(
     seed: int = 0,
 ) -> Explored:
     """Random sessions, kept when they reach something new on the traced
-    build of the original, until every reachable paragraph is entered or
-    the budget is spent."""
+    build of the original, until they run every reachable statement, the
+    budget is spent, or three quarters of a fair try found nothing new."""
 
     work = work.resolve()  # the trace file is named from the run directory
     b = cics.build(scanned, [ctx.spec.name], work / "traced", sign, ("-ftraceall",))
@@ -1273,7 +1656,7 @@ def explore(
     kept: list[cics.Session] = []
     logs: list[list[str]] = []  # what the original did in each
     ran: dict[tuple, list[int]] = {}  # a statement -> the kept that run it
-    tried = 0
+    tried = last = 0  # sessions so far, and at the last statement gained
 
     def lines() -> cover.Lines:
         return {f for f in seen if _is_line(f)}
@@ -1332,12 +1715,15 @@ def explore(
                         if _further(ctx, front[1], out.events):
                             furthest = (s, out.events, at)
                 if out.exit_code == 0 and new:
+                    last = tried if any(map(_is_line, new)) else last
                     seen |= features
                     for f in sorted(f for f in features if _is_line(f)):
                         ran.setdefault(f, []).append(len(kept))
                     kept.append(s)
                     logs.append(out.events)
             if not cover.report(ctx.spec, lines()).missed or tried >= budget:
+                break
+            if tried >= max(FAIR, 4 * last):
                 break
             if furthest is not None:
                 front, stale = furthest[:2], 0
@@ -1572,11 +1958,12 @@ def lib_rs(spec: ProgramSpec) -> str:
         *(
             [
                 "    program.s.dfhcommarea = DFHCOMMAREA;",
-                "    cobol_cics::finished(program.main())?;",
-                "    // The program that LINKs to it gets the commarea back.",
+                "    let ended = cobol_cics::finished(program.main());",
+                "    // The program that LINKs to it gets the commarea back, abend or",
+                "    // not.",
                 "    let given_back = program.s.dfhcommarea.as_bytes();",
                 f'    program.cics.returned(b"{spec.name}", 0, given_back);',
-                "    Ok(())",
+                "    ended",
             ]
             if spec.given_back
             else ["    cobol_cics::finished(program.main())"]
@@ -1651,6 +2038,9 @@ def lib_rs(spec: ProgramSpec) -> str:
 
 
 def main_rs(spec: ProgramSpec, crate: str) -> str:
+    from .scaffold import crate_name
+
+    others = [f'        ("{name}", {crate_name(name)}::run),' for name in spec.links]
     return "\n".join(
         [
             f"//! `{crate}`: {spec.name} in the session in the working directory",
@@ -1658,8 +2048,10 @@ def main_rs(spec: ProgramSpec, crate: str) -> str:
             "//! original runs it; writes `EVENTS` and `<FILE>.OUT`.",
             "",
             "fn main() {",
-            "    let programs: &[(&str, cobol_cics::Program)] =",
-            f'        &[("{spec.name}", {crate}::run)];',
+            "    let programs: &[(&str, cobol_cics::Program)] = &[",
+            f'        ("{spec.name}", {crate}::run),',
+            *others,
+            "    ];",
             "    std::process::exit(cobol_cics::main_with(programs));",
             "}",
             "",
@@ -1668,6 +2060,18 @@ def main_rs(spec: ProgramSpec, crate: str) -> str:
 
 
 def goldens_rs(spec: ProgramSpec, crate: str) -> str:
+    from .scaffold import crate_name
+
+    find = f'(name == "{spec.name}").then_some({crate}::run as Program)'
+    if spec.links:  # a session runs those too
+        arms = "".join(
+            f'        "{name}" => Some({crate_name(name)}::run as Program),\n'
+            for name in spec.links
+        )
+        find = (
+            f'match name {{\n        "{spec.name}" => Some({crate}::run as Program),\n'
+            f"{arms}        _ => None,\n    }}"
+        )
     return f"""\
 //! Replays `goldens.jsonl`: sessions with what the GnuCOBOL build of the
 //! original {spec.name} did in each under the CICS model, recorded by
@@ -1701,7 +2105,7 @@ fn replay(case: &Value) -> Vec<String> {{
         Ok(s) => s,
         Err(why) => return vec![format!("the session does not parse: {{why}}")],
     }};
-    let find = |name: &str| (name == "{spec.name}").then_some({crate}::run as Program);
+    let find = |name: &str| {find};
     let ran = catch_unwind(AssertUnwindSafe(|| run(session, &find)));
     let Ok(cics) = ran else {{
         return vec!["the port panicked".to_string()];
@@ -1826,7 +2230,7 @@ def costs(
     totals = [0.0, 0.0, 0.0, 0.0]
     for n, s in enumerate(found):
         for k, (command, programs) in enumerate(
-            ((b.executable, b.programs), (binary, [ctx.spec.name]))
+            ((b.executable, b.programs), (binary, b.programs))
         ):
             d = work / f"{n:04d}-{k}"
             cics.prepare(d, ctx.region, programs, s)
@@ -1899,7 +2303,7 @@ def gate(
     )
     found: dict[str, list[str]] = {}
     for g, s in zip(held_out, explored.sessions, strict=True):
-        got = run_port(binary, ctx, [spec.name], s, work / "port" / g["name"])
+        got = run_port(binary, ctx, b.programs, s, work / "port" / g["name"])
         diffs = differences(g, got)
         if diffs:
             found[g["name"]] = diffs
@@ -1974,6 +2378,28 @@ Port it first. It takes each item at the length its LINKAGE SECTION says:
 where that is more than the item this program passes, pass the bytes that
 follow the item in storage too.
 """
+    if spec.given_back:
+        out += f"""
+## A program others LINK to
+
+DFHCOMMAREA is `self.s.dfhcommarea`; `run` gives it back when the program
+ends, abend or not. Only a LINK runs {spec.name}, so that is what the
+goldens do, several to a session.
+"""
+    if spec.links:
+        crates = ", ".join(f"`{crate_name(name)}` ({name})" for name in spec.links)
+        out += f"""
+## The programs it LINKs to
+
+{crates}, and those they LINK to, run in the goldens' sessions: the
+original's in its build, their ports in this one's. Port them first.
+
+- `self.cics.link(b"NAME", commarea)?` runs one on the bytes given and hands
+  them back; it returns LINK's RESP, `unhandled` without a RESP option.
+- An abend that no exit below takes comes out of `link` as an error, RESP or
+  not: an abend is no condition of LINK. An exit of this program then gets
+  it, as one of its own.
+"""
     # DSNTIAC is Db2's: ``scaffold.sql_md`` has it.
     services = [c for c in spec.calls if c in SERVICES and c != "DSNTIAC"]
     for name in services:
@@ -2004,15 +2430,22 @@ afterwards.
 - EXEC CICS `X` is the `Cics` method of its name (`read`, `send_map`,
   `return_`, `xctl`, ...), with the areas the command names; copy an
   output area back into its record (`as_bytes_mut()`).
-- A command with RESP stores the code it returns (RESP2 is 0). One
-  without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
+- A command with RESP stores the code it returns; RESP2 is 0. EIBRESP is
+  `self.cics.eib.resp()`, EIBRESP2 `resp2()`, EIBTASKN `taskn()`. Some
+  sessions make a command, a LINK or an SQL statement fail with a condition
+  its files do not give (an I/O error, a deadlock): keep what the original
+  does then. A command without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
   abends the task: `self.cics.unhandled(resp)?`.
 - RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
   after the call (`Err(self.cics.abend(code).into())` for ABEND).
 - HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
   active an abend goes to the label once: when a paragraph returns
   `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and
-  if true runs the label's paragraph.
+  if true runs the label's paragraph. ABEND CANCEL is `abend_cancel`,
+  which no exit gets.
+- READ UPDATE, REWRITE and DELETE with TOKEN are `read_token` and
+  `delete_token`; ASSIGN is `assign("ABCODE", &mut item)`; FUNCTION RANDOM
+  is `random(seed)`, the model's own sequence and not IBM's.
 - A FILE that is the path of an alternate index is read as the original
   reads it: DUPKEY (15) when more than one record has the key.
 - What the program reads of DFHCOMMAREA past EIBCALEN is low-values.
@@ -2030,6 +2463,8 @@ afterwards.
   which read such bytes as cobc does.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
+- A MOVE of text to a PIC 9 item is `runtime::digits(text, len)`; of a
+  DISPLAY number to a COMP-3 one, sign as stored, `x_stored().packed(len)`.
 - SEND MAP and SEND TEXT name their flags in the order ERASE, ERASEAUP,
   CURSOR, FREEKB, ALARM, DATAONLY, MAPONLY, FRSET, as the model logs them.
 - Each task starts from fresh storage, as the original does when the

@@ -1,0 +1,8 @@
+CICS Bank Sample Application (CBSA)
+Copyright IBM Corp. 2022, 2023
+
+This crate is a translation to Rust of a program of IBM's CBSA
+(https://github.com/cicsdev/cics-banking-sample-application-cbsa, tag
+2026Q1), made by cobcrab. It is a modified form of that program and is
+available under the same licence, the Eclipse Public License v 2.0 (see
+LICENSE). The program's own source is at the address above.

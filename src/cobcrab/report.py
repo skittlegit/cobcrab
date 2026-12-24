@@ -13,11 +13,11 @@ rules and paragraphs that were not.
 from __future__ import annotations
 
 import argparse
+import multiprocessing
 import re
 import sys
 import tempfile
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -243,15 +243,30 @@ def reached(g: Guide, name: str) -> str:
     return cover.explore(spec, g.root, work, base, g.sign).report.line()
 
 
-def build(g: Guide, estate_name: str, jobs: int = 5) -> str:
-    """Check every port, and write the report's text."""
+def _alone(told: dict, routes: dict, name: str) -> tuple[State, str]:
+    """One program's state, and how far its goldens would go if it has no
+    port yet; in a process of its own."""
+
+    g = Guide(**told)
+    g.__dict__["_routes"] = routes  # the estate is assessed once
+    state = g.check(name)
+    return state, reached(g, name) if state.state == "scaffold" else ""
+
+
+def build(g: Guide, estate_name: str, jobs: int = 8) -> str:
+    """Check every port, and write the report's text. Each program has its own
+    process: threads would share one core, and the memory of every session."""
 
     names = g.programs()
-    with ThreadPoolExecutor(jobs) as pool:
-        states = list(pool.map(g.check, names))
-        todo = [s.program for s in states if s.state == "scaffold"]
-        run: Callable[[str], str] = lambda name: reached(g, name)  # noqa: E731
-        reach = dict(zip(todo, pool.map(run, todo), strict=True))
+    spawn = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(jobs, spawn, max_tasks_per_child=1) as pool:
+        each = [
+            pool.submit(_alone, g.told(g.work / name), g._routes, name)
+            for name in names
+        ]
+        found = [f.result() for f in each]
+    states = [state for state, _ in found]
+    reach = {state.program: how for state, how in found if how}
     carddemo = g.root == scaffold.CARDDEMO
     known = (
         rules() if carddemo else Rules(missing="rules are bound to CardDemo's programs")
@@ -261,19 +276,20 @@ def build(g: Guide, estate_name: str, jobs: int = 5) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cobcrab.report")
-    parser.add_argument("estate", help="carddemo, or an estate's root directory")
+    parser.add_argument("estate", help="carddemo, cbsa or an estate's root directory")
     parser.add_argument("--ports", type=Path, help="the folder of port crates")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--sign", default="ebcdic", choices=["ebcdic", "ascii"])
+    parser.add_argument("--jobs", type=int, default=8, help="programs at a time")
     args = parser.parse_args(argv)
     root = scaffold._estate_root(args.estate)
-    carddemo = root == scaffold.CARDDEMO
-    ports = args.ports or (scaffold.ROOT / "rust" if carddemo else root)
+    known = scaffold.known(root)
+    ports = args.ports or (scaffold.ROOT / "rust" if known else root)
     with tempfile.TemporaryDirectory() as tmp:
-        name = "carddemo" if carddemo else root.name
+        name = known or root.name
         g = guide.Guide(root, name, ports, Path(tmp), args.sign)
-        text = build(g, "AWS CardDemo" if carddemo else name)
-    default = scaffold.ROOT / "docs" / "gate" / "carddemo.md" if carddemo else None
+        text = build(g, scaffold.ESTATES[known].title if known else name, args.jobs)
+    default = scaffold.ROOT / "docs" / "gate" / f"{known}.md" if known else None
     if out := args.out or default:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8", newline="\n")

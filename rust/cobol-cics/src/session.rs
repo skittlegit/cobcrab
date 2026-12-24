@@ -9,6 +9,9 @@
 //! elsewhere COMEN01C                a program in the region, not in the session
 //! transaction CC00 COSGN00C
 //! dataset USRSEC 80 0 8 USRSEC.IMG  name, record length, key offset and length, image
+//! recoverable USRSEC                a data set SYNCPOINT ROLLBACK backs out
+//! fault READ 2 NOTOPEN              the second READ fails with a condition
+//! abend LINK 1 AFCR                 the program of the first LINK abends
 //! path CXACAIX CCXREF 25 11         an alternate index's path: its base, key offset and length
 //! map COSGN0A 316                   a map's input area and its length
 //! field COSGN0A USERID 196 198 203 8    a field: where its L, F and I are, I's length
@@ -49,6 +52,10 @@ pub struct MapField {
     pub f: usize,
     pub i: usize,
     pub len: usize,
+    /// What is typed goes to the right of the field (JUSTIFY=RIGHT, NUM).
+    pub right: bool,
+    /// Zeros, not blanks, fill the rest of it.
+    pub zeros: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -69,6 +76,9 @@ pub struct Input {
     /// A program started directly with this commarea (`start`), as an XCTL
     /// from a program outside the region would start it.
     pub start: Option<(String, Vec<u8>)>,
+    /// The containers it is given, as a parent task gives its child: the
+    /// channel, the name and the data of each.
+    pub containers: Vec<(String, String, Vec<u8>)>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -82,6 +92,18 @@ pub struct Session {
     pub elsewhere: BTreeSet<String>,
     pub transactions: BTreeMap<String, String>,
     pub datasets: Vec<Dataset>,
+    pub recoverable: BTreeSet<String>,
+    /// The nth command of a kind (from 1) that fails, and its RESP.
+    pub faults: BTreeMap<(String, usize), i32>,
+    /// The nth LINK whose program abends before it does anything, and its
+    /// code: an abend CICS or Db2 raises in it, as a deadlock's.
+    pub abends: BTreeMap<usize, String>,
+    /// The nth child task (RUN TRANSID) that does not end as it would:
+    /// `LATE`, `SECERROR`, or the code it abends with before it does
+    /// anything.
+    pub children: BTreeMap<usize, String>,
+    /// The terminal translates what is typed to upper case.
+    pub uctran: bool,
     pub paths: BTreeMap<String, Path>,
     pub maps: BTreeMap<String, Map>,
     pub inputs: Vec<Input>,
@@ -162,6 +184,20 @@ impl Session {
                     }
                     s.datasets.push(d);
                 }
+                ["recoverable", name] => {
+                    s.recoverable.insert(name.to_string());
+                }
+                ["abend", "LINK", n, code] => {
+                    s.abends.insert(num(n)?, code.to_string());
+                }
+                ["child", n, code] => {
+                    s.children.insert(num(n)?, code.to_string());
+                }
+                ["uctran"] => s.uctran = true,
+                ["fault", command, n, condition] => {
+                    let resp = crate::resp::of(condition).ok_or_else(bad)?;
+                    s.faults.insert((command.to_string(), num(n)?), resp);
+                }
                 ["map", name, len] => {
                     let map = Map {
                         name: name.to_string(),
@@ -170,31 +206,40 @@ impl Session {
                     };
                     s.maps.insert(name.to_string(), map);
                 }
-                ["field", map, name, l, f, i, len] => {
+                ["field", map, name, l, f, i, len, how @ ..] if how.len() < 2 => {
+                    let how = how.first().copied().unwrap_or("left");
+                    if !matches!(how, "left" | "left0" | "right" | "right0") {
+                        return Err(bad());
+                    }
                     let field = MapField {
                         name: name.to_string(),
                         l: num(l)?,
                         f: num(f)?,
                         i: num(i)?,
                         len: num(len)?,
+                        right: how.starts_with("right"),
+                        zeros: how.ends_with('0'),
                     };
                     s.maps.get_mut(*map).ok_or_else(bad)?.fields.push(field);
                 }
                 ["input", transid, aid] => s.inputs.push(Input {
                     transid: (*transid != "-").then(|| transid.as_bytes().to_vec()),
                     aid: aid.to_string(),
-                    fields: Vec::new(),
-                    start: None,
+                    ..Input::default()
                 }),
                 ["start", program, aid, commarea] => s.inputs.push(Input {
-                    transid: None,
                     aid: aid.to_string(),
-                    fields: Vec::new(),
                     start: Some((
                         program.to_string(),
                         unhex(commarea.trim_start_matches('-'))?,
                     )),
+                    ..Input::default()
                 }),
+                ["container", channel, name, data] => {
+                    let input = s.inputs.last_mut().ok_or_else(bad)?;
+                    let (channel, name) = (channel.to_string(), name.to_string());
+                    input.containers.push((channel, name, unhex(data)?));
+                }
                 ["type", field, value] => {
                     let input = s.inputs.last_mut().ok_or_else(bad)?;
                     input.fields.push((field.to_string(), unhex(value)?));

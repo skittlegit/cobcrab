@@ -4,11 +4,15 @@ A layout gives every data item of one ``01`` record its offset, length,
 kind and picture, with REDEFINES views and OCCURS tables expanded. Record
 code generation, data-file checks and (later) the estate assessment are
 built on it, so anything it cannot lay out exactly is refused with the
-copybook line rather than guessed: edited pictures, ``P`` scaling, SIGN
-SEPARATE, COMP-5/COMP-1/COMP-2, SYNC, OCCURS DEPENDING ON and RENAMES. (A
-program's own WORKING-STORAGE may end a record with an OCCURS DEPENDING ON
-table, ``parse_entries(depending=True)``: laid out at its most, as cobc
-stores it.)
+copybook line rather than guessed: edited pictures, ``P`` scaling,
+COMP-5/COMP-1/COMP-2, SYNC, OCCURS DEPENDING ON and RENAMES. A signed item
+with SIGN SEPARATE holds what an edited one does (``PIC S9(8) SIGN LEADING
+SEPARATE`` is ``+9(8)``), and goes with those. A POINTER is its eight bytes in
+GnuCOBOL; Enterprise COBOL's has four. (A program's own items may be COMP-1 or
+COMP-2, their bytes as cobc keeps them: z/OS has another floating point, so
+in a file they are refused. A program's own WORKING-STORAGE and
+LINKAGE may end a record with an OCCURS DEPENDING ON table,
+``parse_entries(depending=True)``: laid out at its most, as cobc stores it.)
 
 Sizes follow GnuCOBOL 3.2 ``-std=ibm``: DISPLAY one byte per digit, COMP-3
 ``digits // 2 + 1`` bytes, COMP/BINARY 2, 4 or 8 bytes for up to 4, 9 or 18
@@ -37,24 +41,21 @@ _USAGES = {
     "COMPUTATIONAL-3": "comp-3",
     "PACKED-DECIMAL": "comp-3",
 }
+_FLOATING = {
+    "COMP-1": ("COMP-1", 4),
+    "COMP-2": ("COMP-2", 8),
+    "COMPUTATIONAL-1": ("COMP-1", 4),
+    "COMPUTATIONAL-2": ("COMP-2", 8),
+}
 _UNSUPPORTED_USAGES = {
-    "COMP-1",
-    "COMP-2",
     "COMP-5",
     "COMP-6",
     "COMP-X",
-    "COMPUTATIONAL-1",
-    "COMPUTATIONAL-2",
     "COMPUTATIONAL-5",
     "INDEX",
-    "POINTER",
     "NATIONAL",
 }
 _UNSUPPORTED_CLAUSES = {
-    "SIGN": "SIGN clause",
-    "LEADING": "SIGN clause",
-    "TRAILING": "SIGN clause",
-    "SEPARATE": "SIGN clause",
     "SYNC": "SYNCHRONIZED",
     "SYNCHRONIZED": "SYNCHRONIZED",
     "BLANK": "BLANK WHEN ZERO",
@@ -64,10 +65,15 @@ _UNSUPPORTED_CLAUSES = {
 _CLAUSE_WORDS = (
     {"PIC", "PICTURE", "USAGE", "OCCURS", "REDEFINES", "VALUE", "VALUES", "INDEXED"}
     | {"ASCENDING", "DESCENDING", "GLOBAL", "EXTERNAL", "JUST", "JUSTIFIED"}
+    | {"SIGN", "LEADING", "TRAILING", "SEPARATE", "POINTER"}
     | set(_USAGES)
+    | set(_FLOATING)
     | _UNSUPPORTED_USAGES
     | set(_UNSUPPORTED_CLAUSES)
 )
+
+
+POINTER = 8  # its bytes under GnuCOBOL on a 64-bit machine
 
 
 class Unsupported(ValueError):
@@ -90,6 +96,8 @@ class Item:
     children: list[Item] = field(default_factory=list)
     edited: str | None = None  # a numeric-edited picture, laid out as text
     justified: bool = False  # JUSTIFIED RIGHT
+    pointer: bool = False  # USAGE POINTER, laid out as text
+    floating: str | None = None  # COMP-1 or COMP-2, laid out as its bytes
     depending: str | None = None  # OCCURS DEPENDING ON this item
     offset: int = 0  # relative to the parent's start
     length: int = 0  # bytes of one occurrence
@@ -117,6 +125,8 @@ class Field:
     subscripts: tuple[int, ...] = ()
     edited: str | None = None  # a numeric-edited picture, laid out as text
     justified: bool = False  # JUSTIFIED RIGHT
+    pointer: bool = False  # USAGE POINTER, laid out as text
+    floating: str | None = None  # COMP-1 or COMP-2, laid out as its bytes
 
 
 @dataclass
@@ -166,6 +176,8 @@ def _flatten(
                 subscripts=subs,
                 edited=item.edited,
                 justified=item.justified,
+                pointer=item.pointer,
+                floating=item.floating,
             )
         )
         for child in item.children:
@@ -295,11 +307,31 @@ def _parse_entry(
             clauses["picture"] = take("IS")
         elif word == "USAGE":
             usage = take("IS").upper()
+            if usage == "POINTER":
+                clauses["pointer"] = True
+                continue
+            if usage in _FLOATING:
+                clauses["floating"] = usage
+                continue
             if usage not in _USAGES:
                 raise Unsupported(f"{where}: USAGE {usage}")
             clauses["usage"] = _USAGES[usage]
         elif word in _USAGES:
             clauses["usage"] = _USAGES[word]
+        elif word == "POINTER":
+            clauses["pointer"] = True
+        elif word in _FLOATING:
+            clauses["floating"] = word
+        elif word in {"SIGN", "LEADING", "TRAILING"}:
+            place = take("IS").upper() if word == "SIGN" else word
+            if place not in {"LEADING", "TRAILING"}:
+                raise Unsupported(f"{where}: SIGN {place}")
+            if i >= len(rest) or rest[i].upper() != "SEPARATE":
+                raise Unsupported(f"{where}: SIGN {place} not SEPARATE")
+            i += 1
+            if i < len(rest) and rest[i].upper() == "CHARACTER":
+                i += 1
+            clauses["sign"] = place
         elif word in _UNSUPPORTED_USAGES:
             raise Unsupported(f"{where}: USAGE {word}")
         elif word == "DEPENDING" and "most" in clauses:
@@ -316,6 +348,8 @@ def _parse_entry(
             clauses["occurs"] = int(count)
             if i < len(rest) and rest[i].upper() == "TIMES":
                 i += 1
+            if i < len(rest) and rest[i].upper() == "DEPENDING":
+                clauses.setdefault("most", int(count))  # OCCURS 5 is 1 TO 5
         elif word == "REDEFINES":
             clauses["redefines"] = take().upper()
         elif word in ("VALUE", "VALUES"):
@@ -366,8 +400,19 @@ def parse_entries(
             last.conditions[name] = list(clauses.get("values", []))
             continue
         item = Item(level=level, name=name, line=line)
+        if "pointer" in clauses:
+            item.alnum, item.pointer = POINTER, True
+        if usage := clauses.get("floating"):
+            if not edited_as_text:
+                raise Unsupported(f"{where}: USAGE {usage}")
+            item.floating, item.alnum = _FLOATING[str(usage)]
         if "picture" in clauses:
             picture = str(clauses["picture"])
+            if sign := clauses.get("sign"):
+                if picture[:1].upper() != "S":
+                    raise Unsupported(f"{where}: SIGN of an item without one")
+                rest = picture[1:]
+                picture = f"+{rest}" if sign == "LEADING" else f"{rest}+"
             item.pic, item.alnum = _picture(picture, where, edited_as_text)
             upper = picture.upper()
             if item.alnum is not None and not re.search(r"[XA]", upper):

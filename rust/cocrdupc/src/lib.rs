@@ -481,7 +481,8 @@ impl Program<'_> {
             }
             c.set_cdemo_last_mapset(lit.lit_thismapset());
             c.set_cdemo_last_map(lit.lit_thismap());
-            self.cics.syncpoint(false);
+            let resp = self.cics.syncpoint(false);
+            self.cics.unhandled(resp)?;
             let resp = self.cics.xctl(c.cdemo_to_program(), c.as_bytes());
             self.cics.unhandled(resp)?;
             return Err(Leave::Ended);

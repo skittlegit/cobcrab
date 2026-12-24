@@ -5,6 +5,7 @@ H2: the inputs of a bound regulation rule, and intended changes."""
 
 from __future__ import annotations
 
+import random
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -533,3 +534,29 @@ def test_the_same_fix_without_a_change_is_caught(h2, name):
 def test_a_faithful_port_is_ready_with_a_decision_to_make(h2, name):
     v = h2[0][name, "faithful", False]
     assert v.ready and v.undecided() == ["rule"], _said(v)
+
+
+def test_a_parm_of_several_parts_varies_and_mostly_keeps_its_order():
+    """X11: a range, a step and a seed, as CBSA's BANKDATA has them."""
+
+    rng = random.Random(1)
+    assert scenarios.parts("1,10000,1") and not scenarios.parts("2022071800")
+    many = [scenarios.parm_like(rng, "1,10000,1,99").split(",") for _ in range(300)]
+    whole = [
+        [int(p) for p in m] for m in many if len(m) == 4 and all(p.isdigit() for p in m)
+    ]
+    ranges = [end - start for start, end, *_ in whole]
+    assert len(whole) > 100 and len(set(map(tuple, whole))) > 50
+    assert sum(0 <= r <= 12 for r in ranges) > len(ranges) * 0.6
+    assert min(ranges) < 0
+
+
+def test_a_run_the_original_did_not_finish_is_not_equal(monkeypatch, tmp_path):
+    """X11: with nothing to compare the shadow run once passed."""
+
+    monkeypatch.setattr(gate, "shadow_data", lambda *_: ({"IN": b""}, []))
+    monkeypatch.setattr(oracle, "record", lambda *_: ([], ["estate-data"]))
+    spec = SimpleNamespace(parm=None)
+    shadow, check = gate.shadow_check(None, spec, None, tmp_path, tmp_path)
+    assert (shadow, check.passed) == ([], False)
+    assert "did not finish" in check.detail

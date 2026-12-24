@@ -1,0 +1,13 @@
+[package]
+name = "cbsa"
+version = "0.1.0"
+description = "What the Rust ports of CBSA's programs share: the abend record, and the rows and statements of ACCOUNT and PROCTRAN"
+edition.workspace = true
+# Taken from CBSA's programs, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+abndproc = { path = "../abndproc" }

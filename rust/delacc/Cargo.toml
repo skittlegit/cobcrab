@@ -1,0 +1,17 @@
+[package]
+name = "delacc"
+version = "0.1.0"
+description = "CBSA's DELACC in Rust, which deletes an account, ported on its cobcrab scaffold and run on the CICS and Db2 models"
+edition.workspace = true
+# A translation of CBSA's DELACC.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+cbsa = { path = "../cbsa" }
+abndproc = { path = "../abndproc" }
+
+[dev-dependencies]
+serde_json = "1"

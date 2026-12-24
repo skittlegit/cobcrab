@@ -14,7 +14,14 @@
 //!
 //! `RESP=@n` and `RESP2=@n` name fullwords the response goes to.
 //! After an abend the program has an exit for (HANDLE ABEND LABEL),
-//! `CICSCALL` returns 1 and the translation goes to the label.
+//! `CICSCALL` returns 1 and the translation goes to the label; if only a
+//! program above it (LINK) has one, 2, and the program returns.
+//!
+//! LINK returns 3 if the program is there, and RUN if the child is to run:
+//! the translation then CALLs
+//! `CICSLINK`, a generated program, which asks `CICSDOWN` what to run,
+//! CALLs it and tells `CICSUP`, whose result is as `CICSCALL`'s.
+//!
 //! `HANDLED=A,B` lists the conditions a HANDLE CONDITION before the command
 //! branches on (the translation branches; the model only does not abend).
 //!
@@ -23,6 +30,11 @@
 //! batch program's run on tables of its own; an online one's on the
 //! session's.
 //!
+//! `cob_intr_random` is here in place of libcob's: FUNCTION RANDOM draws from
+//! the sequence the port draws from (`Cics::random`). `cob_move` is here too:
+//! it is libcob's, but for a floating-point item moved to a fixed-point one,
+//! which IBM's compiler rounds and libcob cuts (`Decimal::from_float`).
+//!
 //! A generated main program (`CICSMAIN`) calls `CICSNEXT` for the program
 //! to run, calls it, CANCELs it (so the next call gets fresh storage, as
 //! CICS gives each task), and asks again. At the end of the session the
@@ -30,6 +42,7 @@
 //! working directory, where `SESSION` and `CICS.TAB` are read from.
 
 use crate::{resp, Cics};
+use cobol_decimal::{Decimal, Random};
 use cobol_sql::{Database, Host, Into, Sqlca, Type};
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -148,6 +161,19 @@ impl Call<'_> {
             Value::Flag => None,
         }
     }
+    /// A fullword option's value.
+    unsafe fn fullword(&self, name: &str) -> Option<i32> {
+        match self.option(name)? {
+            Value::Data(n) if self.int(n + 1) == 4 => {
+                let p = self.args[*n] as *const [u8; 4];
+                Some(i32::from_be_bytes(p.read_unaligned()))
+            }
+            Value::Data(_) => panic!("{name} must be a fullword"),
+            Value::Int(n) => Some(self.int(*n) as i32),
+            Value::Text(t) => std::str::from_utf8(t).ok()?.parse().ok(),
+            Value::Flag => None,
+        }
+    }
     /// `name`'s bytes, cut to the length option if there is one.
     unsafe fn sized(&self, name: &str, length: &str) -> Vec<u8> {
         let mut data = self.bytes(name).unwrap_or_default();
@@ -172,11 +198,15 @@ impl Call<'_> {
             std::ptr::copy_nonoverlapping(data.as_ptr(), self.args[*n], len);
         }
     }
-    unsafe fn store_resp(&self, eib_resp: i32) {
+    unsafe fn store_resp(&self, eib: &crate::Eib) {
         for name in ["RESP", "RESP2"] {
             if let Some(Value::Data(n)) = self.option(name) {
                 assert_eq!(self.int(n + 1), 4, "{name} must be a fullword");
-                let value = if name == "RESP" { eib_resp } else { 0 };
+                let value = if name == "RESP" {
+                    eib.resp()
+                } else {
+                    eib.resp2()
+                };
                 std::ptr::copy_nonoverlapping(value.to_be_bytes().as_ptr(), self.args[*n], 4);
             }
         }
@@ -211,18 +241,101 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
         "RETURN" => {
             let transid = c.bytes("TRANSID");
             let commarea = c.sized("COMMAREA", "LENGTH");
-            cics.return_(transid.as_deref(), &commarea);
-            resp::NORMAL
+            cics.return_resp(transid.as_deref(), &commarea, c.has("IMMEDIATE"))
         }
         "XCTL" => {
             let program = c.bytes("PROGRAM").unwrap_or_default();
             cics.xctl(&program, &c.sized("COMMAREA", "LENGTH"))
         }
         "ABEND" => {
-            cics.abend(&c.bytes("ABCODE").unwrap_or_default());
+            let code = c.bytes("ABCODE").unwrap_or_default();
+            if c.has("CANCEL") {
+                cics.abend_cancel(&code);
+            } else {
+                cics.abend(&code);
+            }
+            resp::NORMAL
+        }
+        "LINK" => {
+            let program = c.bytes("PROGRAM").unwrap_or_default();
+            cics.begin_link(&program, &c.sized("COMMAREA", "LENGTH"))
+        }
+        "DELAY" => {
+            let time = c.bytes("SECONDS").or_else(|| c.bytes("INTERVAL"));
+            cics.delay(&time.unwrap_or_default())
+        }
+        "ENQ" => cics.enq(&c.sized("RESOURCE", "LENGTH")),
+        "DEQ" => cics.deq(&c.sized("RESOURCE", "LENGTH")),
+        "INQUIRE" if c.has("TERMINAL") => {
+            let mut to = 0;
+            let resp = cics.uctranst(&c.bytes("TERMINAL").unwrap_or_default(), &mut to);
+            if resp == resp::NORMAL {
+                c.store("UCTRANST", &to.to_be_bytes());
+            }
+            resp
+        }
+        "INQUIRE" if c.has("ASSOCIATION") => {
+            let origin = cics.origin();
+            for (option, value) in [
+                ("ODAPPLID", &origin.applid),
+                ("ODUSERID", &origin.userid),
+                ("ODFACILNAME", &origin.facilname),
+                ("ODNETWORKID", &origin.networkid),
+            ] {
+                c.store(option, value);
+            }
+            c.store("ODFACILTYPE", &origin.faciltype.to_be_bytes());
             resp::NORMAL
         }
         "INQUIRE" => cics.inquire_program(&c.bytes("PROGRAM").unwrap_or_default()),
+        "SET" => {
+            let terminal = c.bytes("TERMINAL").unwrap_or_default();
+            cics.set_uctranst(&terminal, c.fullword("UCTRANST").unwrap_or(0))
+        }
+        "BIF" => {
+            let mut field = c.area("FIELD", c.length("LENGTH")).unwrap_or_default();
+            let resp = cics.deedit(&mut field);
+            c.store("FIELD", &field);
+            resp
+        }
+        "RUN" => {
+            let transid = c.bytes("TRANSID").unwrap_or_default();
+            let channel = c.bytes("CHANNEL").unwrap_or_default();
+            let mut child = c.area("CHILD", None).unwrap_or_default();
+            let (resp, _) = cics.begin_run(&transid, &channel, &mut child);
+            c.store("CHILD", &child);
+            resp
+        }
+        "FETCH" => {
+            let (resp, fetched) = cics.fetch_any(c.has("NOSUSPEND"));
+            if let Some(child) = fetched {
+                c.store("ANY", &child.token);
+                c.store("CHANNEL", &child.channel);
+                c.store("COMPSTATUS", &child.status.to_be_bytes());
+                c.store("ABCODE", &child.abcode);
+            }
+            resp
+        }
+        "PUT" => {
+            let container = c.bytes("CONTAINER").unwrap_or_default();
+            let channel = c.bytes("CHANNEL").unwrap_or_default();
+            let mut from = c.bytes("FROM").unwrap_or_default();
+            if let Some(n) = c.fullword("FLENGTH") {
+                from.truncate(n.max(0) as usize);
+            }
+            cics.put_container(&container, &channel, &from)
+        }
+        "GET" => {
+            let container = c.bytes("CONTAINER").unwrap_or_default();
+            let channel = c.bytes("CHANNEL").unwrap_or_default();
+            let mut flength = c.fullword("FLENGTH").unwrap_or(i32::MAX);
+            let most = flength.max(0) as usize;
+            let mut into = c.area("INTO", Some(most)).unwrap_or_default();
+            let resp = cics.get_container(&container, &channel, &mut into, &mut flength);
+            c.store("INTO", &into);
+            c.store("FLENGTH", &flength.to_be_bytes());
+            resp
+        }
         "HANDLE" => {
             let what: Vec<&str> = c
                 .command
@@ -234,10 +347,7 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             cics.handle(&what.join(" "));
             resp::NORMAL
         }
-        "SYNCPOINT" => {
-            cics.syncpoint(c.has("ROLLBACK"));
-            resp::NORMAL
-        }
+        "SYNCPOINT" => cics.syncpoint(c.has("ROLLBACK")),
         "SEND" => {
             let from = c.sized("FROM", "LENGTH");
             let flags = c.flags(SEND_FLAGS);
@@ -245,6 +355,8 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
                 let map = c.bytes("MAP").unwrap_or_default();
                 let mapset = c.bytes("MAPSET").unwrap_or_default();
                 cics.send_map(&map, &mapset, &from, &flags)
+            } else if c.has("CONTROL") {
+                cics.send_control(&flags)
             } else {
                 cics.send_text(&from, c.has("TEXT"), &flags)
             }
@@ -260,7 +372,13 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
         "READ" => {
             let ridfld = c.sized("RIDFLD", "KEYLENGTH");
             let mut into = c.area("INTO", c.length("LENGTH")).unwrap_or_default();
-            let resp = cics.read(&dataset(), &ridfld, &mut into, c.has("UPDATE"));
+            let resp = if let Some(mut token) = c.area("TOKEN", None) {
+                let resp = cics.read_token(&dataset(), &ridfld, &mut into, &mut token);
+                c.store("TOKEN", &token);
+                resp
+            } else {
+                cics.read(&dataset(), &ridfld, &mut into, c.has("UPDATE"))
+            };
             c.store("INTO", &into);
             resp
         }
@@ -285,6 +403,12 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             let ridfld = c.sized("RIDFLD", "KEYLENGTH");
             cics.write(&dataset(), &ridfld, &c.sized("FROM", "LENGTH"))
         }
+        "REWRITE" if c.has("TOKEN") => {
+            panic!("REWRITE TOKEN is not in the model")
+        }
+        "DELETE" if c.has("TOKEN") => {
+            cics.delete_token(&dataset(), &c.bytes("TOKEN").unwrap_or_default())
+        }
         "REWRITE" => cics.rewrite(&dataset(), &c.sized("FROM", "LENGTH")),
         "DELETE" => {
             let ridfld = c.has("RIDFLD").then(|| c.sized("RIDFLD", "KEYLENGTH"));
@@ -295,7 +419,10 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             cics.writeq_td(&queue, &c.sized("FROM", "LENGTH"))
         }
         "ASSIGN" => {
-            let what = if c.has("APPLID") { "APPLID" } else { "SYSID" };
+            let known = ["APPLID", "SYSID", "PROGRAM", "ABCODE"];
+            let [what] = c.flags(&known)[..] else {
+                panic!("ASSIGN of other than one of {known:?}");
+            };
             let mut into = c.area(what, None).unwrap_or_default();
             let resp = cics.assign(what, &mut into);
             c.store(what, &into);
@@ -317,6 +444,17 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             if let Some(mut date) = c.area("MMDDYY", None) {
                 let resp = cics.formattime_mmddyy(&mut date, sep("DATESEP"));
                 c.store("MMDDYY", &date);
+                return resp;
+            }
+            if c.has("DDMMYYYY") {
+                let mut date = c.area("DDMMYYYY", None);
+                let mut time = c.area("TIME", None);
+                let resp = cics.formattime_ddmmyyyy(
+                    date.as_deref_mut().map(|d| (d, sep("DATESEP"))),
+                    time.as_deref_mut().map(|t| (t, sep("TIMESEP"))),
+                );
+                c.store("DDMMYYYY", &date.unwrap_or_default());
+                c.store("TIME", &time.unwrap_or_default());
                 return resp;
             }
             let mut date = c.area("YYYYMMDD", None);
@@ -350,9 +488,7 @@ pub unsafe extern "C" fn CICSNEXT(eib: *mut u8, commarea: *mut u8, program: *mut
     let state = guard.get_or_insert_with(load);
     let name = match state.cics.next_program() {
         Some((name, area)) => {
-            let n = area.len().min(32_767);
-            std::ptr::copy_nonoverlapping(area.as_ptr(), commarea, n);
-            std::ptr::write_bytes(commarea.add(n), 0, 32_767 - n);
+            give(&area, commarea);
             name
         }
         None => {
@@ -365,6 +501,70 @@ pub unsafe extern "C" fn CICSNEXT(eib: *mut u8, commarea: *mut u8, program: *mut
     std::ptr::copy_nonoverlapping(padded.as_ptr(), program, 8);
     std::ptr::copy_nonoverlapping(state.cics.eib.0.as_ptr(), eib, crate::Eib::LEN);
     0
+}
+
+/// Copy a program's commarea into a generated program's 32,767 bytes, the
+/// rest low-values.
+unsafe fn give(area: &[u8], commarea: *mut u8) {
+    let n = area.len().min(32_767);
+    std::ptr::copy_nonoverlapping(area.as_ptr(), commarea, n);
+    std::ptr::write_bytes(commarea.add(n), 0, 32_767 - n);
+}
+
+/// The program a LINK runs: its name, its EIB and its commarea.
+///
+/// # Safety
+///
+/// The pointers are CICSLINK's DFHEIBLK, PIC X(32767) and PIC X(8).
+#[no_mangle]
+pub unsafe extern "C" fn CICSDOWN(eib: *mut u8, commarea: *mut u8, program: *mut u8) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let cics = &guard.as_mut().expect("CICSNEXT runs first").cics;
+    give(&cics.given_back, commarea);
+    let mut name = cics.program.clone().into_bytes();
+    name.resize(8, b' ');
+    std::ptr::copy_nonoverlapping(name.as_ptr(), program, 8);
+    std::ptr::copy_nonoverlapping(cics.eib.0.as_ptr(), eib, crate::Eib::LEN);
+    0
+}
+
+/// The program a LINK ran is over: its commarea goes back to the program
+/// above, `caller`'s, if it has one. The result is `CICSCALL`'s.
+///
+/// # Safety
+///
+/// `eib` and `caller` are those of the program that LINKed, `commarea`
+/// CICSLINK's PIC X(32767); `caller` is as long as the LINK said.
+#[no_mangle]
+pub unsafe extern "C" fn CICSUP(eib: *mut u8, commarea: *const u8, caller: *mut u8) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let cics = &mut guard.as_mut().expect("CICSNEXT runs first").cics;
+    let length = cics.levels.last().map_or(0, |level| level.passed);
+    let area = std::slice::from_raw_parts(commarea, length);
+    if length > 0 {
+        std::ptr::copy_nonoverlapping(area.as_ptr(), caller, length);
+    }
+    cics.unlink(area);
+    std::ptr::copy_nonoverlapping(cics.eib.0.as_ptr(), eib, crate::Eib::LEN);
+    match cics.abending() {
+        Some(_) => after_abend(cics),
+        None => 0,
+    }
+}
+
+/// Where a program goes after an abend: 1, to its exit; 2, back to the
+/// program above, which has one or leads to one. With none, the task and
+/// the session are over.
+unsafe fn after_abend(cics: &mut Cics) -> i32 {
+    if cics.take_abend_exit() {
+        return 1;
+    }
+    if cics.exit_above() {
+        return 2;
+    }
+    let _ = cics.next_program();
+    finish(cics);
+    std::process::exit(0);
 }
 
 /// The subprogram `program` a session runs alone has returned `code`;
@@ -411,6 +611,29 @@ pub unsafe extern "C" fn CEEDAYS(
     let (day, token) = state.cics.ceedays(text(date), text(picture));
     std::ptr::copy_nonoverlapping(day.as_ptr(), lilian, 4);
     std::ptr::copy_nonoverlapping(token.as_ptr(), feedback, 12);
+    0
+}
+
+/// The Language Environment service (`le`): a fullword, a COMP-2, 17
+/// characters and a 12-byte feedback code.
+///
+/// # Safety
+///
+/// The pointers are what a program CALLs CEELOCT with, as IBM declares them.
+#[no_mangle]
+pub unsafe extern "C" fn CEELOCT(
+    lilian: *mut u8,
+    seconds: *mut f64,
+    gregorian: *mut u8,
+    feedback: *mut u8,
+) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.as_mut().expect("CICSNEXT runs first");
+    let now = state.cics.ceeloct();
+    std::ptr::copy_nonoverlapping(now.lilian.as_ptr(), lilian, 4);
+    seconds.write_unaligned(now.seconds);
+    std::ptr::copy_nonoverlapping(now.gregorian.as_ptr(), gregorian, 17);
+    std::ptr::copy_nonoverlapping(now.feedback.as_ptr(), feedback, 12);
     0
 }
 
@@ -630,18 +853,129 @@ pub unsafe extern "C" fn CICSCALL(
         command: &command,
         args: &args,
     };
+    let depth = state.cics.levels.len();
     let resp = dispatch(&mut state.cics, &call);
-    call.store_resp(resp);
+    call.store_resp(&state.cics.eib);
     std::ptr::copy_nonoverlapping(state.cics.eib.0.as_ptr(), eib, crate::Eib::LEN);
     let abends = !call.handled(resp) && state.cics.unhandled(resp).is_err();
-    if state.cics.take_abend_exit() {
-        return 1;
+    let abends = abends || (command.name == "LINK" && state.cics.abending().is_some());
+    if abends || command.name == "ABEND" {
+        return after_abend(&mut state.cics);
     }
-    if abends {
-        // CICS abends the task; the session ends with it.
-        let _ = state.cics.next_program();
-        finish(&state.cics);
-        std::process::exit(0);
+    if state.cics.levels.len() > depth {
+        return 3; // LINK or RUN: the program at the new level runs
     }
     0
+}
+
+/// libcob's `cob_field_attr` and `cob_field` (its `common.h`).
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub struct CobAttr {
+    kind: u16,
+    digits: u16,
+    scale: i16,
+    flags: u16,
+    picture: *const std::ffi::c_void,
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+pub struct CobField {
+    size: usize,
+    data: *mut u8,
+    attr: *const CobAttr,
+}
+
+#[cfg(target_os = "linux")]
+extern "C" {
+    fn dlsym(handle: *mut std::ffi::c_void, symbol: *const u8) -> *mut std::ffi::c_void;
+}
+
+/// MOVE in the original, where it is a call: libcob's, but that a COMP-1 or
+/// COMP-2 item is rounded to the places of a fixed-point one first. (IBM's
+/// also keeps only 9 digits of a COMP-1, or 18 of a COMP-2, in a longer
+/// item; no program here has one.)
+///
+/// # Safety
+///
+/// cobc's generated code and libcob call it, with fields of theirs.
+#[cfg(target_os = "linux")]
+#[no_mangle]
+pub unsafe extern "C" fn cob_move(from: *mut CobField, to: *mut CobField) {
+    type Move = unsafe extern "C" fn(*mut CobField, *mut CobField);
+    static LIBCOB: std::sync::OnceLock<Move> = std::sync::OnceLock::new();
+    let libcob = LIBCOB.get_or_init(|| {
+        const RTLD_NEXT: isize = -1;
+        let found = dlsym(RTLD_NEXT as *mut _, c"cob_move".as_ptr().cast());
+        assert!(!found.is_null(), "libcob has cob_move");
+        std::mem::transmute::<*mut std::ffi::c_void, Move>(found)
+    });
+    let (source, target) = (&*from, &*to);
+    let (kind, into) = ((*source.attr).kind, (*target.attr).kind);
+    let value = match kind {
+        0x13 => f64::from(source.data.cast::<f32>().read_unaligned()),
+        0x14 => source.data.cast::<f64>().read_unaligned(),
+        _ => return libcob(from, to),
+    };
+    // DISPLAY, COMP, COMP-3, COMP-5 or numeric edited.
+    let rounded = matches!(into, 0x10 | 0x11 | 0x12 | 0x1B | 0x24)
+        .then(|| Decimal::from_float(value, i64::from((*target.attr).scale)))
+        .and_then(|d| i64::try_from(d.value()).ok());
+    let Some(mut number) = rounded else {
+        return libcob(from, to);
+    };
+    let attr = CobAttr {
+        kind: 0x11, // COB_TYPE_NUMERIC_BINARY, COB_FLAG_HAVE_SIGN | REAL_BINARY
+        digits: 18,
+        scale: (*target.attr).scale,
+        flags: 0x41,
+        picture: std::ptr::null(),
+    };
+    let mut field = CobField {
+        size: 8,
+        data: (&raw mut number).cast(),
+        attr: &attr,
+    };
+    libcob(&mut field, to);
+}
+
+/// Where a batch program's FUNCTION RANDOM is.
+static RANDOM: Mutex<Random> = Mutex::new(Random::new());
+
+/// FUNCTION RANDOM in the original, instead of libcob's: a PIC V9(9).
+///
+/// # Safety
+///
+/// cobc's generated code calls it: `params` is 1 if there is a seed. libcob
+/// declares it `(int, ...)`; its one argument comes as a fixed one's would.
+#[cfg(target_os = "linux")]
+#[no_mangle]
+pub unsafe extern "C" fn cob_intr_random(params: i32, seed: *mut CobField) -> *mut CobField {
+    // Its number, whatever its USAGE, as libcob reads it: looked up when run,
+    // so that a port, which has no libcob, links.
+    let seed = (params > 0).then(|| {
+        let found = dlsym(std::ptr::null_mut(), c"cob_get_llint".as_ptr().cast());
+        assert!(!found.is_null(), "libcob has cob_get_llint");
+        let number: extern "C" fn(*mut CobField) -> i64 = std::mem::transmute(found);
+        number(seed)
+    });
+    let number = match STATE.lock().unwrap().as_mut() {
+        Some(state) => state.cics.random(seed),
+        None => RANDOM.lock().unwrap().next(seed), // a batch program
+    };
+    let digits = format!("{number:09}").into_bytes();
+    let attr = Box::new(CobAttr {
+        kind: 0x10, // COB_TYPE_NUMERIC_DISPLAY
+        digits: 9,
+        scale: 9,
+        flags: 0,
+        picture: std::ptr::null(),
+    });
+    let field = CobField {
+        size: digits.len(),
+        data: digits.leak().as_mut_ptr(),
+        attr: Box::leak(attr),
+    };
+    Box::leak(Box::new(field))
 }

@@ -102,16 +102,19 @@ class Table:
         return layout
 
     @property
-    def key_length(self) -> int:
-        """Its primary key is its first columns, so an image's records have
-        their key first."""
+    def key_span(self) -> tuple[int, int]:
+        """Where its rows' key is in its image's records, and how long; a
+        table without one has none, and may have two rows alike."""
 
-        names = [c.name for c in self.columns[: len(self.key)]]
-        if not self.key or names != self.key:
-            raise SqlError(f"{self.name}: its primary key is not its first columns")
-        last = _cobol(self.key[-1])
-        x = next(x for x in self.layout.fields() if x.base == last)
-        return x.offset + x.length
+        if not self.key:
+            return 0, 0
+        names = [c.name for c in self.columns]
+        first = names.index(self.key[0])
+        if names[first : first + len(self.key)] != self.key:
+            raise SqlError(f"{self.name}: its key's columns are not side by side")
+        spans = {x.base: x for x in self.layout.fields()}
+        start, last = spans[_cobol(self.key[0])], spans[_cobol(self.key[-1])]
+        return start.offset, last.offset + last.length - start.offset
 
     def definition(self, image: str) -> str:
         """What ``cobol_sql::Db::parse`` reads; ``image``: "-" if stopped."""
@@ -210,16 +213,44 @@ def _tables(text: str, where: str) -> dict[str, Table]:
     return out
 
 
+_UNIQUE = re.compile(r"\bCREATE UNIQUE INDEX [\w.]+ ON ([\w.]+) ?\(([^)]*)\)")
+
+
+def _unique(text: str) -> list[tuple[str, list[str]]]:
+    """The unique indexes: their tables, and their columns."""
+
+    found = _UNIQUE.findall(" ".join(text.upper().split()))
+    return [(m[0], [c.split(" ")[0] for c in _split(m[1])]) for m in found]
+
+
+def _statements(scanned: estate.Estate) -> list[tuple[str, str]]:
+    """Every member that may define tables, and where it is: DDL members,
+    control statements, and those in a job's stream."""
+
+    out = [(f.text, f.rel) for f in [*scanned.ddl, *scanned.controls.values()]]
+    for job in scanned.jobs:
+        for step in job.steps:
+            for dd in step.dds.values():
+                if dd.instream:
+                    out.append(("\n".join(dd.instream), f"{step.file}:{step.line}"))
+    return [(_uncommented(text), where) for text, where in out]
+
+
 def tables(scanned: estate.Estate) -> dict[str, Table]:
     """The estate's tables by name: from its DDL members, else from the
-    control statements a job gives Db2."""
+    control statements a job gives Db2. A table without a primary key has
+    that of a unique index, which keeps its rows apart as one would."""
 
     out: dict[str, Table] = {}
-    for f in [*scanned.ddl, *scanned.controls.values()]:
-        if "CREATE TABLE" not in f.text.upper():
-            continue
-        for name, table in _tables(_uncommented(f.text), f.rel).items():
-            out.setdefault(name, table)
+    found = _statements(scanned)
+    for text, where in found:
+        if "CREATE TABLE" in text.upper():
+            for name, table in _tables(text, where).items():
+                out.setdefault(name, table)
+    for text, _ in found:
+        for name, columns in _unique(text):
+            if name in out and not out[name].key:
+                out[name].key = columns
     return out
 
 
@@ -252,7 +283,8 @@ def valid(found: list[Table], images: dict[str, bytes]) -> dict[str, bytes]:
                 row[here] = _value(c.type, bytes(row[here]))
             for _, columns, parent, parents in table.foreign:
                 _follow(row, n, spans, columns, parents, order, parent, out)
-            key = bytes(row[: table.key_length])
+            start, length = table.key_span
+            key = bytes(row[start : start + length]) or n.to_bytes(8, "big")
             rows.setdefault(key, bytes(row))
         out[table.short] = b"".join(rows[k] for k in sorted(rows))
     return out
@@ -402,6 +434,11 @@ def _read(text: str, cursors: dict[str, str]) -> tuple[str, list[str], list[str]
         if name not in cursors:
             raise SqlError(f"OPEN {name}: no DECLARE CURSOR")
         text = f"OPEN {name} FOR {cursors[name]}"
+    # What changes nothing here: every cursor is read only, or not used to
+    # change a row; WORK is a word COMMIT may have.
+    text = re.sub(r" FOR (?:FETCH|READ) ONLY$", "", text)
+    text = re.sub(r"^(COMMIT|ROLLBACK) WORK$", r"\1", text)
+    text = re.sub(r"^FETCH (?:NEXT )?FROM ", "FETCH ", text)
     text, hosts = _marked(text)
     words = set(re.findall(r"[A-Z][A-Z0-9_]*", re.sub(r"'[^']*'", "", text)))
     called = set(re.findall(r"\b([A-Z][A-Z0-9_]*) ?\(", re.sub(r"'[^']*'", "", text)))
@@ -415,6 +452,7 @@ def _read(text: str, cursors: dict[str, str]) -> tuple[str, list[str], list[str]
     return text, hosts, into
 
 
+_SQLDA = re.compile(r"\b(?:SQLDA|SQLDAID|SQLDABC|SQLN|SQLD|SQLVAR)\b", re.I)
 _CURSOR = re.compile(r"DECLARE ([A-Z0-9-]+) CURSOR FOR (SELECT .*)")
 
 
@@ -442,6 +480,10 @@ def _translate(
             if b.suffix.strip() == ".":
                 b.suffix = ""
             call = f"COPY {m[1]}."
+            if m[1] == "SQLDA":  # for dynamic SQL, which is not modelled
+                if len(_SQLDA.findall(text)) > 1:
+                    raise SqlError(f"{file}:{b.first + 1}: a use of SQLDA")
+                call = ""
         elif re.match(r"DECLARE .* TABLE\b", statement) or _CURSOR.match(statement):
             here = procedure is not None and b.first > procedure
             call = "CONTINUE" if here else ""
@@ -475,9 +517,7 @@ def prepare(scanned: estate.Estate, p: estate.Program) -> Prepared:
     texts = {p.source.rel: p.source.text}
     for c in p.copies:
         if c.resolved and c.resolved not in texts:
-            texts[c.resolved] = (scanned.root / c.resolved).read_text(
-                encoding="latin-1"
-            )
+            texts[c.resolved] = scanned.library.files[c.name].text
     texts = {
         rel: cics.strip_columns(text)
         for rel, text in texts.items()
@@ -508,12 +548,15 @@ def prepare(scanned: estate.Estate, p: estate.Program) -> Prepared:
         for name in s.hosts + s.into:
             if name not in types:
                 raise SqlError(f"{s.file}:{s.line}: no host variable {name}")
+    known = tables(scanned)
+    for s in statements:
+        s.text = _TABLE.sub(lambda m: m[1] + _qualified(m[2], known), s.text)
     return Prepared(
         source,
         {Path(rel).name: text for rel, text in translated.items()},
         statements,
         types,
-        _used(tables(scanned), statements),
+        _used(known, statements),
     )
 
 
@@ -524,13 +567,24 @@ def definitions(found: list[Table]) -> str:
     return "".join(t.definition(t.short) for t in found)
 
 
+_TABLE = re.compile(r"\b(FROM |INSERT INTO |^UPDATE )([\w.]+)")
+
+
+def _qualified(name: str, known: dict[str, Table]) -> str:
+    """A table's whole name: one without its schema gets it from the BIND's
+    QUALIFIER, here from the one table called that."""
+
+    found = [t.name for t in known.values() if t.short == name]
+    return found[0] if "." not in name and len(found) == 1 else name
+
+
 def _used(known: dict[str, Table], statements: list[Statement]) -> list[Table]:
     """The tables the statements name, those with a foreign key to one, and
     the parents of any."""
 
     names: list[str] = []
     for s in statements:
-        for name in re.findall(r"\b(?:FROM|INSERT INTO|UPDATE) ([\w.]+)", s.text):
+        for _, name in _TABLE.findall(s.text):
             if name != DUMMY and name not in names:
                 names.append(name)
                 if name not in known:
@@ -545,7 +599,8 @@ def _used(known: dict[str, Table], statements: list[Statement]) -> list[Table]:
 
 def source_files(p: Prepared, name: str, dirs: list[Path], work: Path) -> Path:
     """The translated source and every copybook it may COPY, under ``work``,
-    for cobc with ``FLAGS`` and ``-I <work>/copy``: the source."""
+    for cobc with ``FLAGS`` and ``-I <work>/copy``: the source, in a folder
+    of its own, or cobc would take it for a copybook of its name."""
 
     from . import cics
 
@@ -555,7 +610,8 @@ def source_files(p: Prepared, name: str, dirs: list[Path], work: Path) -> Path:
         text = cics.strip_columns(f.read_text(encoding="latin-1"))
         (copies / f.name).write_text(text, encoding="latin-1", newline="\n")
     copybook_files(p, copies)
-    source = work / f"{name}.cbl"
+    source = work / "cbl" / f"{name}.cbl"
+    source.parent.mkdir(exist_ok=True)
     source.write_text(p.source, encoding="latin-1", newline="\n")
     return source
 

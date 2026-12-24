@@ -12,7 +12,9 @@
 //!
 //! - tables are held in memory, defined by the estate's DDL: columns, the
 //!   primary key, and foreign keys (which RESTRICT);
-//! - SQLCODEs: 0; +100 (no row); -302, -311 (a host variable that does not
+//! - a DATE column takes a string in IBM's ISO, USA or EUR form and gives it
+//!   back in ISO form, the installation's default;
+//! - SQLCODEs: 0; +100 (no row); -180, -181 (a string that is no date); -302, -311 (a host variable that does not
 //!   fit); -304 (a number out of its host variable's range); -305 (NULL
 //!   without an indicator); -310 (a decimal host variable whose bytes are
 //!   none); -407 (NULL in a NOT NULL column); -501, -502 (a cursor not
@@ -30,8 +32,10 @@
 //!   digits; in CardDemo's EBCDIC tables they sort before them;
 //! - LIKE has blanks count, as is Db2's default, and no ESCAPE;
 //! - an image of a table has no indicators, so it cannot hold a NULL;
-//! - rows without an ORDER BY come in primary key order, which Db2 does not
-//!   promise;
+//! - rows without an ORDER BY come in primary key order, or in the order they
+//!   were inserted if the table has no key; Db2 promises neither;
+//! - a session can make the nth statement fail with an SQLCODE (`fault`): a
+//!   resource not available, -904, or a deadlock, -911, which rolls back;
 //! - a VARCHAR host variable keeps its bytes past the length a FETCH sets.
 //!   Db2 leaves them undefined;
 //! - in the SQLCA: SQLCODE, SQLSTATE, the message's tokens (SQLERRM; a RID is
@@ -100,6 +104,29 @@ impl<'a> Into<'a> {
     }
 }
 
+/// The host variables a statement reads, or sets, that lie one after the
+/// other in a record, as a table's usually do: one of each type.
+pub fn hosts<'a>(mut record: &'a [u8], types: &[Type]) -> Vec<Host<'a>> {
+    let mut out = Vec::new();
+    for &type_ in types {
+        let (item, rest) = record.split_at(type_.width());
+        out.push(Host(type_, item));
+        record = rest;
+    }
+    out
+}
+
+/// `hosts`, to set them.
+pub fn row<'a>(mut record: &'a mut [u8], types: &[Type]) -> Vec<Into<'a>> {
+    let mut out = Vec::new();
+    for &type_ in types {
+        let (item, rest) = record.split_at_mut(type_.width());
+        out.push(Into(type_, item));
+        record = rest;
+    }
+    out
+}
+
 /// The SQLCA, laid out as `sql/SQLCA.cpy` declares it (after IBM's).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sqlca(pub [u8; Sqlca::LEN]);
@@ -159,6 +186,7 @@ impl Sqlca {
             0 if cut => "01004",
             0 => "00000",
             100 => "02000",
+            -180 | -181 => "22007",
             -302 => "22001",
             -304 => "22003",
             -305 => "22002",
@@ -199,14 +227,25 @@ pub struct Foreign {
 }
 
 type Row = Vec<Value>;
+/// A row's place in its table: its key's columns, as bytes that sort.
+type Key = Vec<Vec<u8>>;
 
 #[derive(Clone, Debug, Default)]
 pub struct Table {
     pub name: String,
     pub columns: Vec<Column>,
     pub foreign: Vec<Foreign>,
-    /// By primary key; None for a table that is stopped.
-    rows: Option<BTreeMap<Vec<Vec<u8>>, Row>>,
+    /// By primary key, or by when they were inserted if there is none; None
+    /// for a table that is stopped.
+    rows: Option<BTreeMap<Key, Row>>,
+}
+
+/// The key of the next row of a table without one.
+fn next(rows: &BTreeMap<Key, Row>) -> Key {
+    let last = rows.keys().next_back().map_or(0, |k| {
+        u64::from_be_bytes(k[0].as_slice().try_into().expect("a row's number"))
+    });
+    vec![(last + 1).to_be_bytes().to_vec()]
 }
 
 impl Table {
@@ -222,7 +261,8 @@ impl Table {
         self.name.rsplit('.').next().unwrap_or(&self.name)
     }
 
-    fn key(&self, row: &Row) -> Vec<Vec<u8>> {
+    /// A row's key; empty in a table without one.
+    fn key(&self, row: &Row) -> Key {
         let columns = self.columns.iter().zip(row).filter(|(c, _)| c.key);
         columns.map(|(c, v)| sortable(c.ty, v)).collect()
     }
@@ -251,7 +291,11 @@ impl Table {
                 let value = c.ty.read(bytes);
                 row.push(value.map_err(|e| format!("{} {}: SQLCODE {e}", self.name, c.name))?);
             }
-            if rows.insert(self.key(&row), row).is_some() {
+            let key = match self.key(&row) {
+                key if key.is_empty() => next(&rows),
+                key => key,
+            };
+            if rows.insert(key, row).is_some() {
                 return Err(format!("{}: two rows with one key", self.name));
             }
         }
@@ -309,10 +353,15 @@ pub enum Around {
 #[derive(Default)]
 pub struct Db {
     tables: BTreeMap<String, Table>,
-    /// The tables' rows at the last commit.
-    committed: BTreeMap<String, Table>,
+    /// What each change since the last commit put aside, in order: the row
+    /// there was at that key of that table, or None.
+    changes: Vec<(String, Key, Option<Row>)>,
     cursors: BTreeMap<String, Cursor>,
     pub around: Around,
+    /// Statements that fail: which (the first is 1), and with what SQLCODE.
+    pub faults: BTreeMap<usize, i32>,
+    /// The statements run so far.
+    count: usize,
     /// CURRENT DATE: `YYYY-MM-DD`.
     pub today: String,
     pub sqlca: Sqlca,
@@ -325,6 +374,7 @@ const RID: &str = "0000000201";
 /// Reason codes and the type of a table space, as Db2 names them.
 const STOPPED: &str = "00C90081";
 const TIMEOUT: &str = "00C9008E";
+const DEADLOCK: &str = "00C90088";
 const TABLE_SPACE: &str = "00000200";
 
 fn failed<T>(code: i32, tokens: &[&str]) -> Result<T, Failed> {
@@ -430,15 +480,16 @@ impl Given<'_> {
         })
     }
 
-    fn chosen(&self, filter: &Option<Condition>, table: &Table) -> Result<Vec<Row>, Failed> {
+    /// The rows a WHERE takes, each with its key in `rows`.
+    fn chosen(&self, filter: &Option<Condition>, table: &Table) -> Result<Vec<(Key, Row)>, Failed> {
         let mut out = Vec::new();
-        for row in table.rows.iter().flat_map(|r| r.values()) {
+        for (key, row) in table.rows.iter().flatten() {
             let here = match filter {
                 Some(c) => self.holds(c, table, row)? == Some(true),
                 None => true,
             };
             if here {
-                out.push(row.clone());
+                out.push((key.clone(), row.clone()));
             }
         }
         Ok(out)
@@ -612,6 +663,32 @@ fn timestamp(text: &[u8], format: &str, today: &str) -> Option<String> {
         .then(|| format!("{y:04}-{mo:02}-{d:02}-{h:02}.{mi:02}.{s:02}.{n:06}"))
 }
 
+/// A date as a DATE column holds it, `YYYY-MM-DD`, from a string in IBM's ISO
+/// (that), USA (`MM/DD/YYYY`) or EUR (`DD.MM.YYYY`) form. `Err`: the SQLCODE
+/// of a string in none of them, or of a date there is not.
+fn date(text: &[u8]) -> Result<String, i32> {
+    let text = std::str::from_utf8(text).map_err(|_| -180)?;
+    let text = text.trim_matches(' ');
+    let format = match (text.get(2..3), text.get(4..5)) {
+        (Some("."), _) => "DD.MM.YYYY",
+        (Some("/"), _) => "MM/DD/YYYY",
+        (_, Some("-")) => "YYYY-MM-DD",
+        _ => return Err(-180),
+    };
+    let digits = |(c, f): (char, char)| {
+        if f.is_ascii_uppercase() {
+            c.is_ascii_digit()
+        } else {
+            c == f
+        }
+    };
+    if text.len() != 10 || !text.chars().zip(format.chars()).all(digits) {
+        return Err(-180);
+    }
+    let made = timestamp(text.as_bytes(), format, "").ok_or(-181)?;
+    Ok(made[..10].to_string())
+}
+
 impl Db {
     /// The database's definition, a line for each table, column and foreign
     /// key, and one for what else is going on in Db2:
@@ -621,6 +698,7 @@ impl Db {
     /// column C CHAR 2 key        the last table's: key, null or required
     /// foreign F C1,C2 PARENT P1,P2
     /// db2 locked                 or down
+    /// db2 fault 3 -904           the third statement fails, -904 or -911
     /// ```
     ///
     /// `image` reads an image by its name.
@@ -638,6 +716,10 @@ impl Db {
                 [] => {}
                 ["db2", "locked"] => db.around = Around::Locked,
                 ["db2", "down"] => db.around = Around::Down,
+                ["db2", "fault", n, code @ ("-904" | "-911")] => {
+                    let n = n.parse().map_err(|_| bad())?;
+                    db.faults.insert(n, code.parse().map_err(|_| bad())?);
+                }
                 ["table", name, file] => {
                     let table = Table {
                         name: name.to_string(),
@@ -672,7 +754,6 @@ impl Db {
             }
             db.tables.insert(table.name.clone(), table);
         }
-        db.committed = db.tables.clone();
         Ok(db)
     }
 
@@ -686,13 +767,34 @@ impl Db {
     }
 
     pub fn commit(&mut self) {
-        self.committed = self.tables.clone();
+        self.changes.clear();
         self.cursors.clear();
     }
 
     pub fn rollback(&mut self) {
-        self.tables = self.committed.clone();
+        self.undo(0);
         self.cursors.clear();
+    }
+
+    /// Take back every change but the first `kept` since the last commit.
+    fn undo(&mut self, kept: usize) {
+        for (table, key, row) in self.changes.split_off(kept).into_iter().rev() {
+            match row {
+                Some(row) => self.rows(&table).insert(key, row),
+                None => self.rows(&table).remove(&key),
+            };
+        }
+    }
+
+    /// Put `row` at `key`, or nothing there; whether there was a row.
+    fn change(&mut self, table: &str, key: Key, row: Option<Row>) -> bool {
+        let before = match row {
+            Some(row) => self.rows(table).insert(key.clone(), row),
+            None => self.rows(table).remove(&key),
+        };
+        let there = before.is_some();
+        self.changes.push((table.to_string(), key, before));
+        there
     }
 
     /// Run one statement: `hosts` are the values of its `?`s, `into` where a
@@ -714,10 +816,14 @@ impl Db {
             }));
         }
         let mut line = format!("SQL {}", given.statement(&statement));
-        let done = match (self.around, unread) {
-            (Around::Down, _) => failed(-923, &["Db2 - CICS attachment not up"]),
-            (_, Some(why)) => Err(why),
-            (_, None) => self.perform(statement, &given),
+        self.count += 1;
+        let fault = self.faults.get(&self.count).copied();
+        let done = match (self.around, fault, unread) {
+            (Around::Down, _, _) => failed(-923, &["Db2 - CICS attachment not up"]),
+            (_, Some(-911), _) => failed(-911, &[DEADLOCK, TABLE_SPACE, "A TABLE"]),
+            (_, Some(code), _) => failed(code, &[STOPPED, TABLE_SPACE, "A TABLE"]),
+            (_, _, Some(why)) => Err(why),
+            (_, _, None) => self.perform(statement, &given),
         };
         let mut rows = 0;
         let mut cut = false;
@@ -743,7 +849,7 @@ impl Db {
                 let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
                 if code == -911 {
                     self.rollback();
-                    rows = i32::from_str_radix(TIMEOUT, 16).expect("a reason code");
+                    rows = i32::from_str_radix(tokens[0], 16).expect("a reason code");
                 }
                 self.sqlca.set(code, &tokens, rows, false);
             }
@@ -836,12 +942,15 @@ impl Db {
                     return failed(-407, &[&c.0.name]);
                 }
                 self.parents_of(t, &row)?;
-                let key = t.key(&row);
+                let mut key = t.key(&row);
                 let rows = self.rows(&table);
+                if key.is_empty() {
+                    key = next(rows);
+                }
                 if rows.contains_key(&key) {
                     return failed(-803, &[&table, RID]);
                 }
-                rows.insert(key, row);
+                self.change(&table, key, Some(row));
                 Ok(Done::Changed(1))
             }
             Statement::Update {
@@ -851,7 +960,7 @@ impl Db {
             } => {
                 let t = self.table(&table, true)?;
                 let mut changed = Vec::new();
-                for old in given.chosen(&filter, t)? {
+                for (at, old) in given.chosen(&filter, t)? {
                     let mut new = old.clone();
                     for (column, x) in &sets {
                         let n = t.column(column);
@@ -866,45 +975,55 @@ impl Db {
                             return failed(-531, &[&name]);
                         }
                     }
-                    changed.push((t.key(&old), t.key(&new), new));
+                    let key = match t.key(&new) {
+                        key if key.is_empty() => at.clone(),
+                        key => key,
+                    };
+                    changed.push((at, key, new));
                 }
-                let mut rows = t.rows.clone().expect("a table that is there");
+                let before = self.changes.len();
                 for (old, _, _) in &changed {
-                    rows.remove(old);
+                    self.change(&table, old.clone(), None);
                 }
                 let count = changed.len();
                 for (_, key, row) in changed {
-                    if rows.insert(key, row).is_some() {
+                    if self.change(&table, key, Some(row)) {
+                        self.undo(before);
                         return failed(-803, &[&table, RID]);
                     }
                 }
-                *self.rows(&table) = rows;
                 Ok(Done::Changed(count as i32))
             }
             Statement::Delete { table, filter } => {
                 let t = self.table(&table, true)?;
                 let gone = given.chosen(&filter, t)?;
-                for row in &gone {
+                for (_, row) in &gone {
                     if let Some(name) = self.child_of(t, row) {
                         return failed(-532, &[&name, RID]);
                     }
                 }
-                let keys: Vec<_> = gone.iter().map(|row| t.key(row)).collect();
-                for key in &keys {
-                    self.rows(&table).remove(key);
+                let count = gone.len();
+                for (key, _) in gone {
+                    self.change(&table, key, None);
                 }
-                Ok(Done::Changed(keys.len() as i32))
+                Ok(Done::Changed(count as i32))
             }
         }
     }
 
-    fn rows(&mut self, table: &str) -> &mut BTreeMap<Vec<Vec<u8>>, Row> {
+    fn rows(&mut self, table: &str) -> &mut BTreeMap<Key, Row> {
         let rows = self.tables.get_mut(table).and_then(|t| t.rows.as_mut());
         rows.expect("a table that is there")
     }
 
     /// `value` as a column holds it.
     fn hold(column: &Column, value: &Value) -> Result<Value, Failed> {
+        if let (Type::Date, Value::Text(t)) = (column.ty, value) {
+            return match date(t) {
+                Ok(t) => Ok(Value::Text(t.into_bytes())),
+                Err(code) => failed(code, &[]),
+            };
+        }
         match column.ty.fit(value) {
             Ok(v) => Ok(v),
             Err(_) => failed(-302, &[&column.name]),
@@ -923,7 +1042,8 @@ impl Db {
         } else {
             self.table(&q.table, false)?
         };
-        let mut rows = given.chosen(&q.filter, table)?;
+        let chosen = given.chosen(&q.filter, table)?;
+        let mut rows: Vec<Row> = chosen.into_iter().map(|(_, row)| row).collect();
         if q.items.contains(&Item::Count) {
             assert_eq!(q.items.len(), 1, "COUNT and a column");
             return Ok(vec![vec![Value::Number(rows.len() as i128, 0)]]);

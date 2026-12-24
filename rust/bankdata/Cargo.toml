@@ -1,0 +1,15 @@
+[package]
+name = "bankdata"
+version = "0.1.0"
+description = "CBSA's BANKDATA in Rust, which fills its files and tables, ported on its cobcrab scaffold and run on the model of Db2"
+edition.workspace = true
+# A translation of CBSA's BANKDATA.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-sql = { path = "../cobol-sql" }
+
+[dev-dependencies]
+serde_json = "1"

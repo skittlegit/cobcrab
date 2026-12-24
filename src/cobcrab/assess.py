@@ -78,9 +78,17 @@ _GAP_TEXT = {
     "invalid-data": ("input data with invalid numeric bytes", False, "estate", "R4"),
     "tabs": ("tabs in fixed-format source", False, "estate", None),
 }
-_LE_COVERED = {"CEE3ABD": "R4", "CEEDAYS": "X8", "DSNTIAC": "X9"}
+_LE_COVERED = {"CEE3ABD": "R4", "CEEDAYS": "X8", "CEELOCT": "X11", "DSNTIAC": "X9"}
+_LE_COVERED |= {"CEEGMT": "X11", "CEEDATM": "X11"}
 # Features that are no gap: the scaffold takes them.
-_HANDLED = {"GO TO DEPENDING", "variable-length records", "JUSTIFIED"}
+_HANDLED = {
+    "GO TO DEPENDING",
+    "variable-length records",
+    "JUSTIFIED",
+    "OCCURS DEPENDING ON",
+    "SIGN SEPARATE",
+    "pointers",
+}
 
 
 @dataclass
@@ -182,6 +190,20 @@ class Assessment:
 # --------------------------------------------------------------------------
 
 
+def runs(step: Step) -> dict[str, str | None]:
+    """What the DSN commands of a TSO step RUN: program to its PARM."""
+
+    dd = step.dds.get("SYSTSIN")
+    if step.pgm not in {"IKJEFT01", "IKJEFT1B"} or dd is None:
+        return {}
+    text = re.sub(r"[-+][ \t]*(\n|$)", " ", "\n".join(dd.instream))  # continued lines
+    out: dict[str, str | None] = {}
+    for m in re.finditer(r"\bRUN\s+PROGRAM\s*\(\s*(\w+)[^\n]*", text, re.I):
+        parm = re.search(r"\bPARMS?\s*\(\s*'([^']*)'", m[0], re.I)
+        out.setdefault(m[1].upper(), parm[1] if parm else None)
+    return out
+
+
 def programs_run(step: Step) -> list[str]:
     """Programs a JCL step runs: PGM=, an IMS region's PARM, or DB2 RUN."""
 
@@ -189,11 +211,7 @@ def programs_run(step: Step) -> list[str]:
         parts = [p.strip() for p in step.parm.split(",")]
         return [parts[1].upper()] if len(parts) > 1 and parts[1] else []
     if step.pgm in {"IKJEFT01", "IKJEFT1B"}:
-        dd = step.dds.get("SYSTSIN")
-        text = "\n".join(dd.instream) if dd else ""
-        return [
-            m.upper() for m in re.findall(r"RUN\s+PROGRAM\s*\(\s*(\w+)", text, re.I)
-        ]
+        return list(runs(step))
     if step.pgm and step.pgm not in UTILITIES:
         return [step.pgm]
     return []
@@ -234,6 +252,10 @@ def _graph(e: Estate) -> Graph:
                 )
         if d.kind == "PROGRAM" and d.name not in names and not _is_system(d.name):
             missing[d.name].append(f"defined in {d.file}:{d.line}")
+    for f in e.java:
+        code = re.sub(r"/\*.*?\*/|^\s*//.*?$", "", f.text, flags=re.S | re.M)
+        for name in sorted(set(re.findall(r'"([A-Z][A-Z0-9]{0,7})"', code)) & names):
+            entries[name].append(f"Java {f.path.name}")
     edges: dict[str, set[str]] = defaultdict(set)
     known = names | set(e.assembler)
     for p in e.programs:
@@ -265,7 +287,9 @@ def dead_paragraphs(paragraphs: list[Paragraph]) -> list[Paragraph]:
     control goes back. PERFORM starts at its target, and ends at the end of
     it, of its THRU or of the section; a GO TO inside stays in the PERFORM.
     Any other mention of a paragraph name (CICS HANDLE LABEL, SORT
-    procedures) counts as a jump in no PERFORM.
+    procedures) counts as a jump in no PERFORM. Control does not go on from
+    a paragraph that ends in a PERFORM of one that never comes back, such as
+    one that ends the CICS task.
     """
 
     index: dict[str, int] = {}
@@ -279,6 +303,32 @@ def dead_paragraphs(paragraphs: list[Paragraph]) -> list[Paragraph]:
     def last(name: str) -> int:
         i = index[name]
         return max([i, *members[name]]) if paragraphs[i].is_section else i
+
+    def span(target: str, thru: str | None) -> tuple[int, int]:
+        return index[target], last(thru if thru in index else target)
+
+    back: set[tuple[int, int]] = set()  # the PERFORMs that may come back
+
+    def goes_on(p: Paragraph) -> bool:
+        ends = p.last_perform and span(*p.last_perform) not in back
+        return p.exits or (p.falls_through and not ends)
+
+    def comes_back(start: int, end: int) -> bool:
+        seen, todo = {start}, [start]
+        while todo:
+            i = todo.pop()
+            if i == end and goes_on(paragraphs[i]):
+                return True
+            further = [index[g] for g in paragraphs[i].gotos if g in index]
+            if goes_on(paragraphs[i]) and i + 1 < len(paragraphs):
+                further.append(i + 1)
+            todo += [n for n in further if n not in seen]
+            seen.update(further)
+        return False
+
+    spans = {span(t, u) for p in paragraphs for t, u in p.performs if t in index}
+    while new := {s for s in spans - back if comes_back(*s)}:
+        back |= new
 
     # (paragraph, the last paragraph of the PERFORM control is in, if any)
     reached: set[tuple[int, int | None]] = set()
@@ -299,14 +349,14 @@ def dead_paragraphs(paragraphs: list[Paragraph]) -> list[Paragraph]:
         p = paragraphs[i]
         for target, thru in p.performs:
             if target in index:
-                mark(index[target], last(thru if thru in index else target))
+                mark(*span(target, thru))
         for name in p.gotos:
             if name in index:
                 mark(index[name], end)
         for name in p.mentions:
             if name in index:
                 mark(index[name], None)
-        if p.falls_through and i != end and i + 1 < len(paragraphs):
+        if goes_on(p) and i != end and i + 1 < len(paragraphs):
             mark(i + 1, end)
     live = {i for i, _ in reached}
     return [p for i, p in enumerate(paragraphs) if i not in live]
@@ -768,7 +818,7 @@ def _untranslated(p: Program, e: Estate) -> str:
     from . import cics
 
     try:
-        cics.translate(p.name, _no_sql(p, e))
+        cics.translate(p.name, _no_sql(p, e), cics.commarea(p))
     except cics.TranslationError as error:
         return str(error)
     return ""
@@ -822,7 +872,7 @@ def _abend_labels(p: Program, e: Estate) -> set[str]:
     from . import cics
 
     try:
-        t = cics.translate(p.name, _no_sql(p, e))
+        t = cics.translate(p.name, _no_sql(p, e), cics.commarea(p))
     except cics.TranslationError:
         return set()
     return {
@@ -1623,16 +1673,19 @@ def to_json(a: Assessment) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("preset", nargs="?", choices=["carddemo"])
+    from .scaffold import ESTATES  # which needs this module
+
+    parser.add_argument("preset", nargs="?", choices=list(ESTATES))
     parser.add_argument("--root", type=Path)
     parser.add_argument("--name")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
-    if args.preset == "carddemo":
-        args.root = args.root or ROOT / "data" / "corpora" / "carddemo" / "app"
-        args.name = args.name or "AWS CardDemo"
-        args.out = args.out or ROOT / "docs" / "assess" / "carddemo.md"
+    if args.preset:
+        known = ESTATES[args.preset]
+        args.root = args.root or known.root
+        args.name = args.name or known.title
+        args.out = args.out or ROOT / "docs" / "assess" / f"{args.preset}.md"
     if args.root is None:
         parser.error("give a preset or --root")
     a = assess(args.root, args.name or args.root.name)

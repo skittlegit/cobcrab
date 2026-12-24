@@ -57,6 +57,71 @@ _STUBS = {
            MOVE LK-ABCODE TO RETURN-CODE
            STOP RUN.
 """,
+    "CEEGMT": """\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CEEGMT.
+      * LE's CEEGMT: Greenwich Mean Time, as the Lilian day (1 is 15
+      * October 1582) and the seconds since the day before it began. The
+      * run's clock is taken for GMT, and has no hundredths.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-NOW.
+           05  WS-DATE           PIC 9(8).
+           05  WS-HH             PIC 99.
+           05  WS-MI             PIC 99.
+           05  WS-SS             PIC 99.
+           05  FILLER            PIC X(7).
+       01  WS-SECONDS            PIC 9(14).
+       LINKAGE SECTION.
+       01  LK-LILIAN             PIC S9(8) BINARY.
+       01  LK-SECONDS            COMP-2.
+       01  LK-FC                 PIC X(12).
+       PROCEDURE DIVISION USING LK-LILIAN LK-SECONDS LK-FC.
+           MOVE FUNCTION CURRENT-DATE TO WS-NOW
+           COMPUTE LK-LILIAN = FUNCTION INTEGER-OF-DATE(WS-DATE) + 6653
+           COMPUTE WS-SECONDS = LK-LILIAN * 86400 + WS-HH * 3600
+                                + WS-MI * 60 + WS-SS
+           MOVE WS-SECONDS TO LK-SECONDS
+           MOVE LOW-VALUES TO LK-FC
+           GOBACK.
+""",
+    "CEEDATM": """\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CEEDATM.
+      * LE's CEEDATM: CEEGMT's seconds as text, by a picture; this one
+      * alone.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-SECONDS            PIC 9(14).
+       01  WS-DAY                PIC 9(8).
+       01  WS-REST               PIC 9(8).
+       01  WS-OUT.
+           05  WS-DATE           PIC 9(8).
+           05  WS-HH             PIC 99.
+           05  WS-MI             PIC 99.
+           05  WS-SS             PIC 99.
+       LINKAGE SECTION.
+       01  LK-SECONDS            COMP-2.
+       01  LK-PICTURE.
+           05  LK-LENGTH         PIC S9(4) BINARY.
+           05  LK-TEXT           PIC X(14).
+       01  LK-OUT                PIC X(80).
+       01  LK-FC                 PIC X(12).
+       PROCEDURE DIVISION USING LK-SECONDS LK-PICTURE LK-OUT LK-FC.
+           IF LK-LENGTH NOT = 14 OR LK-TEXT NOT = 'YYYYMMDDHHMISS'
+               DISPLAY 'CEEDATM: picture not in the model: ' LK-TEXT
+                   UPON SYSERR
+               STOP RUN RETURNING 99
+           END-IF
+           MOVE LK-SECONDS TO WS-SECONDS
+           DIVIDE WS-SECONDS BY 86400 GIVING WS-DAY REMAINDER WS-REST
+           COMPUTE WS-DATE = FUNCTION DATE-OF-INTEGER(WS-DAY - 6653)
+           DIVIDE WS-REST BY 3600 GIVING WS-HH REMAINDER WS-REST
+           DIVIDE WS-REST BY 60 GIVING WS-MI REMAINDER WS-SS
+           MOVE WS-OUT TO LK-OUT
+           MOVE LOW-VALUES TO LK-FC
+           GOBACK.
+""",
 }
 
 
@@ -268,7 +333,9 @@ def compile_executable(
     work: Path, out: str, sources: list[Path], flags: tuple[str, ...]
 ) -> Path:
     command = [cobc.find_cobc(), "-x", *flags, "-o", out, *map(str, sources)]
-    built = subprocess.run(command, cwd=work, capture_output=True, text=True)
+    built = subprocess.run(
+        command, cwd=work, capture_output=True, text=True, errors="replace"
+    )
     if built.returncode != 0:
         raise RuntimeError(f"cobc {out} failed:\n{built.stderr[-2000:]}")
     return work / out

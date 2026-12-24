@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cobcrab import gate, report
+from cobcrab import gate, guide, report
 from cobcrab.gate import Check
 from cobcrab.guide import State
 
@@ -62,6 +62,18 @@ def test_each_program_has_its_state_rule_finding_and_decision():
     assert _row(text, "WRONG")[2] == "**no**: held out"
     assert _row(text, "DB")[2] == "sql: DB2 / IMS"
     assert _row(text, "NEW")[2] == "goldens reach 9/16 paragraphs"
+
+
+def test_each_program_is_checked_in_its_own_process(tmp_path):
+    """X11: in threads the report ran out of memory on 44 programs."""
+
+    root = tmp_path / "estate"
+    root.mkdir()
+    g = guide.Guide(root, "small", tmp_path / "ports", tmp_path / "work")
+    g.__dict__["_routes"] = {"OLD": ("cut", "x"), "DB": ("blocked", "sql: IMS")}
+    text = report.build(g, "Small", jobs=2)
+    assert _row(text, "OLD")[1] == "cut"
+    assert _row(text, "DB")[1:] == ["blocked", "sql: IMS"]
 
 
 def test_it_says_what_was_not_checked():

@@ -69,7 +69,7 @@ def test_the_scaffold_of_an_online_program():
     assert "fn p0000_main(&mut self) -> Result<(), Leave>" in lib
     goldens = online.goldens_rs(spec, "online")
     assert '(name == "ONLINE").then_some(online::run as Program)' in goldens
-    assert '&[("ONLINE", online::run)]' in online.main_rs(spec, "online")
+    assert '("ONLINE", online::run)' in online.main_rs(spec, "online")
 
 
 @pytest.fixture(scope="module")
@@ -406,3 +406,223 @@ def test_what_is_displayed_is_compared():
     assert online.differences(want, same) == []
     (one,) = online.differences(want, cics.Outcome(["E"], {}, 0, b""))
     assert one == "DISPLAYed b'', cobc 'RESP:12\\n'"
+
+
+# --------------------------------------------------------------------------
+# X10: programs that LINK, on a small estate of two
+# --------------------------------------------------------------------------
+
+UPPER = """\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UPPER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP      PIC S9(8) COMP.
+       LOCAL-STORAGE SECTION.
+       01  LS-CODE      PIC X(4).
+       01  LS-TIMES     PIC 9 VALUE 0.
+       LINKAGE SECTION.
+       01  DFHCOMMAREA.
+           COPY AREA1.
+       PROCEDURE DIVISION USING DFHCOMMAREA.
+       MAIN-PARA.
+           EXEC CICS HANDLE ABEND LABEL(ON-ABEND) END-EXEC
+           ADD 1 TO LS-TIMES
+           EXEC CICS LINK PROGRAM('LOWER   ') COMMAREA(DFHCOMMAREA)
+                RESP(WS-RESP)
+           END-EXEC
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+              MOVE 'N' TO AR-FOUND
+           END-IF
+           DISPLAY 'TIMES ' LS-TIMES
+           PERFORM GET-OUT.
+       NEVER-HERE.
+           EXIT.
+       ON-ABEND.
+           EXEC CICS ASSIGN ABCODE(LS-CODE) END-EXEC
+           IF LS-CODE = 'LOWR'
+              MOVE 'A' TO AR-FOUND
+           END-IF
+           PERFORM GET-OUT.
+       GET-OUT.
+           EXEC CICS RETURN END-EXEC.
+"""
+
+LOWER = """\
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOWER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-RESP      PIC S9(8) COMP.
+       01  WS-REC.
+           05 REC-KEY   PIC 9(6).
+           05 REC-NAME  PIC X(10).
+       LINKAGE SECTION.
+       01  DFHCOMMAREA.
+           COPY AREA1.
+       PROCEDURE DIVISION USING DFHCOMMAREA.
+       MAIN-PARA.
+           EXEC CICS READ FILE('NAMES') INTO(WS-REC)
+                RIDFLD(AR-KEY) RESP(WS-RESP)
+           END-EXEC
+           IF WS-RESP = DFHRESP(NOTFND)
+              MOVE 'N' TO AR-FOUND
+              GOBACK
+           END-IF
+           IF WS-RESP NOT = DFHRESP(NORMAL)
+              EXEC CICS ABEND ABCODE('LOWR') END-EXEC
+           END-IF
+           MOVE REC-NAME TO AR-NAME
+           MOVE 'Y' TO AR-FOUND
+           GOBACK.
+"""
+
+AREA1 = """\
+           05 AR-KEY    PIC 9(6).
+           05 AR-NAME   PIC X(10).
+           05 AR-FOUND  PIC X.
+           05 AR-PTR    POINTER.
+"""
+
+NAMES_CSD = """\
+ DEFINE FILE(NAMES) GROUP(G) DSNAME(MY.NAMES) RECORDSIZE(16) KEYLENGTH(6)
+        RECOVERY(BACKOUTONLY)
+ DEFINE PROGRAM(ELSE1) GROUP(G)
+"""
+
+NAMES_JCL = """\
+//DEFINE   JOB
+//STEP     EXEC PGM=IDCAMS
+//SYSIN    DD *
+ DEFINE CLUSTER (NAME(@HLQ@.NAMES) INDEXED KEYS(6 0) RECORDSIZE(16 16))
+/*
+"""
+
+
+@pytest.fixture(scope="module")
+def pair(tmp_path_factory):
+    root = tmp_path_factory.mktemp("pair")
+    for name, text in {
+        "cbl/UPPER.cbl": UPPER,
+        "cbl/LOWER.cbl": LOWER,
+        "cpy/AREA1.cpy": AREA1,
+        "csd/NAMES.csd": NAMES_CSD,
+        "jcl/DEFINE.jcl": NAMES_JCL,
+    }.items():
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_text(text)
+    return estate.load(root)
+
+
+def test_a_program_that_links_runs_the_other_in_its_sessions(pair):
+    upper, lower = program.of(pair, "UPPER"), program.of(pair, "LOWER")
+    assert upper.blockers == lower.blockers == []
+    assert upper.links == ["LOWER"] and lower.links == []
+    # Neither has a transaction: both give the commarea back.
+    assert upper.given_back and lower.given_back
+    ctx = online.context(pair, upper)
+    # LOWER's file is there, and it is what fails; UPPER's exit knows LOWR.
+    assert list(ctx.datasets) == ["NAMES"]
+    assert ctx.region.files["NAMES"].recoverable
+    assert "READ" in ctx.faults and "ABEND LOWR" in ctx.faults["LINK"]
+    # What a session gets LOWER to do guides the exploration of UPPER.
+    assert online.traced_files(pair, upper) == {
+        "UPPER.cbl": "cbl/UPPER.cbl",
+        "LOWER.cbl": "cbl/LOWER.cbl",
+        "AREA1.cpy": "cpy/AREA1.cpy",
+    }
+    lib, main = online.lib_rs(upper), online.main_rs(upper, "upper")
+    assert 'program.cics.returned(b"UPPER", 0, given_back);' in lib
+    assert '("LOWER", lower::run),' in main
+    brief = online.brief_md(upper)
+    assert "The programs it LINKs to" in brief and "`lower` (LOWER)" in brief
+    assert "The programs it LINKs to" not in online.brief_md(lower)
+
+
+def test_a_program_is_blocked_by_what_blocks_the_one_it_links_to(tmp_path):
+    for name, text in {
+        "cbl/UPPER.cbl": UPPER,
+        "cbl/LOWER.cbl": LOWER.replace("GOBACK.", "CALL 'NOSUCH' GOBACK."),
+        "cpy/AREA1.cpy": AREA1,
+    }.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text)
+    found = program.load(tmp_path, "UPPER").blockers
+    assert any(b.startswith("LINK LOWER: CALL NOSUCH") for b in found)
+
+
+def test_a_comparison_of_an_items_first_bytes_counts():
+    """CBSA's CREACC knows its account types only by those."""
+
+    text = "IF X OF A(1:3) = 'ISA' OR 'LON' OR Y(I) = 'B' OR X(2:1) = 'Q' GOBACK."
+    tokens = estate.tokenize(f"           {text}\n", "x")
+    found = program.compared_literals(tokens, [], ["X", "Y"])
+    assert found == {"X": ["ISA", "LON"], "Y": ["B"]}
+
+
+def test_what_was_looked_for_in_vain_is_supplied(pair):
+    ctx = online.context(pair, program.of(pair, "UPPER"))
+    values = online._Values(random.Random(1), "ebcdic", ctx.spec.literals)
+    miss = 'READ dataset=NAMES ridfld="000042" into="" resp=NOTFND'
+    hit = 'READ dataset=NAMES ridfld="000043" into="" resp=NORMAL'
+    asked = online._asked(ctx, [miss, hit])
+    assert asked == [("NAMES", {"": b"000042"})]
+    held = {"NAMES": b"000050" + b"x" * 10}
+    online._supply(ctx, held, asked[0], values, random.Random(1))
+    assert len(held["NAMES"]) == 32 and held["NAMES"].startswith(b"000042")
+
+
+def test_a_failure_is_mostly_of_a_command_the_session_gave(pair):
+    ctx = online.context(pair, program.of(pair, "UPPER"))
+    events = ["LINK program=LOWER", "READ dataset=NAMES", "RETURN"]
+    rng = random.Random(4)
+    made = [f for _ in range(300) for f in online._failures(ctx, rng, events)]
+    assert {command for command, _, _ in made} == {"LINK", "READ"}
+    assert sum(n == 1 for _, n, _ in made) > len(made) / 2
+    assert {how for command, _, how in made if command == "READ"} >= {"IOERR"}
+
+
+@pytest.mark.skipif(
+    not _have("cobc") or not _have("cargo"), reason="cobc or cargo missing"
+)
+def test_a_link_under_the_model(pair, tmp_path):
+    """The commarea comes back, an abend below goes to the exit above, and
+    LOCAL-STORAGE is fresh in each run."""
+
+    ctx = online.context(pair, program.of(pair, "UPPER"))
+    b = cics.build(pair, ["UPPER"], tmp_path / "build", "ebcdic")
+    assert b.programs == ["UPPER", "LOWER"]
+    names = b"000042" + b"Ada       "
+
+    def run(name: str, key: bytes, *faults) -> tuple[bytes, list[str]]:
+        start = ("UPPER", key + b" " * 11 + bytes(8))
+        s = cics.Session({"NAMES": names}, [cics.Input(None, start=start)] * 2)
+        s.faults = list(faults)
+        out = cics.run(b, ctx.region, s, tmp_path / name)
+        assert out.exit_code == 0, out.stderr
+        assert set(out.stdout.split(b"\n")) <= {b"TIMES 1", b""}
+        return out.events
+
+    def found(events: list[str]) -> list[str]:
+        back = [e for e in events if e.startswith("UPPER returned")]
+        return [e.split('"')[1][16:17] for e in back]
+
+    assert found(run("there", b"000042")) == ["Y", "Y"]
+    assert found(run("not", b"000043")) == ["N", "N"]
+    assert found(run("ioerr", b"000042", ("READ", 1, "IOERR"))) == ["A", "Y"]
+    assert found(run("gone", b"000042", ("LINK", 2, "PGMIDERR"))) == ["Y", "N"]
+    assert found(run("abend", b"000042", ("LINK", 1, "ABEND LOWR"))) == ["A", "Y"]
+
+
+def test_a_fields_first_word_is_compared():
+    """X11: CBSA's BNK1DCS checks the title a customer's name begins with."""
+
+    text = """
+           MOVE NAMEI TO WS-NAME
+           UNSTRING WS-NAME DELIMITED BY SPACE INTO WS-TITLE
+           EVALUATE WS-TITLE WHEN 'Mr  ' CONTINUE WHEN 'Lady' CONTINUE
+           END-EVALUATE. MOVE A TO B.
+    """
+    tokens = estate.tokenize(text, "x")
+    found = program.compared_literals(tokens, [], ["NAMEI"], moves=2)
+    assert found == {"NAMEI": ["Mr  ", "Lady"]}

@@ -41,6 +41,10 @@ pub enum Kind {
     /// A numeric-edited item, its picture as written (`-ZZZ,ZZZ,ZZZ.ZZ`):
     /// text in storage, but a MOVE of a number into it edits.
     Edited(&'static str),
+    /// `POINTER`, its bytes: a commarea may carry one, a port never follows it.
+    Pointer,
+    /// `COMP-1` or `COMP-2`, its bytes: only in a program's own storage.
+    Float,
 }
 
 /// One data item occurrence of a record layout.
@@ -365,6 +369,24 @@ impl Stored {
         }
     }
 
+    /// MOVE to a COMP-3 item of `len` bytes, signed, with as many decimals
+    /// and room for the digits: the low half of each byte is a digit,
+    /// whatever it is, as cobc's is.
+    pub fn packed(&self, len: usize) -> Vec<u8> {
+        let last = self.bytes.len() - 1;
+        let mut halves: Vec<u8> = self.bytes.iter().map(|b| b & 0x0F).collect();
+        let mut sign = 0x0C;
+        if self.pic.signed {
+            let (digit, negative) = cobol_decimal::unpunch(self.bytes[last], self.pic.sign_style);
+            halves[last] = digit;
+            sign = if negative { 0x0D } else { 0x0C };
+        }
+        halves.push(sign);
+        let mut all = vec![0; 2 * len - halves.len()];
+        all.extend(halves);
+        all.chunks(2).map(|h| h[0] << 4 | h[1]).collect()
+    }
+
     /// `operand`, with its decimal point.
     pub fn decimal(&self) -> Decimal {
         Decimal::new(self.operand().into(), i64::from(self.pic.scale))
@@ -411,6 +433,7 @@ pub fn initialize(record: &mut [u8], spec: &Spec) {
             record[spec.range()].copy_from_slice(&Field::new(pic).to_bytes());
         }
         Kind::Alnum | Kind::Justified => record[spec.range()].fill(b' '),
+        Kind::Pointer | Kind::Float => record[spec.range()].fill(0),
         Kind::Edited(_) => record[spec.range()].copy_from_slice(&edited(spec).zero()),
         Kind::Group => unreachable!("{} is a group", spec.name),
     }
@@ -585,6 +608,22 @@ mod tests {
             assert_eq!(&record[1..6], five);
             assert_eq!((record[0], record[6]), (b'-', b'-'));
         }
+    }
+
+    /// INITIALIZE sets a pointer to NULL, where SET ... TO NULL does too.
+    #[test]
+    fn initialize_of_a_pointer_is_null() {
+        let spec = Spec {
+            name: "P",
+            offset: 1,
+            len: 8,
+            kind: Kind::Pointer,
+            views: &[],
+            line: 0,
+        };
+        let mut record = *b"-????????-";
+        initialize(&mut record, &spec);
+        assert_eq!(&record, b"-\0\0\0\0\0\0\0\0-");
     }
 
     const SIGNED: Pic = Pic::new(3, 0, true, Usage::Display).with_sign_style(SignStyle::Ebcdic);

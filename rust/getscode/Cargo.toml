@@ -1,0 +1,15 @@
+[package]
+name = "getscode"
+version = "0.1.0"
+description = "CBSA's GETSCODE in Rust, which gives the bank's sort code, ported on its cobcrab scaffold"
+edition.workspace = true
+# A translation of CBSA's GETSCODE.cbl, so it keeps CBSA's licence.
+license = "EPL-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+
+[dev-dependencies]
+serde_json = "1"

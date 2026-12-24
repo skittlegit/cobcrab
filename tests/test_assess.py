@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab import assess, cobc, records
+from cobcrab import assess, cobc, estate, records, scaffold
 from cobcrab.copybook import parse
 
 ESTATE = Path(__file__).parent / "data" / "estate"
@@ -218,3 +218,60 @@ def test_derived_layouts_match_r2(carddemo):
             if derived[name] != data_set.copybook:
                 assert shape(derived[name]) == shape(data_set.copybook), name
     assert compared == 11
+
+
+# --------------------------------------------------------------------------
+# CBSA (X10)
+# --------------------------------------------------------------------------
+
+CBSA = scaffold.ESTATES["cbsa"].root
+
+needs_cbsa = pytest.mark.skipif(
+    not (CBSA / "src").is_dir() or not _have_cobc(),
+    reason="CBSA corpus or cobc missing (scripts/fetch_corpora.sh)",
+)
+
+
+@pytest.fixture(scope="module")
+def cbsa() -> assess.Assessment:
+    return assess.assess(CBSA, "IBM CBSA")
+
+
+@needs_cbsa
+def test_committed_cbsa_report_is_current(cbsa):
+    committed = (ROOT / "docs" / "assess" / "cbsa.md").read_text(encoding="utf-8")
+    assert assess.report(cbsa) == committed, "regenerate: python -m cobcrab.assess cbsa"
+
+
+@needs_cbsa
+def test_the_scanner_agrees_with_cobc_on_cbsa(cbsa):
+    assert [(r.name, r.checks) for r in cbsa.programs if r.checks] == []
+
+
+def test_an_estate_has_its_licence_and_its_ports():
+    for name, known in scaffold.ESTATES.items():
+        assert scaffold.known(known.root) == name
+        assert (known.notice / "LICENSE").is_file()
+        assert (known.notice / "NOTICE").is_file()
+    assert scaffold.known(ROOT) is None
+
+
+def test_a_tso_step_runs_programs_with_their_parm():
+    """X11: CBSA's BANKDATA gets its PARM from the DSN command."""
+
+    lines = [
+        " DSN SYSTEM(DB2X)",
+        " RUN PROGRAM(BANKDATA)  -",
+        " PLAN(CBSA) -",
+        " PARM('1,10000,1,1000000000000000') -",
+        " LIB('CBSA.LOADLIB')",
+        " RUN PROGRAM(OTHER) PLAN(CBSA)",
+        " END",
+    ]
+    dd = estate.DD("SYSTSIN", instream=lines)
+    step = estate.Step("J", "S", "j.jcl", 1, pgm="IKJEFT01", dds={"SYSTSIN": dd})
+    assert assess.runs(step) == {
+        "BANKDATA": "1,10000,1,1000000000000000",
+        "OTHER": None,
+    }
+    assert assess.programs_run(step) == ["BANKDATA", "OTHER"]
