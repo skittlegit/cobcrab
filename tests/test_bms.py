@@ -87,6 +87,7 @@ H        DFHMDF POS=(8,1),LENGTH=5,JUSTIFY=(BLANK)
     }
 
 
+@pytest.mark.skipif(not APP.exists(), reason="CardDemo not fetched")
 def test_carddemo_s_own_copybooks() -> None:
     mapsets = sorted((APP / "bms").glob("*.bms"))
     assert len(mapsets) == 17
