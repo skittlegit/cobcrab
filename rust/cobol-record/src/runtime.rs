@@ -188,56 +188,6 @@ pub fn parm_area(parm: &[u8], len: usize) -> Vec<u8> {
     area
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn string_does_not_pad() {
-        let mut target = *b"\0\0\0\0\0\0";
-        string_into(&mut target, &[b"ab", b"c"]);
-        assert_eq!(&target, b"abc\0\0\0");
-        string_into(&mut target, &[b"1234567"]);
-        assert_eq!(&target, b"123456");
-    }
-
-    #[test]
-    fn blank_and_delimited() {
-        assert!(blank(b"  ") && blank(b"\0\0") && !blank(b" \0") && !blank(b"a "));
-        assert_eq!(before_space(b"ab cd"), b"ab");
-        assert_eq!(before_space(b"abcd"), b"abcd");
-        assert_eq!(before_space(b" abc"), b"");
-    }
-
-    #[test]
-    fn a_literal_is_its_value() {
-        for value in [0, -1, 13, i64::from(i32::MIN), 999_999_999_999_999_999] {
-            assert_eq!(literal(value).decimal(), value.to_string().parse().unwrap());
-        }
-    }
-
-    #[test]
-    fn clock_from_cob_current_date() {
-        let clock = Clock::parse("2022/07/19 01:02:03.00").unwrap();
-        assert_eq!(&clock.now(), b"2022071901020300+0000");
-        assert_eq!(Clock::parse("2022/07/19"), None);
-    }
-
-    #[test]
-    fn exit_codes() {
-        assert_eq!(exit_code(&Ok::<(), Stop>(())), 0);
-        assert_eq!(exit_code(&Ok::<i32, Stop>(4)), 4);
-        assert_eq!(exit_code(&Err::<(), Stop>(Stop::Abend(999))), 999);
-    }
-
-    #[test]
-    fn parm_area_is_length_then_text() {
-        assert_eq!(parm_area(b"2022071800", 12), b"\x00\x0a2022071800".to_vec());
-        assert_eq!(parm_area(b"20220718", 12), b"\x00\x0820220718  ".to_vec());
-        assert_eq!(parm_area(b"", 4), b"\x00\x00  ".to_vec());
-    }
-}
-
 /// The call log of the oracle's routine models (`routines/*.cbl`): a
 /// routine the estate has only in assembler runs under the oracle as a
 /// COBOL model that appends `NAME|HEX` (its arguments' bytes in hex) to
@@ -319,5 +269,55 @@ impl Sysin {
         item[..n].copy_from_slice(&line[..n]);
         item[n..].fill(b' ');
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn string_does_not_pad() {
+        let mut target = *b"\0\0\0\0\0\0";
+        string_into(&mut target, &[b"ab", b"c"]);
+        assert_eq!(&target, b"abc\0\0\0");
+        string_into(&mut target, &[b"1234567"]);
+        assert_eq!(&target, b"123456");
+    }
+
+    #[test]
+    fn blank_and_delimited() {
+        assert!(blank(b"  ") && blank(b"\0\0") && !blank(b" \0") && !blank(b"a "));
+        assert_eq!(before_space(b"ab cd"), b"ab");
+        assert_eq!(before_space(b"abcd"), b"abcd");
+        assert_eq!(before_space(b" abc"), b"");
+    }
+
+    #[test]
+    fn a_literal_is_its_value() {
+        for value in [0, -1, 13, i64::from(i32::MIN), 999_999_999_999_999_999] {
+            assert_eq!(literal(value).decimal(), value.to_string().parse().unwrap());
+        }
+    }
+
+    #[test]
+    fn clock_from_cob_current_date() {
+        let clock = Clock::parse("2022/07/19 01:02:03.00").unwrap();
+        assert_eq!(&clock.now(), b"2022071901020300+0000");
+        assert_eq!(Clock::parse("2022/07/19"), None);
+    }
+
+    #[test]
+    fn exit_codes() {
+        assert_eq!(exit_code(&Ok::<(), Stop>(())), 0);
+        assert_eq!(exit_code(&Ok::<i32, Stop>(4)), 4);
+        assert_eq!(exit_code(&Err::<(), Stop>(Stop::Abend(999))), 999);
+    }
+
+    #[test]
+    fn parm_area_is_length_then_text() {
+        assert_eq!(parm_area(b"2022071800", 12), b"\x00\x0a2022071800".to_vec());
+        assert_eq!(parm_area(b"20220718", 12), b"\x00\x0820220718  ".to_vec());
+        assert_eq!(parm_area(b"", 4), b"\x00\x00  ".to_vec());
     }
 }
