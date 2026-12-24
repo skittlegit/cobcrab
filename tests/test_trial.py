@@ -145,6 +145,12 @@ def test_a_paid_run_needs_send(capsys):
     assert "at most $10" in capsys.readouterr().out
 
 
+def test_a_session_the_service_stopped_was_cut_off():
+    said = {"type": "result", "subtype": "success", "total_cost_usd": 1.339}
+    assert trial.spent(json.dumps(said))["ended"] == "success"
+    assert trial.spent(json.dumps(said | {"is_error": True}))["ended"] == "cut off"
+
+
 def test_the_report_counts_ports_called_done_that_are_wrong():
     def row(arm: str, claimed: bool, bad: int) -> dict:
         return {

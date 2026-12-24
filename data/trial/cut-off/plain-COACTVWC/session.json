@@ -1,0 +1,9 @@
+{
+ "ended": "cut off",
+ "usd": 1.34,
+ "minutes": 1.5,
+ "turns": 21,
+ "calls": {
+  "bash": 20
+ }
+}

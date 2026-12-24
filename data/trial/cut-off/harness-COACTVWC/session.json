@@ -1,0 +1,12 @@
+{
+ "ended": "cut off",
+ "usd": 1.63,
+ "minutes": 4.8,
+ "turns": 25,
+ "calls": {
+  "bash": 21,
+  "next": 1,
+  "scaffold": 1,
+  "test": 1
+ }
+}

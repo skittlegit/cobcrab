@@ -539,8 +539,11 @@ def spent(transcript: str) -> dict[str, Any]:
                     tool = block["name"].removeprefix("mcp__trial__")
                     calls[tool] = calls.get(tool, 0) + 1
     last = next((r for r in reversed(rows) if r.get("type") == "result"), {})
+    ended = last.get("subtype", "no result")
+    if ended == "success" and last.get("is_error"):  # a usage limit, an outage
+        ended = "cut off"
     return {
-        "ended": last.get("subtype", "no result"),
+        "ended": ended,
         "usd": round(float(last.get("total_cost_usd", 0)), 2),
         "minutes": round(float(last.get("duration_ms", 0)) / 60000, 1),
         "turns": last.get("num_turns", 0),

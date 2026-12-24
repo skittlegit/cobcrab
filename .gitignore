@@ -22,3 +22,6 @@ web/cobol_wasm.wasm
 data/trial/*/crate/
 data/trial/*/transcript.jsonl
 data/trial/*/sessions/
+data/trial/cut-off/*/crate/
+data/trial/cut-off/*/transcript.jsonl
+data/trial/cut-off/*/sessions/
