@@ -1,4 +1,4 @@
-"""H7: does the harness help? The same agent, the same programs, two arms.
+"""H7, H10: does the harness help? The same agent, the same programs, two arms.
 
 - ``plain``: a shell with the COBOL, GnuCOBOL and cargo, and the task.
 - ``harness``: the same, and the guide's tools (``cobcrab.guide``).
@@ -11,12 +11,15 @@ session ends by saying in ``DONE.json`` whether its port is done.
 ``score`` runs each port on inputs neither arm has seen: scenarios from a new
 seed, and the inputs at the boundaries of a regulation rule. It looks at
 behaviour only, never at style, tests or speed. The main measure is ports
-called done that are wrong.
+called done that are wrong. H7 ran on batch programs; H10 runs on online ones
+(``trial_cics``). It has a third arm, ``bare``: ``plain`` without the C interface
+of the CICS model, which can be used to run the original. And its ``tester``
+sessions write test sessions without seeing a port.
 
     python -m cobcrab.trial prepare harness-CBTRN02C        # in WSL
     python -m cobcrab.trial run harness-CBTRN02C --send     # on Windows
     python -m cobcrab.trial score harness-CBTRN02C --seed N # in WSL
-    python -m cobcrab.trial report                          # docs/trial/pilot.md
+    python -m cobcrab.trial report                          # docs/trial/
 """
 
 from __future__ import annotations
@@ -34,17 +37,24 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from . import cover, gate, guide, oracle, program, rules, scaffold
+from . import cover, gate, guide, oracle, program, rules, scaffold, trial_cics
 from .scenarios import Scenario, scenarios
 
 HOME = Path.home() / ".cache" / "cobcrab" / "trial"
 DATA = scaffold.ROOT / "data" / "trial"  # what the sessions left, and the scores
-REPORT = scaffold.ROOT / "docs" / "trial" / "pilot.md"
 ARMS = ("plain", "harness")
 CARDDEMO = ("CBACT01C", "CBACT04C", "CBTRN02C", "CBTRN03C")
 SMALL = ("OTPYR1", "SMLLIM3")  # COBOL Archaeologist's data/programs/accounts
 PROGRAMS = (*CARDDEMO, *SMALL)
-MODEL, EFFORT, BUDGET = "claude-opus-5-6", "high", 5.0
+ONLINE = (*trial_cics.PROGRAMS, *trial_cics.CHECKED)
+# A report: its title, its design, its programs.
+REPORTS = {
+    "pilot": ("Does the harness help? The pilot", "H7", PROGRAMS),
+    "online": (
+        "Does the harness help? Online programs", "H10", trial_cics.PROGRAMS
+    ),
+}  # fmt: skip
+MODEL, EFFORT = "claude-opus-5-6", "high"
 SEEDS = 5  # batches of generated scenarios a port is scored on
 SHELL_SECONDS, SHELL_CHARS = 300, 20_000
 
@@ -97,9 +107,23 @@ with it. `check` decides whether the port is ready.
 
 def split(session: str) -> tuple[str, str]:
     arm, _, name = session.partition("-")
-    if arm not in ARMS or not name:
+    arms = (*trial_cics.ARMS, trial_cics.TESTER) if name in ONLINE else ARMS
+    if arm not in arms or not name:
         raise ValueError(f"{session}: a session is <arm>-<PROGRAM>")
     return arm, name
+
+
+def budget(session: str) -> float:
+    """Dollars a session may use. An online program's has none to speak of:
+    the figure only stops one that runs away."""
+
+    return 100.0 if split(session)[1] in ONLINE else 5.0
+
+
+def home_of(session: str) -> Path:
+    """Where a session's folder is. H7's stay as they were run."""
+
+    return HOME.with_name("trial-cics") if split(session)[1] in ONLINE else HOME
 
 
 # --------------------------------------------------------------------------
@@ -121,6 +145,12 @@ def prepare(session: str, home: Path = HOME) -> Path:
     box = here / "box"
     box.mkdir(parents=True)
     (here / "work").mkdir()
+    if name in ONLINE:
+        text = trial_cics.furnish(session, root, home)
+        if split(session)[0] == "harness":
+            text += GUIDED.format(name=name)
+        (here / "TASK.md").write_text(text, encoding="utf-8", newline="\n")
+        return here
     for call in spec.calls:
         (box / "routines").mkdir(exist_ok=True)
         text = (
@@ -157,7 +187,8 @@ def task(session: str, spec: program.ProgramSpec, root: Path, box: Path) -> str:
 
 def kit(home: Path) -> Path:
     """The framework without the ports: what the server runs from, and the
-    runtime crates that a scaffolded port uses."""
+    runtime crates that a scaffolded port uses. Two ports are given to every
+    online session: the date subprogram and the example."""
 
     out = home / "kit"
     if out.exists():
@@ -165,11 +196,19 @@ def kit(home: Path) -> Path:
     root, fresh = scaffold.ROOT, home / "kit.new"
     shutil.rmtree(fresh, ignore_errors=True)
     ignore = shutil.ignore_patterns("target", "__pycache__", "kani*")
+    bare = shutil.ignore_patterns("target", "tests", "*.md")
     shutil.copytree(root / "src", fresh / "src", ignore=ignore)
-    for runtime in ("cobol-decimal", "cobol-record", "cobol-cics"):
+    runtimes = ("cobol-decimal", "cobol-record", "cobol-cics", "cobol-sql")
+    ports = (trial_cics.GIVEN, trial_cics.EXAMPLE)
+    for crate in (*runtimes, *ports):
         shutil.copytree(
-            root / "rust" / runtime, fresh / "rust" / runtime, ignore=ignore
+            root / "rust" / crate,
+            fresh / "rust" / crate,
+            ignore=bare if crate in ports else ignore,
         )
+    for copybooks in ("cics", "sql"):
+        shutil.copytree(root / copybooks, fresh / copybooks)
+    (fresh / "none.rs").write_text("//! Left out.\n", encoding="utf-8")
     if oracle.ROUTINES.is_relative_to(root):
         at = oracle.ROUTINES.relative_to(root)
         shutil.copytree(oracle.ROUTINES, fresh / at, dirs_exist_ok=True)
@@ -179,10 +218,18 @@ def kit(home: Path) -> Path:
             scaffold.CARDDEMO_NOTICE / legal, fresh / "rust" / "cbact04c" / legal
         )
     whole = (root / "rust" / "Cargo.toml").read_text(encoding="utf-8")
-    members = 'members = ["cobol-decimal", "cobol-record", "cobol-cics"]'
+    listed = ", ".join(f'"{crate}"' for crate in (*runtimes, *ports))
+    members = f"members = [{listed}]"
     whole = re.sub(r"members = \[.*?\]", members, whole, flags=re.S)
     (fresh / "rust" / "Cargo.toml").write_text(whole, encoding="utf-8", newline="\n")
     shutil.copyfile(root / "rust" / "Cargo.lock", fresh / "rust" / "Cargo.lock")
+    # The lock names every port; let cargo take them out while it can write.
+    subprocess.run(
+        ["cargo", "metadata", "--offline", "--format-version", "1"],
+        cwd=fresh / "rust",
+        check=True,
+        capture_output=True,
+    )
     fresh.rename(out)
     return out
 
@@ -231,8 +278,14 @@ def inner(session: str, home: Path) -> list[str]:
     user, box = Path.home(), home / session / "box"
     root = home / "estates" / ("carddemo" if name not in SMALL else name.lower())
     readable = [user / ".cargo", user / ".rustup", root]
-    if arm == "harness":
+    if arm == "harness" or name in ONLINE:
         readable.append(home / "kit" / "rust")
+    if name in ONLINE:
+        readable.append(home / "kit" / "cics")
+    hidden = []
+    if arm == trial_cics.BARE:
+        interface = home / "kit" / "rust" / "cobol-cics" / "src" / "ffi.rs"
+        hidden = ["--ro-bind", str(home / "kit" / "none.rs"), str(interface)]
     out = [
         "bwrap", "--die-with-parent", "--unshare-all", "--new-session",
         "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",
@@ -242,6 +295,7 @@ def inner(session: str, home: Path) -> list[str]:
     ]  # fmt: skip
     for path in readable:
         out += ["--ro-bind", str(path), str(path)]
+    out += hidden
     out += ["--bind", str(box), str(box), "--chdir", str(box), "--clearenv"]
     env = {
         "PATH": f"{user}/.cargo/bin:/usr/bin:/bin",
@@ -351,10 +405,20 @@ def tools(session: str, home: Path = HOME):
 
     arm, name = split(session)
     shell = Shell(session, home)
-    if arm == "plain":
+    if arm in ("plain", trial_cics.BARE):
         return SHELL, shell
     here = home / session
     root = home / "estates" / ("carddemo" if name not in SMALL else name.lower())
+    if arm == trial_cics.TESTER:
+        original = trial_cics.Original(name, root, here / "box", here / "work")
+
+        def ask(tool: str, args: dict[str, Any]) -> tuple[str, bool]:
+            if tool != trial_cics.ORIGINAL["name"]:
+                return shell(tool, args)
+            said, error = original(args)
+            return _cut(said), error
+
+        return [*SHELL, trial_cics.ORIGINAL], ask
     none = here / "work" / "no-decisions"
     g = guide.Guide(
         root, "trial", here / "box", here / "work", only=[name], decisions=none
@@ -385,6 +449,7 @@ def serve(session: str, home: Path = HOME) -> int:
             "PYTHONDONTWRITEBYTECODE": "1",
             "CARGO_NET_OFFLINE": "true",
             "TMPDIR": str(home / session / "work"),
+            "CARGO_TARGET_DIR": str(home / session / "work" / "target"),
         }
         command = [sys.executable, "-m", "cobcrab.trial", "serve", session]
         command += ["--home", str(home)]
@@ -415,12 +480,14 @@ def command(session: str, config: Path, prompt: str) -> list[str]:
     names = ["bash", "write", "edit"]
     if split(session)[0] == "harness":
         names += ["next", "scaffold", "test", "check"]
+    if split(session)[0] == trial_cics.TESTER:
+        names.append(trial_cics.ORIGINAL["name"])
     return [
         claude, "-p", prompt,
         "--restricted", "--strict-mcp-config", "--mcp-config", str(config),
         "--tools", "",
         "--allowedTools", ",".join(f"mcp__trial__{n}" for n in names),
-        "--model", MODEL, "--effort", EFFORT, "--max-budget-usd", str(BUDGET),
+        "--model", MODEL, "--effort", EFFORT, "--max-budget-usd", str(budget(session)),
         "--output-format", "stream-json", "--verbose",
     ]  # fmt: skip
 
@@ -437,7 +504,7 @@ def run(session: str, out: Path = DATA) -> dict[str, Any]:
     prompt = subprocess.run(
         _wsl(*module, "task", session), check=True, env=env, capture_output=True
     ).stdout.decode("utf-8")
-    env |= {"MCP_TIMEOUT": "120000", "MCP_TOOL_TIMEOUT": "900000"}
+    env |= {"MCP_TIMEOUT": "120000", "MCP_TOOL_TIMEOUT": "3600000"}
     server = _wsl(*module, "serve", session)
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / "mcp.json"
@@ -491,6 +558,8 @@ def keep(session: str, home: Path = HOME, out: Path = DATA) -> None:
 
     box = home / session / "box"
     crate = box / scaffold.crate_name(split(session)[1])
+    if (box / "sessions").is_dir():  # a tester's
+        shutil.copytree(box / "sessions", out / session / "sessions")
     if crate.is_dir():
         # the goldens can be generated again, and are large
         ignore = shutil.ignore_patterns("target", "tests")
@@ -552,6 +621,8 @@ def score(session: str, seed: int, home: Path = HOME) -> dict[str, Any]:
     }  # fmt: skip
     if not (crate / "Cargo.toml").is_file():
         return out | {"first": "there is no crate"}
+    if name in ONLINE:
+        return trial_cics.score(session, seed, estate(name, home), home, out)
     with tempfile.TemporaryDirectory(dir=here / "work") as tmp:
         work = Path(tmp)
         staged = guide.stage(crate, work / "crate")
@@ -627,18 +698,22 @@ def _outcome(row: dict[str, Any]) -> str:
     return f"{said}, {'right' if right(row) else 'WRONG'}"
 
 
-def markdown(rows: list[dict[str, Any]]) -> str:
+def markdown(rows: list[dict[str, Any]], report: str = "pilot") -> str:
+    title, design, programs = REPORTS[report]
+    rows = [r for r in rows if r["program"] in programs]
     out = [
-        "# Does the harness help? The pilot",
+        f"# {title}",
         "",
         "Generated by `python -m cobcrab.trial report` from `data/trial/`. The",
-        "design was fixed first: [H7](../tasks/H7.md).",
+        f"design was fixed first: [{design}](../tasks/{design}.md).",
         "",
         "| Arm | Programs | Called done | Done but wrong | Right | Cost | Minutes |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for arm in ARMS:
+    for arm in trial_cics.ARMS:
         mine = [r for r in rows if r["arm"] == arm]
+        if not mine:
+            continue
         done = [r for r in mine if r["claimed"]]
         usd = sum(r["session"]["usd"] for r in mine)
         minutes = sum(r["session"]["minutes"] for r in mine)
@@ -653,10 +728,12 @@ def markdown(rows: list[dict[str, Any]]) -> str:
         "| First difference, notes |",
         "| --- | --- | --- | --- | ---: | --- |",
     ]
-    for r in sorted(rows, key=lambda r: (PROGRAMS.index(r["program"]), r["arm"])):
+    for r in sorted(rows, key=lambda r: (programs.index(r["program"]), r["arm"])):
         runs = ", ".join(
             f"{what} {r['different'][what]:,}/{n:,}" for what, n in r["runs"].items()
         )
+        if any(r["different"].values()) and "noticed" in r:
+            runs += f" ({sum(r['noticed'].values()):,} outside the log of reads)"
         noted = "; ".join(filter(None, [r["first"], r["help"]]))
         first = " ".join(noted.replace("|", "/").split())
         ended = r["session"]["ended"]
@@ -681,12 +758,12 @@ def main(argv: list[str] | None = None) -> int:
         ("run", "run sessions: paid, needs --send"),
         ("keep", "copy what sessions wrote into data/trial/"),
         ("score", "run sessions' ports on inputs they have not seen"),
-        ("report", "write docs/trial/pilot.md"),
+        ("report", "write docs/trial/"),
     ):
         p = sub.add_parser(name, help=said)
         if name != "report":
             p.add_argument("sessions", nargs="+", metavar="ARM-PROGRAM")
-        p.add_argument("--home", type=Path, default=HOME)
+        p.add_argument("--home", type=Path)
         p.add_argument("--jobs", type=int, default=3)
         if name == "run":
             p.add_argument("--send", action="store_true")
@@ -694,30 +771,38 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--seed", type=int, required=True)
     args = parser.parse_args(argv)
     if args.step == "report":
-        REPORT.parent.mkdir(parents=True, exist_ok=True)
-        REPORT.write_text(markdown(results()), encoding="utf-8", newline="\n")
-        print(f"wrote {REPORT}")
+        found = results()
+        for report, (_, _, programs) in REPORTS.items():
+            if any(r["program"] in programs for r in found):
+                path = scaffold.ROOT / "docs" / "trial" / f"{report}.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(markdown(found, report), encoding="utf-8", newline="\n")
+                print(f"wrote {path}")
         return 0
     names: list[str] = args.sessions
+
+    def home(session: str) -> Path:
+        return args.home or home_of(session)
+
     if args.step == "serve":
-        return serve(names[0], args.home)
+        return serve(names[0], home(names[0]))
     if args.step == "task":
-        sys.stdout.write((args.home / names[0] / "TASK.md").read_text("utf-8"))
+        sys.stdout.write((home(names[0]) / names[0] / "TASK.md").read_text("utf-8"))
         return 0
     if args.step == "run" and not args.send:
-        most = BUDGET * len(names)
+        most = sum(map(budget, names))
         print(f"{len(names)} sessions with {MODEL}, at most ${most:.0f}. Add --send.")
         return 1
 
     def one(session: str) -> str:
         if args.step == "prepare":
-            return str(prepare(session, args.home))
+            return str(prepare(session, home(session)))
         if args.step == "keep":
-            keep(session, args.home)
+            keep(session, home(session))
             return "kept"
         if args.step == "run":
             return json.dumps(run(session))
-        row = score(session, args.seed, args.home)
+        row = score(session, args.seed, home(session))
         if (DATA / session).is_dir():
             _write(DATA / session / "score.json", row)
         return f"{_outcome(row)} {row['different']} of {row['runs']} {row['first']}"

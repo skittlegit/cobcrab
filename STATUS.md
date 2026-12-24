@@ -53,6 +53,7 @@ user agreed to go on after H2 and after H5.
 | H7 | Does the harness help? The same agent with and without it | pilot done, no difference | 6 programs, two arms: all 12 ports called done, all 12 right on unseen inputs ($8.71 plain, $10.06 harness). By the rule fixed first, no full run on programs like these. [H7](docs/tasks/H7.md) |
 | H8 | One report per estate | done | `cobcrab.report` replaces the cutover report: same or not, rule checked, finding, decision, and a section on what was not checked. CardDemo: 9 ready, 11 not started, 23 blocked, 1 cut. [H8](docs/tasks/H8.md) |
 | H9 | ACCEPTed lines try the program's own literals | done | The gate wrongly refused a right port in H7 (SMLLIM3): no generated line was ever its transaction type `C`. It now passes, with every statement run. [H9](docs/tasks/H9.md) |
+| H10 | Does the harness help on online programs? | design fixed, running | Six programs, three arms: the harness, a plain agent, and one without the means to run the original. Scored on sessions from the generator and from a tester that sees no port. [H10](docs/tasks/H10.md) |
 
 ## Later (optional, not on the critical path)
 

@@ -1,0 +1,13 @@
+{
+ "ended": "success",
+ "usd": 0.86,
+ "minutes": 2.3,
+ "turns": 17,
+ "calls": {
+  "bash": 11,
+  "check": 1,
+  "next": 2,
+  "scaffold": 1,
+  "test": 1
+ }
+}

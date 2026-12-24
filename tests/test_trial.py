@@ -1,4 +1,4 @@
-"""H7: the two arms get what they should and no more, and scoring is blind."""
+"""H7, H10: the two arms get what they should and no more, and scoring is blind."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab import guide, scaffold, trial
+from cobcrab import cics, guide, scaffold, trial, trial_cics
 
 pytestmark = pytest.mark.skipif(not shutil.which("bwrap"), reason="needs bwrap")
 
@@ -29,6 +29,9 @@ def home() -> Path:
     shutil.rmtree(out, ignore_errors=True)
     trial.prepare("plain-OTPYR1", out)
     trial.prepare("harness-OTPYR1", out)
+    if scaffold.CARDDEMO.is_dir():
+        for arm in (*trial_cics.ARMS, trial_cics.TESTER):
+            trial.prepare(f"{arm}-COUSR01C", out)
     yield out
     shutil.rmtree(out, ignore_errors=True)
 
@@ -40,7 +43,10 @@ def test_a_session_runs_once(home: Path):
 
 def test_the_kit_has_no_port_and_no_decision(home: Path):
     crates = {p.parent.name for p in (home / "kit").rglob("Cargo.toml")}
-    assert crates == {"rust", "cobol-decimal", "cobol-record", "cobol-cics"}
+    runtime = {"cobol-decimal", "cobol-record", "cobol-cics", "cobol-sql"}
+    assert crates == {"rust", *runtime, trial_cics.GIVEN, trial_cics.EXAMPLE}
+    recorded = {p.parents[1].name for p in (home / "kit").rglob("goldens.jsonl")}
+    assert recorded == {"cobol-decimal"}  # of its arithmetic, not of a program
     assert not (home / "kit" / "changes").exists()
     assert not list((home / "kit").rglob("cbact04c/src"))
 
@@ -160,3 +166,93 @@ def test_the_server_answers_through_the_generic_loop(home: Path):
     asked = '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'
     guide.serve(listed, answer, io.StringIO(asked), out)
     assert len(json.loads(out.getvalue())["result"]["tools"]) == 3
+
+
+# H10: online programs
+
+
+online = pytest.mark.skipif(
+    not scaffold.CARDDEMO.is_dir(), reason="needs CardDemo (scripts/fetch_corpora.sh)"
+)
+
+
+@online
+def test_the_online_arms_differ_only_in_the_guide(home: Path):
+    plain, harness = (home / f"{arm}-COUSR01C" for arm in trial.ARMS)
+    said = [(h / "TASK.md").read_text("utf-8") for h in (plain, harness)]
+    same = said[1].replace("harness-COUSR01C", "plain-COUSR01C")
+    assert same == said[0] + trial.GUIDED.format(name="COUSR01C")
+    files = [
+        {p.relative_to(h / "box"): p.read_bytes() for p in (h / "box").rglob("*.*")
+         if p.is_file()}
+        for h in (plain, harness)
+    ]  # fmt: skip
+    assert files[0] == files[1]
+    assert (plain / "box" / "example" / "1" / "EVENTS").is_file()
+    assert not (plain / "box" / "start" / "EVENTS").exists()
+    library = (plain / "box" / "LIBRARY.md").read_text("utf-8")
+    assert "ERASE, ERASEAUP" in library and "golden" not in library
+
+
+@online
+def test_the_bare_arm_is_plain_without_the_c_interface(home: Path):
+    ports = f"{home}/kit/rust"
+    see = {
+        "command": f"grep -c CICSCALL {ports}/cobol-cics/src/ffi.rs;"
+        f" cp -r {ports} /tmp/rust && cd /tmp/rust && cargo build --quiet -p cosgn00c"
+        " && echo built"
+    }
+    said = {
+        arm: trial.Shell(f"{arm}-COUSR01C", home)("bash", see)[0]
+        for arm in ("plain", "bare")
+    }
+    assert said["bare"].startswith("0\n") and not said["plain"].startswith("0\n")
+    assert all("built" in s for s in said.values()), said
+    tasks = [(home / f"{arm}-COUSR01C" / "TASK.md").read_text("utf-8") for arm in said]
+    assert tasks[1].replace("bare-", "plain-") == tasks[0]
+    assert trial.tools("bare-COUSR01C", home)[0] == trial.SHELL
+
+
+@online
+def test_only_the_tester_can_run_the_original(home: Path):
+    def names(arm: str) -> list[str]:
+        return [t["name"] for t in trial.tools(f"{arm}-COUSR01C", home)[0]]
+
+    assert names("plain") == ["bash", "write", "edit"]
+    assert "original" not in names("harness")
+    assert names("tester") == ["bash", "write", "edit", "original"]
+    with pytest.raises(ValueError):
+        trial.split("tester-OTPYR1")
+
+
+@online
+def test_an_online_port_is_scored_against_the_original(home: Path, monkeypatch):
+    """The repository's own port of COUSR01C is right; with one message
+    changed it is wrong, and that shows on the screen."""
+
+    monkeypatch.setattr(trial_cics, "SEEDS", 1)
+    monkeypatch.setattr(trial_cics, "RANDOM", 5)
+    monkeypatch.setattr(trial_cics.online, "BUDGET", 48)
+    box = home / "tester-COUSR01C" / "box"
+    shutil.copytree(box / "start", box / "sessions" / "mine")
+    (box / "sessions" / "empty").mkdir()
+    crate = home / "plain-COUSR01C" / "box" / "cousr01c"
+    guide.stage(scaffold.ROOT / "rust" / "cousr01c", crate)
+    row = trial.score("plain-COUSR01C", 5, home)
+    assert trial.right(row) and row["runs"]["tester"] == 1, row
+    assert row["runs"]["generated"] > 5
+    lib = crate / "src" / "lib.rs"
+    text = lib.read_text("utf-8")
+    said = 'b"First Name can NOT be empty...'
+    assert said in text
+    lib.write_text(text.replace(said, said.replace("NOT", "not")), encoding="utf-8")
+    row = trial.score("plain-COUSR01C", 5, home)
+    assert not trial.right(row) and row["noticed"]["generated"], row
+
+
+def test_a_difference_in_reads_alone_is_not_noticed():
+    want = {"events": ["READ a", "RETURN x"], "stdout": "", "datasets": {"F": "1"}}
+    got = cics.Outcome(["READ b", "RETURN x"], {"F": b"1"}, 0, b"")
+    assert not trial_cics.noticed(want, got)
+    got.events[1] = "RETURN y"
+    assert trial_cics.noticed(want, got)
