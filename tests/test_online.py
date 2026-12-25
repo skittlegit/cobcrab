@@ -582,6 +582,7 @@ def test_a_failure_is_mostly_of_a_command_the_session_gave(pair):
     assert {how for command, _, how in made if command == "READ"} >= {"IOERR"}
 
 
+@has_carddemo
 def test_a_command_the_program_does_not_check_fails_too(signon):
     """X12: that a program has no RESP on a command is no reason to spare it."""
 
@@ -620,6 +621,7 @@ def test_a_place_is_a_command_without_its_data():
     assert online._command('task 12 CC00 COSGN00C aid=PF3 commarea=""') == "task"
 
 
+@has_carddemo
 def test_each_command_fails_once_where_the_original_gives_it(signon):
     _, _, ctx = signon
     sent = 'SEND MAP map=COSGN0A mapset=COSGN00 flags=ERASE from="{}" resp=NORMAL'
