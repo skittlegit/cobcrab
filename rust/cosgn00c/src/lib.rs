@@ -110,7 +110,7 @@ impl Program<'_> {
         }
         let tranid = self.s.ws_variables.ws_tranid().to_vec();
         let commarea = self.s.carddemo_commarea.as_bytes().to_vec();
-        self.cics.return_(Some(&tranid), &commarea);
+        self.cics.return_(Some(&tranid), &commarea)?;
         Err(Leave::Ended)
     }
 
@@ -251,7 +251,7 @@ impl Program<'_> {
         let message = self.s.ws_variables.ws_message().to_vec();
         let resp = self.cics.send_text(&message, true, &["ERASE", "FREEKB"]);
         self.cics.unhandled(resp)?;
-        self.cics.return_(None, &[]);
+        self.cics.return_(None, &[])?;
         Err(Leave::Ended)
     }
 

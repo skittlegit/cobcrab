@@ -1,13 +1,13 @@
 # What the goldens cover in BNK1UAC
 
 Measured on the original under GnuCOBOL (`cobc -ftraceall`) and the
-CICS model, over the 103 golden sessions: generated from the
+CICS model, over the 130 golden sessions: generated from the
 files the program reads, the maps it receives and the commarea it
 passes, and kept when they took a path no earlier one took. The port
 is checked only where a golden goes.
 
 - Paragraphs entered: 20 of the 21 reachable ones (1 dead: ATT999).
-- Statements run: 390 of 440.
+- Statements run: 394 of 440.
 
 ## Statements no golden runs
 
@@ -28,11 +28,6 @@ No golden checks these, so translate them with extra care.
 - `src/base/cobol_src/BNK1UAC.cbl:636` (VD010): `MOVE 'N' TO VALID-DATA-SW`
 - `src/base/cobol_src/BNK1UAC.cbl:637` (VD010): `MOVE -1 TO INTRTL`
 - `src/base/cobol_src/BNK1UAC.cbl:638` (VD010): `GO TO VD999`
-- `src/base/cobol_src/BNK1UAC.cbl:647` (VD010): `MOVE SPACES TO MESSAGEO`
-- `src/base/cobol_src/BNK1UAC.cbl:648` (VD010): `STRING 'Please supply a zero or positive interest rate'`
-- `src/base/cobol_src/BNK1UAC.cbl:651` (VD010): `MOVE 'N' TO VALID-DATA-SW`
-- `src/base/cobol_src/BNK1UAC.cbl:652` (VD010): `MOVE -1 TO INTRTL`
-- `src/base/cobol_src/BNK1UAC.cbl:653` (VD010): `GO TO VD999`
 - `src/base/cobol_src/BNK1UAC.cbl:724` (VD010): `MOVE 'Incorrect date for LAST STATEMENT.      '`
 - `src/base/cobol_src/BNK1UAC.cbl:726` (VD010): `MOVE 'N' TO VALID-DATA-SW`
 - `src/base/cobol_src/BNK1UAC.cbl:738` (VD010): `MOVE 'Incorrect date for NEXT STATEMENT.      '`
@@ -40,6 +35,7 @@ No golden checks these, so translate them with extra care.
 - `src/base/cobol_src/BNK1UAC.cbl:748` (VD010): `MOVE 'Incorrect date for NEXT STATEMENT.      '`
 - `src/base/cobol_src/BNK1UAC.cbl:750` (VD010): `MOVE 'N' TO VALID-DATA-SW`
 - `src/base/cobol_src/BNK1UAC.cbl:932` (UAD010): `COMPUTE WS-CONVERTED-VAL4 = 0 - WS-CONVERTED-VAL3`
+- `src/base/cobol_src/BNK1UAC.cbl:946` (UAD010): `COMPUTE WS-CONVERTED-VAL4 = 0 - WS-CONVERTED-VAL3`
 - `src/base/cobol_src/BNK1UAC.cbl:1151` (SM010): `EXEC CICS SEND MAP('BNK1UA')`
 - `src/base/cobol_src/BNK1UAC.cbl:1161` (SM010): `IF WS-CICS-RESP NOT = DFHRESP(NORMAL)`
 - `src/base/cobol_src/BNK1UAC.cbl:1168` (SM010): `INITIALIZE ABNDINFO-REC`

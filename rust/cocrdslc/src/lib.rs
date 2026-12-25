@@ -422,7 +422,7 @@ impl Program<'_> {
         self.cics.return_(
             Some(self.s.ws_literals.lit_thistranid()),
             self.s.ws_commarea.as_bytes(),
-        );
+        )?;
         Err(Leave::Ended)
     }
 
@@ -1082,7 +1082,7 @@ impl Program<'_> {
             &["ERASE", "FREEKB"],
         );
         self.cics.unhandled(resp)?;
-        self.cics.return_(None, &[]);
+        self.cics.return_(None, &[])?;
         Err(Leave::Ended)
     }
 

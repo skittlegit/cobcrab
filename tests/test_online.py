@@ -582,6 +582,73 @@ def test_a_failure_is_mostly_of_a_command_the_session_gave(pair):
     assert {how for command, _, how in made if command == "READ"} >= {"IOERR"}
 
 
+def test_a_command_the_program_does_not_check_fails_too(signon):
+    """X12: that a program has no RESP on a command is no reason to spare it."""
+
+    _, _, ctx = signon
+    assert {"RETURN", "SEND", "READ"} <= set(ctx.faults)
+    # Exploring looks for code the program has for a failure.
+    assert "READ" in ctx.handled and "RETURN" not in ctx.handled
+
+
+@has_carddemo
+def test_a_handled_condition_can_come_from_any_command():
+    """COADM01C handles PGMIDERR for its XCTL; a SEND that fails with it goes
+    to the same label. Its RECEIVE has a RESP and does not."""
+
+    scanned = estate.load(CARDDEMO)
+    ctx = online.context(scanned, program.of(scanned, "COADM01C"))
+    assert "PGMIDERR" in ctx.handled["SEND"] and "PGMIDERR" in ctx.handled["RETURN"]
+    assert "PGMIDERR" not in ctx.faults["RECEIVE"]
+
+
+def test_a_place_is_a_command_without_its_data():
+    same = [
+        'READ dataset=USRSEC ridfld="A\\"1" resp=NOTFND',
+        'READ dataset=USRSEC ridfld="B2" resp=NOTFND',
+    ]
+    assert len({online._command(e) for e in same}) == 1
+    row = 'SQL FETCH C-1 "0759" 9.15 "2022-07-19" -436 sqlcode=0'
+    other = 'SQL FETCH C-1 "07" 878.38 "2023-07-19" 0 sqlcode=0'
+    assert online._command(row).split() == online._command(other).split()
+    assert online._command(row).split() == ["SQL", "FETCH", "C-1", "sqlcode=0"]
+    got = "GET CONTAINER container=CIPA channel=REPLY0000000000{} resp=NORMAL"
+    assert online._command(got.format(1)) == online._command(got.format(7))
+    assert "CIPA channel=REPLY" in online._command(got.format(1))
+    end = "SQL FETCH C-1 sqlcode=-904"
+    assert online._command(end) == end
+    assert online._command('task 12 CC00 COSGN00C aid=PF3 commarea=""') == "task"
+
+
+def test_each_command_fails_once_where_the_original_gives_it(signon):
+    _, _, ctx = signon
+    sent = 'SEND MAP map=COSGN0A mapset=COSGN00 flags=ERASE from="{}" resp=NORMAL'
+    back = 'RETURN transid="CC00" commarea="{}"'
+    logs = [
+        ["task 1", sent.format("a"), back.format("a"), "GOBACK"]
+        + ["task 2", 'READ dataset=USRSEC ridfld="A" resp=NOTFND']
+        + [sent.format("b"), back.format("b"), "GOBACK"],
+        ["task 1", sent.format("c"), back.format("c"), "GOBACK"],
+        ["task 1", "RETURN", "GOBACK"],  # no TRANSID: nothing to fail
+    ]
+    big = cics.Session({"USRSEC": b"x" * 80}, [cics.Input(None)] * 2)
+    small = cics.Session({}, [cics.Input(None)])
+    made = online.failed(ctx, [big, small, small], logs, random.Random(1))
+    # After the task's start both sessions send; the smaller one is taken.
+    # What each command follows makes it another: 2 SENDs, 1 READ, 1 RETURN.
+    assert [(s.datasets != {}, s.faults[0][:2]) for s in made] == [
+        (False, ("SEND", 1)),
+        (False, ("RETURN", 1)),
+        (True, ("READ", 1)),
+        (True, ("SEND", 2)),
+    ]
+    assert all(s.faults[0][2] in ctx.faults[s.faults[0][0]] for s in made)
+    # On top of what fails in it already.
+    before = online.replace(small, faults=[("SEND", 1, "INVREQ")])
+    (again,) = online.failed(ctx, [before], logs[1:2], random.Random(1))
+    assert [f[:2] for f in again.faults] == [("RETURN", 1), ("SEND", 1)]
+
+
 @pytest.mark.skipif(
     not _have("cobc") or not _have("cargo"), reason="cobc or cargo missing"
 )

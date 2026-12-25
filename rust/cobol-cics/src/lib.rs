@@ -833,13 +833,17 @@ impl Cics {
     // ----------------------------------------------------------------------
 
     /// RETURN, with or without TRANSID and COMMAREA. The program returns
-    /// (GOBACK) after it; one that was LINKed to, to the program above.
-    pub fn return_(&mut self, transid: Option<&[u8]>, commarea: &[u8]) {
-        self.return_resp(transid, commarea, false);
+    /// (GOBACK) after it; one that was LINKed to, to the program above. It has
+    /// no RESP, so one that fails abends the task: with TRANSID, a session can
+    /// make it fail (`fault`).
+    pub fn return_(&mut self, transid: Option<&[u8]>, commarea: &[u8]) -> Result<(), Abend> {
+        let resp = self.return_resp(transid, commarea, false);
+        self.unhandled(resp)
     }
 
     /// RETURN TRANSID with RESP, or with IMMEDIATE: the program goes on if
     /// it is not NORMAL, which only a session makes it (`fault`).
+    #[must_use]
     pub fn return_resp(&mut self, transid: Option<&[u8]>, commarea: &[u8], immediate: bool) -> i32 {
         let mut line = "RETURN".to_string();
         if let Some(t) = transid {

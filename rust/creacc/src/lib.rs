@@ -1163,7 +1163,7 @@ impl Program<'_> {
     ///            END-EXEC.
     /// ```
     fn gmofh010(&mut self) -> Result<(), Leave> {
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 

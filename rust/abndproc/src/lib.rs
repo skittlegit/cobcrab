@@ -135,7 +135,7 @@ impl Program<'_> {
     ///            GOBACK.
     /// ```
     fn gmooh010(&mut self) -> Result<(), Leave> {
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 }

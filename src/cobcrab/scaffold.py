@@ -95,6 +95,21 @@ def known(root: Path) -> str | None:
     return next((name for name, e in ESTATES.items() if e.root == root), None)
 
 
+def has(root: Path, name: str) -> bool:
+    """Whether the source of the program is under ``root``."""
+
+    return any(root.rglob(f"{name}.[cC][bB][lL]"))
+
+
+def estate_of(name: str) -> str:
+    """Which of those has the program."""
+
+    for known_as, e in ESTATES.items():
+        if has(e.root, name):
+            return known_as
+    raise ValueError(f"no program {name} in {', '.join(ESTATES)}")
+
+
 _KEYWORDS = records._RUST_KEYWORDS
 
 

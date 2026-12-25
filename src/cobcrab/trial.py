@@ -37,7 +37,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from . import cover, gate, guide, oracle, program, rules, scaffold, trial_cics
+from . import cover, gate, guide, oracle, program, rules, scaffold, tester, trial_cics
 from .scenarios import Scenario, scenarios
 
 HOME = Path.home() / ".cache" / "cobcrab" / "trial"
@@ -107,23 +107,33 @@ with it. `check` decides whether the port is ready.
 
 def split(session: str) -> tuple[str, str]:
     arm, _, name = session.partition("-")
-    arms = (*trial_cics.ARMS, trial_cics.TESTER) if name in ONLINE else ARMS
+    arms = trial_cics.ARMS if name in ONLINE else ARMS
+    if name not in PROGRAMS:  # any other can have a second reader
+        arms = (*arms, trial_cics.TESTER) if name in ONLINE else (trial_cics.TESTER,)
     if arm not in arms or not name:
         raise ValueError(f"{session}: a session is <arm>-<PROGRAM>")
     return arm, name
+
+
+def _online(session: str) -> bool:
+    arm, name = split(session)
+    return name in ONLINE or arm == trial_cics.TESTER
 
 
 def budget(session: str) -> float:
     """Dollars a session may use. An online program's has none to speak of:
     the figure only stops one that runs away."""
 
-    return 100.0 if split(session)[1] in ONLINE else 5.0
+    return 100.0 if _online(session) else 5.0
 
 
 def home_of(session: str) -> Path:
-    """Where a session's folder is. H7's stay as they were run."""
+    """Where a session's folder is. H7's and H10's stay as they were run."""
 
-    return HOME.with_name("trial-cics") if split(session)[1] in ONLINE else HOME
+    name = split(session)[1]
+    if name in PROGRAMS:
+        return HOME
+    return HOME.with_name("trial-cics" if name in ONLINE else "tester")
 
 
 # --------------------------------------------------------------------------
@@ -145,7 +155,7 @@ def prepare(session: str, home: Path = HOME) -> Path:
     box = here / "box"
     box.mkdir(parents=True)
     (here / "work").mkdir()
-    if name in ONLINE:
+    if _online(session):
         text = trial_cics.furnish(session, root, home)
         if split(session)[0] == "harness":
             text += GUIDED.format(name=name)
@@ -191,9 +201,13 @@ def kit(home: Path) -> Path:
     online session: the date subprogram and the example."""
 
     out = home / "kit"
-    if out.exists():
-        return out
     root, fresh = scaffold.ROOT, home / "kit.new"
+    if out.exists():
+        # A trial's sessions all get what its first one did; a second reader
+        # gets the framework as it is.
+        if home.name != "tester" or not _stale(root, out):
+            return out
+        shutil.rmtree(out)
     shutil.rmtree(fresh, ignore_errors=True)
     ignore = shutil.ignore_patterns("target", "__pycache__", "kani*")
     bare = shutil.ignore_patterns("target", "tests", "*.md")
@@ -234,6 +248,18 @@ def kit(home: Path) -> Path:
     return out
 
 
+def _stale(root: Path, out: Path) -> bool:
+    """Whether a source file of a kit is no longer the repository's."""
+
+    return any(
+        not (now := root / p.relative_to(out)).is_file()
+        or now.read_bytes() != p.read_bytes()
+        for part in ("src", "rust")
+        for p in (out / part).rglob("*")
+        if p.suffix in (".py", ".rs")
+    )
+
+
 def _engine_program(name: str) -> Path:
     return rules.engine_root() / "data" / "programs" / "accounts" / f"{name}.cbl"
 
@@ -242,14 +268,24 @@ def estate(name: str, home: Path) -> Path:
     """A copy of the program's estate, outside the repository."""
 
     if name not in SMALL:
-        out = home / "estates" / "carddemo"
+        known = scaffold.estate_of(name)
+        out = home / "estates" / known
         if not out.exists():
-            shutil.copytree(scaffold.CARDDEMO, out)
+            shutil.copytree(scaffold.ESTATES[known].root, out)
         return out
     out = home / "estates" / name.lower()
     (out / "cbl").mkdir(parents=True, exist_ok=True)
     shutil.copyfile(_engine_program(name), out / "cbl" / f"{name}.cbl")
     return out
+
+
+def _root(name: str, home: Path) -> Path:
+    """That copy: the sandbox does not see where it came from."""
+
+    if name in SMALL:
+        return home / "estates" / name.lower()
+    there = [home / "estates" / known for known in scaffold.ESTATES]
+    return next(p for p in there if scaffold.has(p, name))
 
 
 # --------------------------------------------------------------------------
@@ -276,11 +312,11 @@ def inner(session: str, home: Path) -> list[str]:
 
     arm, name = split(session)
     user, box = Path.home(), home / session / "box"
-    root = home / "estates" / ("carddemo" if name not in SMALL else name.lower())
+    root = _root(name, home)
     readable = [user / ".cargo", user / ".rustup", root]
-    if arm == "harness" or name in ONLINE:
+    if arm == "harness" or _online(session):
         readable.append(home / "kit" / "rust")
-    if name in ONLINE:
+    if _online(session):
         readable.append(home / "kit" / "cics")
     hidden = []
     if arm == trial_cics.BARE:
@@ -408,17 +444,17 @@ def tools(session: str, home: Path = HOME):
     if arm in ("plain", trial_cics.BARE):
         return SHELL, shell
     here = home / session
-    root = home / "estates" / ("carddemo" if name not in SMALL else name.lower())
+    root = _root(name, home)
     if arm == trial_cics.TESTER:
-        original = trial_cics.Original(name, root, here / "box", here / "work")
+        original = tester.Original(name, root, here / "box", here / "work")
 
         def ask(tool: str, args: dict[str, Any]) -> tuple[str, bool]:
-            if tool != trial_cics.ORIGINAL["name"]:
+            if tool != tester.ORIGINAL["name"]:
                 return shell(tool, args)
             said, error = original(args)
             return _cut(said), error
 
-        return [*SHELL, trial_cics.ORIGINAL], ask
+        return [*SHELL, tester.ORIGINAL], ask
     none = here / "work" / "no-decisions"
     g = guide.Guide(
         root, "trial", here / "box", here / "work", only=[name], decisions=none
@@ -467,7 +503,7 @@ def serve(session: str, home: Path = HOME) -> int:
 # --------------------------------------------------------------------------
 
 
-def _wsl(*args: str) -> list[str]:
+def wsl(*args: str) -> list[str]:
     drive, rest = scaffold.ROOT.as_posix().split(":", 1)
     script = f"/mnt/{drive.lower()}{rest}/scripts/wsl.sh"
     return ["wsl", "-d", "Ubuntu", "--", "bash", script, *args]
@@ -481,7 +517,7 @@ def command(session: str, config: Path, prompt: str) -> list[str]:
     if split(session)[0] == "harness":
         names += ["next", "scaffold", "test", "check"]
     if split(session)[0] == trial_cics.TESTER:
-        names.append(trial_cics.ORIGINAL["name"])
+        names.append(tester.ORIGINAL["name"])
     return [
         claude, "-p", prompt,
         "--restricted", "--strict-mcp-config", "--mcp-config", str(config),
@@ -502,10 +538,10 @@ def run(session: str, out: Path = DATA) -> dict[str, Any]:
     module = ("python", "-m", "cobcrab.trial")
     env = os.environ | {"MSYS_NO_PATHCONV": "1"}
     prompt = subprocess.run(
-        _wsl(*module, "task", session), check=True, env=env, capture_output=True
+        wsl(*module, "task", session), check=True, env=env, capture_output=True
     ).stdout.decode("utf-8")
     env |= {"MCP_TIMEOUT": "120000", "MCP_TOOL_TIMEOUT": "3600000"}
-    server = _wsl(*module, "serve", session)
+    server = wsl(*module, "serve", session)
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / "mcp.json"
         said = {"command": server[0], "args": server[1:]}
@@ -521,7 +557,8 @@ def run(session: str, out: Path = DATA) -> dict[str, Any]:
         )
     kept.mkdir(parents=True)
     (kept / "transcript.jsonl").write_bytes(done.stdout)
-    subprocess.run(_wsl(*module, "keep", session), check=True, env=env)
+    if out == DATA:  # a second reader's sessions are kept by ``tester``
+        subprocess.run(wsl(*module, "keep", session), check=True, env=env)
     result = spent(done.stdout.decode("utf-8"))
     _write(kept / "session.json", result)
     return result
@@ -814,7 +851,7 @@ def main(argv: list[str] | None = None) -> int:
         args.jobs = 1
     if args.step == "run":
         env = os.environ | {"MSYS_NO_PATHCONV": "1"}
-        make = _wsl("python", "-m", "cobcrab.trial", "prepare", *names)
+        make = wsl("python", "-m", "cobcrab.trial", "prepare", *names)
         subprocess.run(make, check=True, env=env)
     with ThreadPoolExecutor(args.jobs) as pool:
         for session, said in zip(names, pool.map(one, names), strict=True):

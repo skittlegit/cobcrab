@@ -115,6 +115,12 @@ whether a port is ready, with no reviewer in the loop:
 - those scenarios enter every reachable paragraph of the original;
 - its CPU time and memory stay within budget.
 
+For an online program it also equals the GnuCOBOL build on sessions that a
+second reader wrote: another Claude session that reads the COBOL and never sees
+the port (`python -m cobcrab.tester run <PROGRAM> --send`, a paid session). That is
+what found a mistake the gate and its author had missed in 19 ports
+([docs/tasks/X12.md](docs/tasks/X12.md)).
+
 `python -m cobcrab.report <estate>` writes the estate's report: whether each
 port is the same as its original, the regulation rule checked on it, what was
 found, what a person decided, and what nobody checked.

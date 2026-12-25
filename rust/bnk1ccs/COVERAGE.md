@@ -1,13 +1,13 @@
 # What the goldens cover in BNK1CCS
 
 Measured on the original under GnuCOBOL (`cobc -ftraceall`) and the
-CICS model, over the 199 golden sessions: generated from the
+CICS model, over the 291 golden sessions: generated from the
 files the program reads, the maps it receives and the commarea it
 passes, and kept when they took a path no earlier one took. The port
 is checked only where a golden goes.
 
 - Paragraphs entered: 21 of the 22 reachable ones (2 dead: ATT999, HA999).
-- Statements run: 523 of 571.
+- Statements run: 516 of 571.
 
 ## Statements no golden runs
 
@@ -15,12 +15,18 @@ No golden checks these, so translate them with extra care.
 
 - `src/base/cobol_src/BNK1CCS.cbl:346` (A999): `EXIT.`
 - `src/base/cobol_src/BNK1CCS.cbl:474` (RM010): `PERFORM ABEND-THIS-TASK`
-- `src/base/cobol_src/BNK1CCS.cbl:633` (ED010): `MOVE 'Mrs' TO CUSTTITI`
-- `src/base/cobol_src/BNK1CCS.cbl:634` (ED010): `CONTINUE`
+- `src/base/cobol_src/BNK1CCS.cbl:611` (ED010): `MOVE 'Mr' TO CUSTTITI`
+- `src/base/cobol_src/BNK1CCS.cbl:612` (ED010): `CONTINUE`
+- `src/base/cobol_src/BNK1CCS.cbl:625` (ED010): `MOVE 'Mrs' TO CUSTTITI`
+- `src/base/cobol_src/BNK1CCS.cbl:626` (ED010): `CONTINUE`
+- `src/base/cobol_src/BNK1CCS.cbl:654` (ED010): `MOVE 'Ms' TO CUSTTITI`
+- `src/base/cobol_src/BNK1CCS.cbl:655` (ED010): `CONTINUE`
 - `src/base/cobol_src/BNK1CCS.cbl:657` (ED010): `MOVE 'Ms' TO CUSTTITI`
 - `src/base/cobol_src/BNK1CCS.cbl:658` (ED010): `CONTINUE`
-- `src/base/cobol_src/BNK1CCS.cbl:756` (ED010): `MOVE 'Sir' TO CUSTTITI`
-- `src/base/cobol_src/BNK1CCS.cbl:757` (ED010): `CONTINUE`
+- `src/base/cobol_src/BNK1CCS.cbl:738` (ED010): `MOVE 'Lady' TO CUSTTITI`
+- `src/base/cobol_src/BNK1CCS.cbl:739` (ED010): `CONTINUE`
+- `src/base/cobol_src/BNK1CCS.cbl:747` (ED010): `MOVE 'Lady' TO CUSTTITI`
+- `src/base/cobol_src/BNK1CCS.cbl:748` (ED010): `CONTINUE`
 - `src/base/cobol_src/BNK1CCS.cbl:902` (ED010): `MOVE SPACES TO MESSAGEO`
 - `src/base/cobol_src/BNK1CCS.cbl:903` (ED010): `MOVE 'Missing expected data.               ' TO`
 - `src/base/cobol_src/BNK1CCS.cbl:905` (ED010): `EVALUATE TRUE`
@@ -61,3 +67,4 @@ No golden checks these, so translate them with extra care.
 - `src/base/cobol_src/BNK1CCS.cbl:1432` (SM010): `PERFORM RESTORE-TERM-DEF`
 - `src/base/cobol_src/BNK1CCS.cbl:1433` (SM010): `PERFORM ABEND-THIS-TASK`
 - `src/base/cobol_src/BNK1CCS.cbl:1436` (SM010): `GO TO SM999`
+- `src/base/cobol_src/BNK1CCS.cbl:1592` (STM010): `PERFORM ABEND-THIS-TASK`

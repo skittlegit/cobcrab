@@ -62,7 +62,7 @@ fn browse(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
     key = *b"CD";
     assert_eq!(cics.readnext(b"KS", &mut into, &mut key), resp::NORMAL);
     assert_eq!((&into, &key), (b"DD04", b"DD"));
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -114,7 +114,7 @@ fn conversation(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
     if commarea.is_empty() {
         assert_eq!(r, resp::MAPFAIL);
         assert_eq!(cics.eib.calen(), 0);
-        cics.return_(Some(b"T001"), b"HELLO");
+        cics.return_(Some(b"T001"), b"HELLO")?;
         return Ok(());
     }
     assert_eq!(r, resp::NORMAL);
@@ -271,7 +271,7 @@ fn deletes(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
         _ => {}
     }
     assert_eq!(cics.dsntiac(*b"\0\x48DS"), 8);
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -314,7 +314,7 @@ fn links(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
             let mut code = [0; 4];
             cics.assign("ABCODE", &mut code);
             cics.send_text(&code, true, &[]);
-            cics.return_(None, b"");
+            cics.return_(None, b"")?;
             return Ok(());
         }
     };
@@ -324,7 +324,7 @@ fn links(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
     assert_eq!((&own, resp), (b"ONE     ", 0));
     assert_eq!(eib.calen(), 5);
     assert_eq!(cics.link(b"NOWHERE", &mut []), Ok(resp::PGMIDERR));
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -351,7 +351,7 @@ fn is_linked(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
         assert_eq!(cics.delete_token(b"FILE", &token), 0);
     }
     cics.returned(b"TWO", 0, &[commarea[0], b'!', b'?', b'?', b'?']);
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -488,7 +488,7 @@ fn has_children(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
         resp::LENGERR
     );
     assert_eq!((&reply[..3], length), (&b"ABC"[..], 4));
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -499,7 +499,7 @@ fn is_a_child(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
     assert_eq!(&given, b"ABCD");
     cics.put_container(b"IN", CHANNEL, b"changed");
     cics.put_container(b"OUT", CHANNEL, b"OK");
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Ok(())
 }
 
@@ -556,7 +556,7 @@ fn receives(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
     );
     if cics.return_resp(Some(b"T001"), b"", false) != resp::NORMAL {
         cics.send_control(&["FREEKB"]);
-        cics.return_(None, b"");
+        cics.return_(None, b"")?;
     }
     Ok(())
 }

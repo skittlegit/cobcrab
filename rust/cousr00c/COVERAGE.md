@@ -1,7 +1,7 @@
 # What the goldens cover in COUSR00C
 
 Measured on the original under GnuCOBOL (`cobc -ftraceall`) and the
-CICS model, over the 103 golden sessions: generated from the
+CICS model, over the 138 golden sessions: generated from the
 files the program reads, the maps it receives and the commarea it
 passes, and kept when they took a path no earlier one took. The port
 is checked only where a golden goes.

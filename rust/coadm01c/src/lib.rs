@@ -93,12 +93,18 @@ impl Program<'_> {
         self.went(resp)
     }
 
-    /// After an XCTL: HANDLE CONDITION sends PGMIDERR to its paragraph.
-    fn went(&mut self, resp: i32) -> Result<(), Leave> {
+    /// After a command without RESP: HANDLE CONDITION sends PGMIDERR to its
+    /// paragraph, whatever command gave it.
+    fn handled(&mut self, resp: i32) -> Result<(), Leave> {
         if resp == resp::PGMIDERR {
             return self.pgmiderr_err_para();
         }
-        self.cics.unhandled(resp)?;
+        Ok(self.cics.unhandled(resp)?)
+    }
+
+    /// After a command that ends the task if it works.
+    fn went(&mut self, resp: i32) -> Result<(), Leave> {
+        self.handled(resp)?;
         Err(Leave::Ended)
     }
 
@@ -194,9 +200,9 @@ impl Program<'_> {
             }
         }
         let tranid = self.s.ws_variables.ws_tranid();
-        self.cics
-            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes());
-        Err(Leave::Ended)
+        let area = self.s.carddemo_commarea.as_bytes();
+        let resp = self.cics.return_resp(Some(tranid), area, false);
+        self.went(resp)
     }
 
     /// `PROCESS-ENTER-KEY` (`cbl/COADM01C.cbl:119-162`).
@@ -351,8 +357,7 @@ impl Program<'_> {
         let resp = self
             .cics
             .send_map(b"COADM1A", b"COADM01", from.as_bytes(), &["ERASE"]);
-        self.cics.unhandled(resp)?;
-        Ok(())
+        self.handled(resp)
     }
 
     /// `RECEIVE-MENU-SCREEN` (`cbl/COADM01C.cbl:192-204`).
@@ -551,8 +556,8 @@ impl Program<'_> {
         self.not_installed();
         self.send_menu_screen()?;
         let tranid = self.s.ws_variables.ws_tranid();
-        self.cics
-            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes());
-        Err(Leave::Ended)
+        let area = self.s.carddemo_commarea.as_bytes();
+        let resp = self.cics.return_resp(Some(tranid), area, false);
+        self.went(resp)
     }
 }

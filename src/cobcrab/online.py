@@ -103,6 +103,9 @@ class Context:
     # The commands it and the programs it LINKs to give, with the conditions
     # one may fail with (``cics.Session.faults``).
     faults: dict[str, list[str]] = field(default_factory=dict)
+    # Those of them that lead to code of the program's own: what exploring
+    # tries. ``failed`` makes the others fail too.
+    handled: dict[str, list[str]] = field(default_factory=dict)
     # What it compares each item of its commarea with, and the one-word
     # literals it has.
     passes: dict[str, list[str]] = field(default_factory=dict)
@@ -245,7 +248,9 @@ def subprogram_context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
 
 
 # What a command may fail with whatever the session's files hold: an I/O
-# error, a file closed or full, a region or a Db2 that does not answer.
+# error, a file closed or full, a region or a Db2 that does not answer. All of
+# them whether or not the program looks at the response: a port that forgets
+# the abend of one that does not is wrong too (X12).
 _FILE = ["ILLOGIC", "IOERR", "NOTOPEN", "SYSIDERR"]
 _FAULTS = {
     "READ": _FILE,
@@ -261,9 +266,6 @@ _FAULTS = {
     "DELAY": ["INVREQ"],
     "ENQ": ["INVREQ", "SYSIDERR"],
     "DEQ": ["INVREQ", "SYSIDERR"],
-}
-# These only where the program asks for the response: it has code for it.
-_ANSWERED = {
     "SEND": ["INVREQ"],
     "RECEIVE": ["INVREQ"],
     "RETURN": ["INVREQ", "LENGERR"],
@@ -274,10 +276,31 @@ _ANSWERED = {
     "GET": ["CHANNELERR", "CONTAINERERR", "LENGERR"],
     "FETCH": ["INVREQ"],
 }
+# These fail for a reason outside the program: without RESP, the abend is all
+# that comes of it.
+_ABEND_ONLY = {
+    "SEND", "RECEIVE", "RETURN", "INQUIRE", "SET", "RUN", "PUT", "GET", "FETCH"
+}  # fmt: skip
 # How a child task ends that does not end as it would (``CHILD``, of the nth
 # RUN TRANSID), whatever its program is.
 _CHILD = ["LATE", "LATE", "SECERROR", "AICA"]
 _SQL_FAULTS = ["-904", "-911"]  # a resource not available; a deadlock
+
+
+def _labels(commands: list[cics.Command]) -> dict[str, list[str]]:
+    """The conditions HANDLE CONDITION has a label for, by the commands that
+    can go there: any without a response of its own, not only the one the
+    program had in mind."""
+
+    found = [
+        name
+        for c in commands
+        if c.name == "HANDLE" and c.has("CONDITION")
+        for name, label in c.options
+        if label
+    ]
+    bare = {c.name for c in commands if not (c.has("RESP") or c.has("NOHANDLE"))}
+    return dict.fromkeys(sorted(bare & set(_FAULTS)), found) if found else {}
 
 
 def _faults(
@@ -288,11 +311,13 @@ def _faults(
 
     tested = set(re.findall(r"\bDFHRESP\s*\(\s*(\w+)\s*\)", text, re.I))
     out = {}
-    answered = {c.name for c in commands if c.has("RESP")}
-    known = _FAULTS | {k: v for k, v in _ANSWERED.items() if k in answered}
-    for name in sorted({c.name for c in commands} & set(known)):
-        ours = [c for c in known[name] if c in tested]
-        out[name] = known[name] + ours * 3
+    labels = _labels(commands)
+    given = {c.name for c in commands if c.name != "RETURN" or c.has("TRANSID")}
+    for name in sorted(given & set(_FAULTS)):
+        ours = [c for c in _FAULTS[name] if c in tested]
+        out[name] = _FAULTS[name] + ours * 3
+        if name in labels:
+            out[name] += labels[name] * len(out[name])
     if any(c.name == "RUN" for c in commands):
         out["CHILD"] = _CHILD
     if codes and spec.links:
@@ -374,6 +399,8 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         spec,
         sorted({v for found in tested.values() for v in found}),
     )
+    asked = {c.name for c in t.commands if c.has("RESP")} | set(_labels(t.commands))
+    handled = {k: v for k, v in faults.items() if k in asked or k not in _ABEND_ONLY}
     # A Db2 table is a file of its rows, by its primary key.
     tables = {t.short: t for t in (spec.sql.tables if spec.sql else [])}
     # The programs it LINKs to run in its sessions, on their files and tables.
@@ -383,6 +410,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
             datasets[name] = datasets.get(name) or layout
         tables |= theirs.region.tables
         faults = theirs.faults | faults
+        handled = theirs.handled | handled
     rows = {
         name: cics.FileDef(name, t.name, t.layout.length, *t.key_span)
         for name, t in tables.items()
@@ -448,6 +476,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         complements=any(re.fullmatch("9{6,}", w) for w in words),
         rows=in_rows,
         faults=faults,
+        handled=handled,
         passes={name: found for name, found in passes.items() if found},
         words=sorted(
             {
@@ -1034,20 +1063,64 @@ def _failures(
     """One or two commands of a session that fail, or none; mostly some the
     original gave in it (``events``)."""
 
-    given = Counter(e.split(" ", 1)[0] for e in events)
+    given = Counter(e.split(" ", 1)[0] for e in events if e != "RETURN")
     given["CHILD"] = given["RUN"]
-    given = {command: given[command] for command in ctx.faults if given[command]}
+    given = {command: given[command] for command in ctx.handled if given[command]}
     out = {}
-    for _ in range(rng.choice([1, 1, 1, 2]) if ctx.faults else 0):
+    for _ in range(rng.choice([1, 1, 1, 2]) if ctx.handled else 0):
         if given and rng.random() < 0.8:
             command = rng.choice(sorted(given))
             last = given[command]
             n = last if rng.random() < 0.5 else rng.randint(1, last)
         else:
-            command = rng.choice(sorted(ctx.faults))
+            command = rng.choice(sorted(ctx.handled))
             n = rng.choice([1, 1, 1, 2, 2, 3, 4, 5])
-        out[command, n] = rng.choice(ctx.faults[command])
+        out[command, n] = rng.choice(ctx.handled[command])
     return [(command, n, how) for (command, n), how in sorted(out.items())]
+
+
+def _command(event: str) -> str:
+    """An event without the data in it: a command, what it is on and what it
+    gave back."""
+
+    if event.startswith("task "):
+        return "task"
+    bare = re.sub(r'(?:\s\w+=)?"(?:[^"\\]|\\.)*"', "", event)
+    # A child task and its channel are numbered as they start.
+    bare = re.sub(r"\b(CHILD|REPLY)\d+", r"\1", bare)
+    return re.sub(r"(?<![\w-])(?<!sqlcode=)-?\d[\d.]*(?!\w)", "", bare)
+
+
+def failed(
+    ctx: Context, kept: list[cics.Session], logs: list[list[str]], rng: random.Random
+) -> list[cics.Session]:
+    """Every command the original gave (``logs``) once more, failing. What it
+    comes after tells two of the same kind apart, as the log has no lines.
+    Chance alone may never make the one fail that a port gets wrong."""
+
+    where: dict[tuple[str, str], tuple[int, str, int]] = {}
+    size = [sum(map(len, s.datasets.values())) + len(s.inputs) for s in kept]
+    for k, events in enumerate(logs):
+        given: Counter[str] = Counter()
+        before = ""
+        for event in events:
+            command, said = event.split(" ", 1)[0], _command(event)
+            # RETURN without TRANSID does not fail.
+            if command in ctx.faults and event != "RETURN":
+                given[command] += 1
+                at = (before, re.split(" resp=| sqlcode=", said)[0])
+                if at not in where or size[k] < size[where[at][0]]:
+                    where[at] = (k, command, given[command])
+            before = said
+    out = []
+    for k, command, n in where.values():
+        known = {(c, m): how for c, m, how in kept[k].faults}
+        if (command, n) in known:
+            continue
+        known[command, n] = rng.choice(ctx.faults[command])
+        faults = [(c, m, how) for (c, m), how in sorted(known.items())]
+        out.append(replace(kept[k], faults=faults))
+    return out
 
 
 def _refailed(
@@ -1745,6 +1818,17 @@ def explore(
                     at = _place(ctx, (screens(logs[n]) or [None])[-1])
                     been = {at} if at else set()
             batch = [candidate() for _ in range(BATCH)]
+    # What the exploration reached, with each command failing in turn.
+    tries = failed(ctx, kept, logs, rng)
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+        done = pool.map(
+            lambda a: traced_run(b, ctx, files, a[1], work / f"fail{a[0]}"),
+            enumerate(tries),
+        )
+        for s, (out, features) in zip(tries, done, strict=True):
+            if out.exit_code == 0:
+                seen |= features
+                kept.append(s)
     return Explored(kept, cover.report(ctx.spec, lines()))
 
 
@@ -2253,10 +2337,12 @@ def gate(
     seed: int = HELD_OUT_SEED,
 ):
     """The gate's checks for an online program: it builds clean, replays
-    its goldens, does what the cobc build does on held-out sessions, and
-    the sessions reach every paragraph; shadow runs need a terminal
+    its goldens, does what the cobc build does on held-out sessions and on
+    those a second reader of the source wrote (``tester``), if any, and the
+    held-out sessions reach every paragraph; shadow runs need a terminal
     workload, which an estate's files do not record."""
 
+    from . import scaffold, tester
     from .gate import BUDGET_CPU, BUDGET_RSS_MIB, Check, Verdict, _cargo, package_name
 
     work = work.resolve()
@@ -2316,6 +2402,10 @@ def gate(
             if not found
             else f"{len(found)} of {len(held_out)} differ; {first[0]}: {first[1][0]}",
         )  # fmt: skip
+    )
+    kept = tester.path(scaffold.known(scanned.root) or "", spec.name)
+    checks.append(
+        Check("second reader", *tester.check(kept, b, binary, work / "second"))
     )
     checks.append(
         Check(
@@ -2436,8 +2526,12 @@ afterwards.
   its files do not give (an I/O error, a deadlock): keep what the original
   does then. A command without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
   abends the task: `self.cics.unhandled(resp)?`.
-- RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
+- A RETURN or an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
   after the call (`Err(self.cics.abend(code).into())` for ABEND).
+- RETURN TRANSID can fail as any command can. Without RESP it is
+  `self.cics.return_(Some(id), area)?`: the `?` is the abend. With RESP, NOHANDLE or
+  IMMEDIATE it is `return_resp`, which gives the code, and the program goes on
+  if that is not NORMAL.
 - HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
   active an abend goes to the label once: when a paragraph returns
   `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and

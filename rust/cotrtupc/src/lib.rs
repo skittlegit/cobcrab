@@ -575,7 +575,7 @@ impl Program<'_> {
         self.cics.return_(
             Some(self.s.ws_literals.lit_thistranid()),
             self.s.ws_commarea.as_bytes(),
-        );
+        )?;
         Err(Leave::Ended)
     }
 

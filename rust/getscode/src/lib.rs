@@ -71,7 +71,7 @@ impl Program<'_> {
     fn a010(&mut self) -> Result<(), Leave> {
         let sortcode = self.s.literal_sortcode.as_bytes().to_vec();
         self.s.dfhcommarea.set_sortcode(&sortcode);
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 }

@@ -942,7 +942,7 @@ impl Program<'_> {
     fn return_to_cics(&mut self) -> Result<(), Leave> {
         let tranid = self.s.ws_variables.ws_tranid();
         self.cics
-            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes());
+            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes())?;
         Err(Leave::Ended)
     }
 

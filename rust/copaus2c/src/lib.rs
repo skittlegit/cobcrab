@@ -324,7 +324,7 @@ impl Program<'_> {
             -803 => self.fraud_update(),
             code => self.failed(b" SYSTEM ERROR DB2: CODE:", code),
         }
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 

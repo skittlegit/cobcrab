@@ -104,8 +104,12 @@ afterwards.
   its files do not give (an I/O error, a deadlock): keep what the original
   does then. A command without RESP or NOHANDLE, under no HANDLE CONDITION for its code,
   abends the task: `self.cics.unhandled(resp)?`.
-- RETURN, an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
+- A RETURN or an XCTL that works and ABEND end the task: `Err(Leave::Ended)`
   after the call (`Err(self.cics.abend(code).into())` for ABEND).
+- RETURN TRANSID can fail as any command can. Without RESP it is
+  `self.cics.return_(Some(id), area)?`: the `?` is the abend. With RESP, NOHANDLE or
+  IMMEDIATE it is `return_resp`, which gives the code, and the program goes on
+  if that is not NORMAL.
 - HANDLE ABEND LABEL is `self.cics.handle("ABEND LABEL")`; while it is
   active an abend goes to the label once: when a paragraph returns
   `Err(Leave::Abend(_))`, `main` asks `self.cics.take_abend_exit()` and

@@ -20,13 +20,12 @@ import multiprocessing
 import os
 import random
 import shutil
-import subprocess
 import tempfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import cics, estate, gate, guide, online, oracle, program, scaffold
+from . import cics, estate, gate, guide, online, program, scaffold, tester
 
 # CardDemo's six longest online programs with no EXEC SQL.
 PROGRAMS = ("COACTUPC", "COCRDUPC", "COCRDLIC", "COACTVWC", "COCRDSLC", "COTRN02C")
@@ -37,8 +36,6 @@ EXAMPLE, GIVEN = "cosgn00c", "csutldtc"  # ports every arm may read
 SEEDS = 5
 RANDOM = 100  # sessions a seed adds without looking at what they reach
 SHOWN = 3  # sessions of the example
-WANTED = 60  # sessions a tester is asked for
-TIMEOUT = 60
 
 LIBRARY = """\
 # The library
@@ -101,57 +98,6 @@ the port matches the original on all such sessions, or `{{"done": false, "why":
 production with no further review. Nobody can answer questions.
 """
 
-TEST_TASK = """\
-Write test sessions for one COBOL online (CICS) program. Others are translating
-it to Rust. Their ports must do exactly what the original does, and your sessions
-will find the ones that do not. You will not see a port.
-
-- The program: `{source}`. Its copybooks, maps, CSD, JCL and data are under
-  `{estate}` (read-only).
-- Your folder: `{box}`. `LIBRARY.md` there says where the library is, a model of
-  CICS that the original and the ports run on.
-- **A session** is a folder with `SESSION` (the region, the time, and what the
-  terminal sends, task by task) and the files' records (`<FILE>.IMG`). The
-  format is at the top of `{rust}/cobol-cics/src/session.rs`. `{box}/start/` is
-  one for this program: keep its lines about the region (transactions, maps,
-  programs, paths) and change the rest: the time, the files, the inputs, faults.
-- The tool `original` runs the original on one of your sessions and shows what it
-  logged. The original decides what is right, so you need no expected results.
-
-Write at least {wanted} sessions, each in `{box}/sessions/<name>/`. Read the
-program closely and aim at what a careful translator would still get wrong:
-
-- every path to its end, with real work done: records found, changes saved,
-  lists paged both ways, and what the program does after its own errors;
-- the limits of each check, and values that only just pass or fail;
-- data a screen or another program can really leave: blanks, low-values, text
-  or signs where a number belongs, fields too short, lower case, odd dates;
-- a commarea from another program, and keys pressed out of order;
-- files missing or empty, keys at the ends of a file, and commands that fail.
-
-Make them differ from one another; a script that writes them is fine. Each must
-run: `original` shows an exit code of 0. When you finish, write
-`{box}/DONE.json`: `{{"done": true}}`. Nobody can answer questions.
-"""
-
-ORIGINAL = {
-    "name": "original",
-    "description": (
-        "Run the original program on one of your sessions. Shows the exit code, "
-        "the log of its commands and what it DISPLAYed."
-    ),
-    "inputSchema": {
-        "type": "object",
-        "properties": {
-            "session": {
-                "type": "string",
-                "description": "the session's folder, such as sessions/pages-back",
-            }
-        },
-        "required": ["session"],
-    },
-}
-
 
 # --------------------------------------------------------------------------
 # a session's folder
@@ -196,10 +142,10 @@ def furnish(session: str, root: Path, home: Path) -> str:
     goldens = [json.loads(g) for g in shown.read_text("utf-8").splitlines()]
     chosen = sorted(goldens, key=lambda g: -len(set(g["events"])))[:SHOWN]
     for n, g in enumerate(chosen, 1):
-        put(g, box / "example" / f"{n}")
-        write_outcome(g, box / "example" / f"{n}")
-    put(start(scanned, spec), box / "start")
-    text = TEST_TASK if arm == TESTER else TASK
+        tester.put(g, box / "example" / f"{n}")
+        tester.write_outcome(g, box / "example" / f"{n}")
+    tester.put(start(scanned, spec), box / "start")
+    text = tester.TASK if arm == TESTER else TASK
     return text.format(
         source=root / spec.path,
         estate=root,
@@ -207,7 +153,7 @@ def furnish(session: str, root: Path, home: Path) -> str:
         crate=scaffold.crate_name(name),
         rust=home / "kit" / "rust",
         shown=SHOWN,
-        wanted=WANTED,
+        wanted=tester.WANTED,
     )
 
 
@@ -224,115 +170,6 @@ def start(scanned: estate.Estate, spec: program.ProgramSpec) -> dict[str, Any]:
     else:
         raise ValueError(f"{spec.name}: no session with every file")
     return online.golden("start", ctx, [spec.name], s, cics.Outcome([], {}, 0, b""))
-
-
-# --------------------------------------------------------------------------
-# sessions as folders
-# --------------------------------------------------------------------------
-
-
-def put(g: dict[str, Any], out: Path) -> None:
-    """A golden's session as the folder a program runs in."""
-
-    out.mkdir(parents=True)
-    (out / "SESSION").write_text(g["session"], encoding="ascii", newline="\n")
-    for name, data in g["images"].items():
-        (out / f"{name}.IMG").write_bytes(data.encode("latin-1"))
-
-
-def write_outcome(g: dict[str, Any], out: Path) -> None:
-    text = "".join(f"{e}\n" for e in g["events"])
-    (out / "EVENTS").write_text(text, encoding="latin-1", newline="\n")
-    (out / "STDOUT").write_bytes(g["stdout"].encode("latin-1"))
-    for name, data in g["datasets"].items():
-        (out / f"{name}.OUT").write_bytes(data.encode("latin-1"))
-
-
-def _outcome(folder: Path, ran: subprocess.CompletedProcess[bytes]) -> cics.Outcome:
-    names = {p.stem: b"" for p in folder.glob("*.IMG")}
-    return cics.outcome(folder, cics.Session(names, []), ran)
-
-
-def run_original(b: cics.Build, g: dict[str, Any], out: Path) -> cics.Outcome:
-    put(g, out)
-    b.tables(out)
-    now = next(
-        (x.split()[1:] for x in g["session"].splitlines() if x.startswith("now ")), []
-    )
-    if len(now) != 6:
-        raise ValueError("SESSION has no line `now` with six numbers")
-    env = oracle.environment(
-        cics.cob_current_date(cics.Session({}, [], tuple(map(int, now))))
-    )
-    ran = subprocess.run(
-        [str(b.executable)], cwd=out, env=env, capture_output=True, timeout=TIMEOUT
-    )
-    return _outcome(out, ran)
-
-
-def run_port(binary: Path, g: dict[str, Any], out: Path) -> cics.Outcome:
-    put(g, out)
-    try:
-        ran = subprocess.run(
-            [str(binary)], cwd=out, capture_output=True, timeout=TIMEOUT
-        )
-    except subprocess.TimeoutExpired:
-        return cics.Outcome(["the port did not finish"], {}, -1, b"")
-    return _outcome(out, ran)
-
-
-def written(folder: Path) -> dict[str, Any]:
-    """A session a tester wrote, as a golden without an outcome."""
-
-    return {
-        "name": folder.name,
-        "session": (folder / "SESSION").read_text(encoding="ascii"),
-        "images": {
-            p.stem: p.read_bytes().decode("latin-1")
-            for p in sorted(folder.glob("*.IMG"))
-        },
-    }
-
-
-def with_outcome(g: dict[str, Any], out: cics.Outcome) -> dict[str, Any]:
-    return g | {
-        "events": out.events,
-        "stdout": out.stdout.decode("latin-1"),
-        "datasets": {k: v.decode("latin-1") for k, v in out.datasets.items()},
-    }
-
-
-# --------------------------------------------------------------------------
-# the tester's tool
-# --------------------------------------------------------------------------
-
-
-class Original:
-    """The original, for the session that writes tests of it."""
-
-    def __init__(self, name: str, root: Path, box: Path, work: Path):
-        self.name, self.root, self.box = name, root, box.resolve()
-        self.work = work.resolve()
-        self._build: cics.Build | None = None
-
-    def __call__(self, args: dict[str, Any]) -> tuple[str, bool]:
-        folder = (self.box / args["session"]).resolve()
-        if not folder.is_relative_to(self.box):
-            return f"{args['session']} is outside your folder", True
-        if self._build is None:
-            scanned = estate.load(self.root)
-            self._build = cics.build(scanned, [self.name], self.work / "original")
-        with tempfile.TemporaryDirectory(dir=self.work) as tmp:
-            try:
-                got = run_original(self._build, written(folder), Path(tmp) / "run")
-            except subprocess.TimeoutExpired:
-                return f"it did not finish in {TIMEOUT} seconds", True
-        said = [f"exit {got.exit_code}", *got.events]
-        if got.stdout:
-            said += ["DISPLAYed:", got.stdout.decode("latin-1")]
-        if got.stderr:
-            said += ["stderr:", got.stderr.decode("latin-1")[-1000:]]
-        return "\n".join(said), False
 
 
 # --------------------------------------------------------------------------
@@ -362,10 +199,10 @@ def unseen(name: str, seed: int, root: Path, home: Path) -> dict[str, list[dict]
             bare["generated"] = [g for gs in pool.map(_generated, jobs) for g in gs]
         for path in sorted((home / f"{TESTER}-{name}" / "box").glob("sessions/*/")):
             try:
-                bare[TESTER].append(written(path))
+                bare[TESTER].append(tester.written(path))
             except (OSError, ValueError):  # no SESSION, or not text
                 continue
-        out = {what: _judged(b, gs, work / what) for what, gs in bare.items()}
+        out = {what: tester.judged(b, gs, work / what) for what, gs in bare.items()}
     kept.write_text(json.dumps(out), encoding="utf-8")
     return out
 
@@ -383,23 +220,6 @@ def _generated(job: tuple[str, Path, Path, int, int, int]) -> list[dict]:
         online.golden(f"{seed}-{k:03d}", ctx, [name], s, nothing)
         for k, s in enumerate(kept + online.sessions(ctx, count=count, seed=seed))
     ]
-
-
-def _judged(b: cics.Build, found: list[dict], work: Path) -> list[dict]:
-    """Those the original runs to the end, twice the same."""
-
-    def one(job: tuple[int, dict]) -> dict | None:
-        n, g = job
-        try:
-            first, again = (run_original(b, g, work / f"{n:04d}-{k}") for k in range(2))
-        except (subprocess.TimeoutExpired, ValueError):
-            return None
-        same = with_outcome(g, first) == with_outcome(g, again)
-        return with_outcome(g, first) if same and first.exit_code == 0 else None
-
-    work.mkdir()
-    with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
-        return [g for g in pool.map(one, enumerate(found)) if g is not None]
 
 
 # What a user, a file or another program would notice; the rest of the log is
@@ -446,7 +266,7 @@ def score(
 
             def one(g: dict, what: str = what) -> tuple[str, bool] | None:
                 folder = work / what / g["name"]
-                got = run_port(binary, g, folder)
+                got = tester.run_port(binary, g, folder)
                 shutil.rmtree(folder)
                 diffs = online.differences(g, got)
                 return (f"{g['name']}: {diffs[0]}", noticed(g, got)) if diffs else None

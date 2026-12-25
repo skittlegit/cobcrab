@@ -720,7 +720,7 @@ impl Program<'_> {
     ///            GOBACK.
     /// ```
     fn gmooh010(&mut self) -> Result<(), Leave> {
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 
@@ -966,7 +966,7 @@ impl Program<'_> {
                     return Err(self.cics.abend_cancel(b"HROL").into());
                 }
                 self.failed(b"2");
-                self.cics.return_(None, b"");
+                self.cics.return_(None, b"")?;
                 return Err(Leave::Ended);
             }
             _ => {}

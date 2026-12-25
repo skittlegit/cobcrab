@@ -845,7 +845,7 @@ impl Program<'_> {
         area.extend_from_slice(self.s.ws_this_progcommarea.as_bytes());
         self.s.ws_commarea.set_ws_commarea(&area);
         self.cics
-            .return_(Some(lit.lit_thistranid()), self.s.ws_commarea.as_bytes());
+            .return_(Some(lit.lit_thistranid()), self.s.ws_commarea.as_bytes())?;
         Err(Leave::Ended)
     }
 

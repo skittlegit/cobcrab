@@ -706,7 +706,7 @@ impl Program<'_> {
     ///            GOBACK.
     /// ```
     fn gmofh010(&mut self) -> Result<(), Leave> {
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 
@@ -939,7 +939,7 @@ impl Program<'_> {
             ));
                 }
                 self.s.dfhcommarea.set_comm_success(b"N");
-                self.cics.return_(None, b"");
+                self.cics.return_(None, b"")?;
                 return Err(Leave::Ended);
             }
             _ => {}

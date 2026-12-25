@@ -273,7 +273,7 @@ impl Program<'_> {
         }
         let tranid = self.s.ws_variables.ws_tranid();
         self.cics
-            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes());
+            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes())?;
         Err(Leave::Ended)
     }
 
@@ -903,7 +903,7 @@ impl Program<'_> {
         // Sending the screen ends the task.
         let tranid = self.s.ws_variables.ws_tranid();
         self.cics
-            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes());
+            .return_(Some(tranid), self.s.carddemo_commarea.as_bytes())?;
         Err(Leave::Ended)
     }
 

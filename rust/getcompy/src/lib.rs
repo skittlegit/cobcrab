@@ -70,7 +70,7 @@ impl Program<'_> {
         self.s
             .dfhcommarea
             .set_company_name(b"CICS Bank Sample Application");
-        self.cics.return_(None, b"");
+        self.cics.return_(None, b"")?;
         Err(Leave::Ended)
     }
 }

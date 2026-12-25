@@ -94,7 +94,7 @@ def _same(s: State) -> str:
     if bad := s.verdict.failed():
         return f"**no**: {', '.join(bad)}"
     runs = 0
-    for name in ("held out", "rule inputs"):
+    for name in ("held out", "rule inputs", "second reader"):
         c = _check(s.verdict, name)
         if c and c.passed and (m := re.search(r"equal on (\d+)", c.detail)):
             runs += int(m[1])
@@ -197,6 +197,16 @@ def markdown(
                 f"- **Rules no person has approved:** {len(known.unapproved)} of "
                 f"{len(known.rules)}. Findings rest on them."
             )
+    alone = [
+        s.program
+        for s in ported
+        if (c := _check(s.verdict, "second reader")) and c.passed is None
+    ]
+    if alone:
+        out.append(
+            f"- **Online ports with no second reader:** {_names(alone)}. Their "
+            "sessions come from the generator only (`cobcrab.tester`)."
+        )
     rest = []
     for s in ported:
         c = _check(s.verdict, "coverage")

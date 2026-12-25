@@ -172,7 +172,7 @@ impl Program<'_> {
             let c = &mut self.s.dfhcommarea;
             c.set_comm_del_success(b"N");
             c.set_comm_del_fail_cd(i.inqcust_inq_fail_cd());
-            self.cics.return_(None, b"");
+            self.cics.return_(None, b"")?;
             return Err(Leave::Ended);
         }
         self.get_accounts()?;

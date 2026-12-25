@@ -292,7 +292,7 @@ fn no_container(cics: &mut Cics, what: &str, container: &[u8], length: i32) {
 
 /// GET-ME-OUT-OF-HERE: a plain RETURN.
 pub fn ended(cics: &mut Cics) -> Result<(), Leave> {
-    cics.return_(None, b"");
+    cics.return_(None, b"")?;
     Err(Leave::Ended)
 }
 

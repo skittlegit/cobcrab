@@ -88,6 +88,19 @@ def test_it_says_what_was_not_checked():
     assert "No rule was checked:** no engine" in none
 
 
+def test_it_says_which_ports_no_second_reader_tested():
+    none = Check("second reader", None, "no second reader has written sessions")
+    read = Check("second reader", True, "equal on 60 sessions written from the COBOL")
+    states = [
+        State("ALONE", "ready", "", verdict=_verdict(SAME, none, COVER)),
+        State("READ", "ready", "", verdict=_verdict(SAME, read, COVER)),
+    ]
+    text = report.markdown(states, "Small", KNOWN)
+    assert "**Online ports with no second reader:** ALONE." in text
+    assert _row(text, "READ")[2] == "yes, on 100 runs"
+    assert "second reader" not in report.markdown(STATES, "Small", KNOWN)
+
+
 def test_no_report_calls_a_program_compliant():
     committed = Path(__file__).parents[1] / "docs" / "gate" / "carddemo.md"
     for text in (
