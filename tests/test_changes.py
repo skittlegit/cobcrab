@@ -116,6 +116,43 @@ def test_load_refuses_a_patch_outside_the_engine_or_for_another_program(tmp_path
         changes.load(path, engine)
 
 
+def _defect(tmp_path, **fields):
+    """A record of a fix for no rule, its patch next to it."""
+
+    source = json.loads((_engine(tmp_path) / "data/fix/PROG.json").read_text())
+    patch = source | {"keeps": {"file": "F", "item": "A"}} | fields
+    path = tmp_path / "PROG.patch.json"
+    path.write_text(json.dumps(patch))
+    return _record(
+        tmp_path,
+        tmp_path / "engine",
+        rule=None,
+        cite=None,
+        patch=path.name,
+        patch_sha256=changes.digest(patch),
+    )
+
+
+def test_a_defect_needs_no_rule_engine_but_must_say_what_it_keeps(
+    tmp_path, monkeypatch
+):
+    def missing():
+        raise EngineMissing("no engine")
+
+    monkeypatch.setattr(changes, "engine_root", missing)
+    record = _defect(tmp_path)
+    change = changes.load(record)
+    assert change.rule is None and change.approved_by() is None
+    assert "a defect; no rule" in changes.describe(change)
+    assert changes.approve(record, "A. Person", on="2026-12-27").approved_by()
+    with pytest.raises(ValueError, match="must say what the program keeps"):
+        changes.load(_defect(tmp_path / "b", keeps={}))
+    away = json.loads(record.read_text()) | {"patch": "../PROG.patch.json"}
+    record.write_text(json.dumps(away))
+    with pytest.raises(ValueError, match="outside the record's folder"):
+        changes.load(record)
+
+
 def test_an_approval_is_void_once_the_patch_changes(tmp_path):
     engine = _engine(tmp_path)
     record = _record(tmp_path, engine)
@@ -236,7 +273,7 @@ def test_the_command_shows_approves_and_writes_a_baseline(
     assert changes.main(["show", str(record)]) == 1
 
 
-@pytest.mark.parametrize("name", ["CBTRN02C", "CBACT04C"])
+@pytest.mark.parametrize("name", ["CBTRN02C", "CBACT04C", "COCRDUPC"])
 def test_the_committed_changes_load_and_apply(name, tmp_path):
     try:
         engine = engine_root()

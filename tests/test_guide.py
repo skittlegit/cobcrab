@@ -168,7 +168,7 @@ def test_a_decision_to_keep_is_for_that_source_and_that_rule(made):
 def test_an_approved_change_must_be_in_the_port(made, monkeypatch):
     by = {"who": None}
     change = SimpleNamespace(
-        program="PROG", patch_sha256="ab", approved_by=lambda: by["who"]
+        program="PROG", rule="r", patch_sha256="ab", approved_by=lambda: by["who"]
     )
     monkeypatch.setattr(made.guide, "_change", lambda name: change)
     made.said |= {"faithful": BREAKS, "changed": WRONG}
@@ -185,6 +185,28 @@ def test_an_approved_change_must_be_in_the_port(made, monkeypatch):
     monkeypatch.setattr(changes, "apply_port", lambda diff, crate: None)
     assert made.guide.state("PROG").state == "change"  # another version again
     assert made.guide.check("PROG").state == "ready"
+
+
+def test_a_fix_for_a_defect_waits_and_once_approved_must_be_in_the_port(
+    made, monkeypatch
+):
+    by = {"who": None}
+    change = SimpleNamespace(
+        program="PROG", rule=None, patch_sha256="ab", approved_by=lambda: by["who"]
+    )
+    monkeypatch.setattr(made.guide, "_change", lambda name: change)
+    monkeypatch.setattr(gate, "bound_rule", lambda root, name: "no rule is bound")
+    made.said["changed"] = WRONG
+    _crate(made.ports)
+    s = made.guide.check("PROG")
+    assert s.state == "ready" and "nobody has approved" in s.decision
+    by["who"] = "A. Person, 2026-12-27"
+    assert made.guide.state("PROG").state == "change"  # approved, not checked
+    assert "held out" in made.guide.check("PROG").why
+    made.said["changed"] = GOOD
+    (made.ports / "prog" / "src" / "lib.rs").write_text(LIB + "\n", encoding="utf-8")
+    s = made.guide.check("PROG")
+    assert s.state == "ready" and "has the defect no more" in s.why
 
 
 # ----------------------------------------------------------------- the tools

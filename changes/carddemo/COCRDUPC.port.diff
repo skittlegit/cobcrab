@@ -1,0 +1,25 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 6ae26b5..c144175 100755
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2012,7 +2012,7 @@ impl Program<'_> {
+     ///            INITIALIZE CARD-UPDATE-RECORD
+     ///            MOVE CCUP-NEW-CARDID             TO CARD-UPDATE-NUM
+     ///            MOVE CC-ACCT-ID-N                TO CARD-UPDATE-ACCT-ID
+-    ///            MOVE CCUP-NEW-CVV-CD             TO CARD-CVV-CD-X
++    ///            MOVE CARD-CVV-CD                 TO CARD-CVV-CD-X
+     ///            MOVE CARD-CVV-CD-N               TO CARD-UPDATE-CVV-CD
+     ///            MOVE CCUP-NEW-CRDNAME            TO CARD-UPDATE-EMBOSSED-NAME
+     ///            STRING  CCUP-NEW-EXPYEAR
+@@ -2071,8 +2071,9 @@ impl Program<'_> {
+         let new = p.clone();
+         p.set_card_update_num(new.ccup_new_cardid());
+         p.move_card_update_acct_id(&mut self.s.cc_work_areas.cc_acct_id_n_stored());
+-        // CCUP-NEW-CVV-CD is blank, and so the record's CVV is lost.
+-        m.set_card_cvv_cd_x(new.ccup_new_cvv_cd());
++        // The original moves CCUP-NEW-CVV-CD, which is blank, and so loses the
++        // record's CVV. `changes/carddemo/COCRDUPC.patch.json` keeps it.
++        m.set_card_cvv_cd_x(&self.s.card_record.card_cvv_cd_stored().bytes);
+         p.move_card_update_cvv_cd(&mut m.card_cvv_cd_n_stored());
+         p.set_card_update_embossed_name(new.ccup_new_crdname());
+         let mut expiry = p.card_update_expiraion_date().to_vec();

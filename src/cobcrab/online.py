@@ -44,6 +44,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import cics, cover, estate, oracle, sql
 from .copybook import Field, Layout
@@ -58,6 +59,9 @@ from .program import (
     of,
 )
 from .scenarios import Values
+
+if TYPE_CHECKING:
+    from .changes import Change
 
 SESSIONS = 24  # random sessions before exploring
 BUDGET = 10_000  # explored candidates, at most
@@ -2453,6 +2457,122 @@ def costs(
     return totals[0], totals[1], totals[2], totals[3]
 
 
+def _logged(event: str) -> tuple[str, list[bytes]]:
+    """An event of the model's log without the areas it shows, and those."""
+
+    areas = [
+        re.sub(r"\\x([0-9A-F]{2})", lambda x: chr(int(x[1], 16)), a).encode("latin-1")
+        for a in re.findall(r'"([^"]*)"', event)
+    ]
+    return re.sub(r'"[^"]*"', '""', event), areas
+
+
+def _swapped(was: bytes, now: bytes, pairs: set[tuple[bytes, bytes]]) -> bool:
+    """Whether ``now`` is ``was`` with some of the first of ``pairs`` replaced by
+    the second, and nothing else."""
+
+    if len(was) != len(now):
+        return False
+    done = 0  # equal, or explained, up to here
+    while was[done:] != now[done:]:
+        first = next(n for n in range(done, len(was)) if was[n] != now[n])
+        # The two may share their first bytes, so the item can start earlier.
+        ends = [
+            at + len(old)
+            for old, new in pairs
+            for at in range(max(done, first - len(old) + 1), first + 1)
+            if (was[at : at + len(old)], now[at : at + len(old)]) == (old, new)
+        ]
+        if not ends:
+            return False
+        done = max(ends)
+    return True
+
+
+def _written(g: dict, file: str) -> list[bytes]:
+    """The records a session REWRITEs in ``file``."""
+
+    start = f"REWRITE dataset={file} "
+    return [_logged(e)[1][0] for e in g["events"] if e.startswith(start)]
+
+
+def fix_checks(ctx: Context, keeps: dict[str, str], was: list[dict], now: list[dict]):
+    """A change that fixes a defect, judged on the same sessions of the original
+    (``was``) and of the patched COBOL (``now``): the patched one writes the item
+    it ``keeps`` as the record had it, and where the two differ, it is only that
+    item."""
+
+    from .gate import Check
+
+    file, item = keeps["file"], keeps["item"]
+    layout = ctx.datasets[file]
+    found = [x for x in layout.fields() if x.name == item] if layout else []
+    if len(found) != 1:
+        raise ValueError(f"{file}: {len(found)} items named {item}")
+    at = slice(found[0].offset, found[0].offset + found[0].length)
+
+    def lost(g: dict) -> list[tuple[bytes, bytes]]:
+        """What the record had, and what is written, where they differ."""
+
+        data = g["images"].get(file, "").encode("latin-1")
+        # A reader's session may give the file another length of record.
+        told = re.search(rf"^dataset {file} (\d+) (\d+) (\d+) ", g["session"], re.M)
+        if told is None:
+            return []
+        size, start, length = map(int, told.groups())
+        key = slice(start, start + length)
+        rows = [data[n : n + size] for n in range(0, len(data), size)]
+        had = {r[key]: r[at] for r in rows}
+        out = [(had.get(r[key], b""), r[at]) for r in _written(g, file)]
+        return [(a, b) for a, b in out if a != b]
+
+    def only_that(a: dict, b: dict) -> bool:
+        pairs = {(wrote, had) for had, wrote in lost(a)}
+        ours, theirs = map(_logged, a["events"]), map(_logged, b["events"])
+        return (
+            len(a["events"]) == len(b["events"])
+            and a["stdout"] == b["stdout"]
+            and a["datasets"].keys() == b["datasets"].keys()
+            and all(
+                x[0] == y[0]
+                and len(x[1]) == len(y[1])
+                and all(_swapped(p, q, pairs) for p, q in zip(x[1], y[1], strict=True))
+                for x, y in zip(ours, theirs, strict=True)
+            )
+            and all(
+                _swapped(d.encode("latin-1"), b["datasets"][n].encode("latin-1"), pairs)
+                for n, d in a["datasets"].items()
+            )
+        )
+
+    old, new = {g["name"]: g for g in was}, {g["name"]: g for g in now}
+    broke = [n for n, g in old.items() if lost(g)]
+    still = [n for n, g in new.items() if lost(g)]
+    writes = sum(bool(_written(g, file)) for g in now)
+    more = sorted(old.keys() ^ new.keys())
+    more += [n for n in old if n in new and not only_that(old[n], new[n])]
+    return [
+        Check(
+            "fixed",
+            bool(broke) and not still,
+            f"{item} is kept in all {writes} sessions that write to {file}; "
+            f"the original loses it in {len(broke)}"
+            if broke and not still
+            else f"{item} is lost in {len(still)} sessions, first {still[0]}"
+            if still
+            else f"the original loses {item} in none of {len(old)} sessions",
+        ),
+        Check(
+            "nothing else",
+            not more,
+            f"the patched COBOL differs from the original in {item} only, "
+            f"over {len(old)} sessions"
+            if not more
+            else f"{len(more)} of {len(old)} sessions differ in more, first {more[0]}",
+        ),
+    ]
+
+
 def gate(
     scanned: estate.Estate,
     spec: ProgramSpec,
@@ -2461,19 +2581,39 @@ def gate(
     sign: str = "ebcdic",
     budget: int = BUDGET,
     seed: int = HELD_OUT_SEED,
+    change: Change | None = None,
 ):
     """The gate's checks for an online program: it builds clean, replays
     its goldens, does what the cobc build does on held-out sessions and on
     those a second reader of the source wrote (``tester``), if any, and the
     held-out sessions reach every paragraph; shadow runs need a terminal
-    workload, which an estate's files do not record."""
+    workload, which an estate's files do not record.
 
-    from . import scaffold, tester
-    from .gate import BUDGET_CPU, BUDGET_RSS_MIB, Check, Verdict, _cargo, package_name
+    With an intended ``change`` the port must equal the patched COBOL instead,
+    and the patch itself is judged (``fix_checks``)."""
+
+    from . import changes, guide, program, scaffold, tester
+    from .gate import (
+        BUDGET_CPU,
+        BUDGET_RSS_MIB,
+        Check,
+        Verdict,
+        _cargo,
+        approval,
+        package_name,
+    )
 
     work = work.resolve()
     target = work / "target"
     checks: list[Check] = []
+    original = scanned
+    if change is not None:
+        checks.append(approval(change))
+        scanned = estate.load(changes.baseline(change, scanned.root, work / "baseline"))
+        spec = program.of(scanned, spec.name)
+        # Its goldens are the original's: a copy gets the patched COBOL's.
+        crate = guide.stage(crate, work / "crate")
+        record_goldens(scanned, spec, crate, work / "goldens", sign)
     built = _cargo(crate, target, "build", "--quiet", "--release", "--bins")
     fmt = _cargo(crate, target, "fmt", "--check")
     clippy = _cargo(
@@ -2529,10 +2669,19 @@ def gate(
             else f"{len(found)} of {len(held_out)} differ; {first[0]}: {first[1][0]}",
         )  # fmt: skip
     )
-    kept = tester.path(scaffold.known(scanned.root) or "", spec.name)
+    kept = tester.path(scaffold.known(original.root) or "", spec.name)
     checks.append(
         Check("second reader", *tester.check(kept, b, binary, work / "second"))
     )
+    if change is not None:
+        asked = held_out + (tester.load(kept) if kept.is_file() else [])
+        was = cics.build(original, [spec.name], work / "was" / "build", sign)
+        checks += fix_checks(
+            ctx,
+            change.content["keeps"],
+            tester.judged(was, asked, work / "was" / "runs"),
+            tester.judged(b, asked, work / "now"),
+        )
     checks.append(
         Check(
             "shadow",

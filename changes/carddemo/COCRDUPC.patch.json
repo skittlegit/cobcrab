@@ -1,0 +1,17 @@
+{
+ "program": "COCRDUPC",
+ "why": "The screen has no CVV, so CCUP-NEW-CVV-CD is always blank, and 9200-WRITE-PROCESSING wrote it over the card's CVV. The patch writes the CVV of the record it has just read for update.",
+ "edits": [
+  {
+   "file": "COCRDUPC.cbl",
+   "line": 1464,
+   "end": 1464,
+   "before": "           MOVE CCUP-NEW-CVV-CD             TO CARD-CVV-CD-X                    ",
+   "after": "           MOVE CARD-CVV-CD                 TO CARD-CVV-CD-X                    "
+  }
+ ],
+ "keeps": {
+  "file": "CARDDAT",
+  "item": "CARD-CVV-CD"
+ }
+}

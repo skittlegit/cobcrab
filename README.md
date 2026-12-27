@@ -195,7 +195,9 @@ already paid. The gate marks each *decide*.
 
 If the decision is to fix, `cobcrab.changes` records the change and who
 approved it. The baseline becomes the patched COBOL, which the port must
-equal byte for byte. The same fix without a record fails the gate.
+equal byte for byte. The same fix without a record fails the gate. An online
+program's defect that breaks no rule can be fixed the same way
+([X15](docs/tasks/X15.md)).
 [docs/tasks/H2.md](docs/tasks/H2.md) has the details,
 [docs/plan.md](docs/plan.md) what comes next. "No finding" means the rules
 checked were kept; it does not mean compliant.
@@ -246,7 +248,8 @@ transaction and user screens. So is the date subprogram they share. Each port:
   into both.
 
 A port keeps the original's defects. The card update wipes the card's CVV each
-time it saves, and the bill payment goes through even when the card is not
+time it saves (a fix is written and waits for approval,
+[X15](docs/tasks/X15.md)), and the bill payment goes through even when the card is not
 found. The account update moves the account's group id into its zip code and
 wipes the group id. [X7](docs/tasks/X7.md) and [X8](docs/tasks/X8.md) list
 them, and [X1](docs/tasks/X1.md) says what the model leaves out. The date

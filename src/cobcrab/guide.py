@@ -345,7 +345,10 @@ class Guide:
             )
 
         jobs[now] = faithful
-        if change is not None and change.approved_by() and not isinstance(rule, str):
+        judged = change is not None and (
+            change.rule is None or not isinstance(rule, str)
+        )
+        if judged and change.approved_by():
             jobs[f"{now}+{self._mark(change)}"] = changed
         with ThreadPoolExecutor(2) as pool:
             for key, done in {k: pool.submit(run) for k, run in jobs.items()}.items():
@@ -399,46 +402,69 @@ class Guide:
                 "the port. The original is right by definition, defects included.",
                 verdict=verdict,
             )
-        if not verdict.undecided():
-            return State(name, "ready", "every check passes", verdict=verdict)
-        return self._decided(name, verdict, known["changed"])
+        change = self._change(name)
+        if change is not None and change.approved_by():
+            fixes_a_rule = change.rule is not None and verdict.undecided()
+            if fixes_a_rule or change.rule is None:
+                return self._fixed(name, change, verdict, known["changed"])
+        if verdict.undecided():
+            return self._undecided(name, change, verdict)
+        waits = change is not None and change.rule is None
+        return State(
+            name,
+            "ready",
+            "every check passes",
+            decision="a fix for a defect is recorded and nobody has approved it"
+            if waits
+            else "",
+            verdict=verdict,
+        )
 
-    def _decided(
-        self, name: str, verdict: gate.Verdict, changed: gate.Verdict | None
+    def _fixed(
+        self,
+        name: str,
+        change: changes.Change,
+        verdict: gate.Verdict,
+        changed: gate.Verdict | None,
     ) -> State:
-        """A faithful port whose original breaks a rule."""
+        """A faithful port, and a change to it that a person approved."""
+
+        decision = f"fix, approved by {change.approved_by()}"
+        if changed is None or not changed.ready:
+            failed = (
+                "it has not been checked"
+                if changed is None
+                else ", ".join(changed.failed())
+            )
+            return State(
+                name,
+                "change",
+                f"the approved change is not in the port: {failed}",
+                "Translate the change into the port and keep the difference "
+                f"in {self._port_diff(name).name}.",
+                decision,
+                verdict,
+                changed,
+            )
+        does = "keeps the rule" if change.rule else "has the defect no more"
+        return State(
+            name,
+            "ready",
+            f"every check passes, and with the approved change it {does}",
+            "",
+            decision,
+            verdict,
+            changed,
+        )
+
+    def _undecided(
+        self, name: str, change: changes.Change | None, verdict: gate.Verdict
+    ) -> State:
+        """A faithful port whose original breaks a rule, and no approved fix."""
 
         rule = gate.bound_rule(self.root, name)
         assert not isinstance(rule, str)
         said = next(c.detail for c in verdict.checks if c.decide)
-        change = self._change(name)
-        by = change.approved_by() if change else None
-        if by:
-            if changed is None or not changed.ready:
-                failed = (
-                    "it has not been checked"
-                    if changed is None
-                    else ", ".join(changed.failed())
-                )
-                return State(
-                    name,
-                    "change",
-                    f"the approved change is not in the port: {failed}",
-                    "Translate the change into the port and keep the difference "
-                    f"in {self._port_diff(name).name}.",
-                    f"fix, approved by {by}",
-                    verdict,
-                    changed,
-                )
-            return State(
-                name,
-                "ready",
-                "every check passes, and with the approved change it keeps the rule",
-                "",
-                f"fix, approved by {by}",
-                verdict,
-                changed,
-            )
         path = changes.keep_path(self.name, name, self.decisions)
         kept = changes.kept(path, rule.rule, self.root / self.spec(name).path)
         if kept:

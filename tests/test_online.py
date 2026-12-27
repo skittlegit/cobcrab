@@ -5,10 +5,22 @@ from __future__ import annotations
 import random
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from cobcrab import cics, cobc, estate, online, program, scaffold
+from cobcrab import (
+    changes,
+    cics,
+    cobc,
+    estate,
+    gate,
+    guide,
+    online,
+    program,
+    scaffold,
+    tester,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
@@ -740,3 +752,92 @@ def test_a_packed_number_passed_is_once_something_that_is_none():
     assert len(set(whole)) == 1 and len(whole) == 5
     assert sign[:4] == b"\x01\x23\x45\x67" and sign[4] >> 4 == 8
     assert sum(a != b for a, b in zip(byte, b"\x01\x23\x45\x67\x8c", strict=True)) == 1
+
+
+# ------------------------------------------------- a change that fixes a defect
+
+
+def _saved(written: bytes, commarea: bytes, said: str = "") -> dict:
+    """A session that rewrites record K1, whose item A (bytes 2-4) holds 123."""
+
+    def show(b: bytes) -> str:
+        return "".join(chr(c) if 32 <= c < 127 else f"\\x{c:02X}" for c in b)
+
+    return {
+        "name": "s",
+        "session": "now 2022 7 19 1 2 3\ndataset F 6 0 2 F.IMG\n",
+        "images": {"F": "K1123xK2456y"},
+        "events": [
+            'READ dataset=F ridfld="K1" update resp=NORMAL',
+            f'REWRITE dataset=F from="{show(written)}" resp=NORMAL',
+            f'RETURN transid="T" commarea="{show(commarea)}"',
+        ],
+        "stdout": said,
+        "datasets": {"F": (written + b"K2456y").decode("latin-1")},
+    }
+
+
+def _fix_checks(was, now):
+    items = [SimpleNamespace(name="A", offset=2, length=3)]
+    ctx = SimpleNamespace(datasets={"F": SimpleNamespace(fields=lambda: items)})
+    keeps = {"file": "F", "item": "A"}
+    return [c.mark for c in online.fix_checks(ctx, keeps, was, now)]
+
+
+def test_a_fix_keeps_the_item_and_changes_nothing_else():
+    lost, kept = _saved(b"K1   z", b"..   \0"), _saved(b"K1123z", b"..123\0")
+    assert _fix_checks([lost], [kept]) == ["pass", "pass"]
+    # Another item changed with it, in the file or in what it passes on.
+    assert _fix_checks([lost], [_saved(b"K1123w", b"..123\0")]) == ["pass", "FAIL"]
+    assert _fix_checks([lost], [_saved(b"K1123z", b"!.123\0")]) == ["pass", "FAIL"]
+    assert _fix_checks([lost], [_saved(b"K1123z", b"..123\0", said="hi")])[1] == "FAIL"
+    # It still loses it, or writes another value.
+    assert _fix_checks([lost], [lost])[0] == "FAIL"
+    assert _fix_checks([lost], [_saved(b"K1999z", b"..999\0")])[0] == "FAIL"
+    # The original never lost it, so there is nothing to fix.
+    assert _fix_checks([kept], [kept]) == ["FAIL", "pass"]
+    # The file has records of another length in this session.
+    short = {"session": "dataset F 5 0 2 F.IMG\n", "images": {"F": "K1123K2456"}}
+    assert _fix_checks([lost | short], [kept | short]) == ["pass", "pass"]
+    # A session only one of them finishes.
+    assert _fix_checks([lost, kept | {"name": "t"}], [kept])[1] == "FAIL"
+
+
+def test_a_swap_may_share_bytes_with_what_it_replaces():
+    pairs = {(b"100", b"123")}
+    assert online._swapped(b"a100b100", b"a123b100", pairs)
+    assert not online._swapped(b"a100b100", b"a123b101", pairs)
+    assert not online._swapped(b"a100", b"a1230", pairs)
+
+
+@pytest.mark.skipif(
+    not (CARDDEMO.is_dir() and _have("cobc") and _have("cargo") and _have("git")),
+    reason="needs the CardDemo corpus, cobc, cargo and git",
+)
+def test_the_fix_of_the_wiped_cvv(tmp_path):
+    """X15, on the second reader's sessions: the patched COBOL keeps the CVV and
+    changes nothing else, and only the fixed port equals it."""
+
+    where = changes.CHANGES / "carddemo"
+    change = changes.load(where / "COCRDUPC.json")
+    asked = tester.load(tester.path("carddemo", "COCRDUPC"))
+    patched = estate.load(changes.baseline(change, CARDDEMO, tmp_path / "base"))
+    builds, runs = [], []
+    for n, scanned in enumerate((estate.load(CARDDEMO), patched)):
+        b = cics.build(scanned, ["COCRDUPC"], tmp_path / f"b{n}", "ebcdic")
+        builds.append(b)
+        runs.append(tester.judged(b, asked, tmp_path / f"r{n}"))
+    ctx = online.context(patched, program.of(patched, "COCRDUPC"))
+    checks = online.fix_checks(ctx, change.content["keeps"], *runs)
+    assert [c.mark for c in checks] == ["pass", "pass"], checks
+
+    crate = guide.stage(ROOT / "rust" / "cocrdupc", tmp_path / "crate")
+    for fixed in (False, True):
+        if fixed:
+            changes.apply_port(where / "COCRDUPC.port.diff", crate)
+        built = gate._cargo(crate, tmp_path / "target", "build", "--quiet", "--release")
+        assert built.returncode == 0, built.stderr
+        binary = tmp_path / "target" / "release" / "cocrdupc"
+        kept = tester.path("carddemo", "COCRDUPC")
+        same, said = tester.check(kept, builds[1], binary, tmp_path / f"p{fixed}")
+        assert same is fixed, said

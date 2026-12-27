@@ -15,6 +15,14 @@ A record (``changes/<estate>/<PROGRAM>.json``) holds:
 - ``approved``: null, or who approved that patch and when. An approval
   names the hash of the patch, so changing the patch voids it.
 
+A change can also fix a **defect** that breaks no rule (X15), in an online
+program only. Its ``rule`` and ``cite`` are null, and its patch is a file next to
+the record, ``<PROGRAM>.patch.json``. No rule judges it, so the patch
+says what the defect loses: ``keeps`` names an item of a file that the program
+must never change. The gate then runs the original and the patched COBOL and
+checks that the patched one keeps the item and changes nothing else
+(``online.fix_checks``).
+
     python -m cobcrab.changes show changes/carddemo/CBTRN02C.json
     python -m cobcrab.changes approve changes/carddemo/CBTRN02C.json --by NAME
     python -m cobcrab.changes baseline changes/carddemo/CBTRN02C.json \\
@@ -61,10 +69,10 @@ def digest(patch: dict[str, Any]) -> str:
 @dataclass(frozen=True)
 class Change:
     program: str
-    rule: str
-    cite: str
+    rule: str | None  # None: a defect that breaks no rule
+    cite: str | None
     why: str
-    patch: str  # in the engine's checkout
+    patch: str  # in the engine's checkout; without a rule, next to the record
     patch_sha256: str
     approved: dict[str, str] | None
     path: Path  # of the record
@@ -97,12 +105,16 @@ def load(path: Path, engine: Path | None = None) -> Change:
     record = _read(path, "the record")
     if set(record) != FIELDS:
         raise ValueError(f"{path}: fields must be {', '.join(sorted(FIELDS))}")
-    engine = (engine or engine_root()).resolve()
-    where = (engine / record["patch"]).resolve()
-    if not where.is_relative_to(engine):
-        raise ValueError(f"{path}: patch {record['patch']} is outside the rule engine")
+    defect = record["rule"] is None
+    home = (path.parent if defect else engine or engine_root()).resolve()
+    where = (home / record["patch"]).resolve()
+    if not where.is_relative_to(home):
+        raise ValueError(
+            f"{path}: patch {record['patch']} is outside "
+            + ("the record's folder" if defect else "the rule engine")
+        )
     if not where.is_file():
-        raise ValueError(f"{path}: no patch {record['patch']} in {engine}")
+        raise ValueError(f"{path}: no patch {record['patch']} in {home}")
     patch = _read(where, "the patch")
     if patch.get("program") != record["program"]:
         raise ValueError(
@@ -113,7 +125,14 @@ def load(path: Path, engine: Path | None = None) -> Change:
         raise ValueError(
             f"{path}: patch {record['patch']} has changed since it was recorded"
         )
-    results = engine / "data" / "fix" / "results.json"
+    if defect:
+        if set(patch.get("keeps", {})) != {"file", "item"}:
+            raise ValueError(
+                f"{path}: no rule judges this change, so its patch must say what "
+                "the program keeps: the file and the item"
+            )
+        return Change(**record, path=path, content=patch)
+    results = home / "data" / "fix" / "results.json"
     rows = _read(results, "the patch gate's results") if results.is_file() else []
     if not any(r["program"] == record["program"] and r["pass"] is True for r in rows):
         raise ValueError(
@@ -270,7 +289,9 @@ def describe(change: Change) -> str:
     by = change.approved_by()
     return "\n".join(
         [
-            f"{change.program}: {change.rule} ({change.cite})",
+            f"{change.program}: {change.rule} ({change.cite})"
+            if change.rule
+            else f"{change.program}: a defect; no rule is broken",
             change.why,
             f"patch: {change.patch}, {len(change.content['edits'])} edits, "
             f"sha256 {change.patch_sha256[:12]}",

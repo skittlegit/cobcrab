@@ -485,6 +485,15 @@ def bound_rule(root: Path, name: str) -> Bound | str:
         return str(exc)
 
 
+def approval(change: Change) -> Check:
+    by = change.approved_by()
+    return Check(
+        "approved",
+        by is not None,
+        f"{by}: {change.why}" if by else f"nobody approved: {change.why}",
+    )
+
+
 def gate(
     spec: ProgramSpec,
     root: Path,
@@ -504,34 +513,35 @@ def gate(
     is the original with the change's COBOL patch applied. The checks stay the
     same: the port must equal it."""
 
-    if change is not None and not hasattr(rules, "scenarios"):
-        raise ValueError(f"an intended change needs its rule: {rules}")
-    if change is not None and (change.program, change.rule) != (spec.name, rules.rule):
-        raise ValueError(
-            f"{change.path} changes {change.program} for rule {change.rule}, "
-            f"not {spec.name} for {rules.rule}"
-        )
-    if change is not None and spec.online:
-        raise ValueError("an intended change to an online program: not supported")
+    if change is not None and change.rule is None:
+        if change.program != spec.name:
+            raise ValueError(f"{change.path} changes {change.program}, not {spec.name}")
+        if not spec.online:
+            raise ValueError("a change for no rule to a batch program: not supported")
+    elif change is not None:
+        if not hasattr(rules, "scenarios"):
+            raise ValueError(f"an intended change needs its rule: {rules}")
+        if (change.program, change.rule) != (spec.name, rules.rule):
+            raise ValueError(
+                f"{change.path} changes {change.program} for rule {change.rule}, "
+                f"not {spec.name} for {rules.rule}"
+            )
+        if spec.online:
+            raise ValueError("a change for a rule to an online program: not supported")
 
     if spec.online:
         from . import estate, online
 
-        return online.gate(estate.load(root), spec, crate, work, sign, seed=seed)
+        return online.gate(
+            estate.load(root), spec, crate, work, sign, seed=seed, change=change
+        )
     work = work.resolve()
     target = work / "target"
     checks: list[Check] = []
     if change is not None:
         from . import changes, program
 
-        by = change.approved_by()
-        checks.append(
-            Check(
-                "approved",
-                by is not None,
-                f"{by}: {change.why}" if by else f"nobody approved: {change.why}",
-            )
-        )
+        checks.append(approval(change))
         root = changes.baseline(change, root, work / "baseline")
         spec = program.load(root, spec.name)
     package = package_name(crate)

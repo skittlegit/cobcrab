@@ -456,6 +456,12 @@ def test_a_change_for_another_program_is_refused():
         gate.gate(spec, None, None, Path(), rules=FakeRule(0), change=change)
     with pytest.raises(ValueError, match="needs its rule"):
         gate.gate(spec, None, None, Path(), rules="none bound", change=change)
+    defect = SimpleNamespace(program="Y", rule=None, path="Y.json")
+    with pytest.raises(ValueError, match="changes Y, not X"):
+        gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
+    defect.program = "X"
+    with pytest.raises(ValueError, match="batch program"):
+        gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
 
 
 def test_a_program_without_a_rule_says_so():
