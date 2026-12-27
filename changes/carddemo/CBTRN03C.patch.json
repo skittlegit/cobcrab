@@ -1,0 +1,31 @@
+{
+ "program": "CBTRN03C",
+ "why": "The first transaction outside the range left the loop (NEXT SENTENCE goes past the END-PERFORM's period), so the rest and every total were missing. At the end of the file the last amount was added a second time, and the last account's total was not written. The patch passes over a transaction outside the range, adds each amount once and writes the last account's total.",
+ "edits": [
+  {
+   "file": "CBTRN03C.cbl",
+   "line": 173,
+   "end": 179,
+   "before": "                IF TRAN-PROC-TS (1:10) >= WS-START-DATE                         \n                   AND TRAN-PROC-TS (1:10) <= WS-END-DATE                       \n                   CONTINUE                                                     \n                ELSE                                                            \n                   NEXT SENTENCE                                                \n                END-IF                                                          \n                IF END-OF-FILE = 'N'                                            ",
+   "after": "                IF END-OF-FILE = 'N'\n                 IF TRAN-PROC-TS (1:10) >= WS-START-DATE\n                   AND TRAN-PROC-TS (1:10) <= WS-END-DATE"
+  },
+  {
+   "file": "CBTRN03C.cbl",
+   "line": 196,
+   "end": 196,
+   "before": "                   PERFORM 1100-WRITE-TRANSACTION-REPORT                        ",
+   "after": "                   PERFORM 1100-WRITE-TRANSACTION-REPORT\n                 END-IF"
+  },
+  {
+   "file": "CBTRN03C.cbl",
+   "line": 198,
+   "end": 203,
+   "before": "                 DISPLAY 'TRAN-AMT ' TRAN-AMT                                   \n                 DISPLAY 'WS-PAGE-TOTAL'  WS-PAGE-TOTAL                         \n                 ADD TRAN-AMT TO WS-PAGE-TOTAL                                  \n                                 WS-ACCOUNT-TOTAL                               \n                 PERFORM 1110-WRITE-PAGE-TOTALS                                 \n                 PERFORM 1110-WRITE-GRAND-TOTALS                                ",
+   "after": "                 IF WS-FIRST-TIME = 'N'\n                   DISPLAY 'TRAN-AMT ' TRAN-AMT\n                   DISPLAY 'WS-PAGE-TOTAL'  WS-PAGE-TOTAL\n                   PERFORM 1120-WRITE-ACCOUNT-TOTALS\n                   PERFORM 1110-WRITE-PAGE-TOTALS\n                   PERFORM 1110-WRITE-GRAND-TOTALS\n                 END-IF"
+  }
+ ],
+ "check": {
+  "file": "CBTRN03C.check.py",
+  "sha256": "db78ba27981819ddd878dfc0d8dc36dd2c36a6f9f116d09aec0f2a01bd629d98"
+ }
+}

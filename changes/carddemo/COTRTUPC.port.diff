@@ -1,0 +1,89 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index b9a171d..e9692be 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2101,7 +2101,7 @@ impl Program<'_> {
+     /// 158000     EVALUATE TRUE
+     /// 158100        WHEN COULD-NOT-LOCK-REC-FOR-UPDATE
+     /// 158200             SET TTUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
+-    /// 158300        WHEN TABLE-UPDATE-FAILED
++    ///               WHEN SQLCODE NOT = ZERO
+     /// 158400             SET TTUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
+     /// 158500        WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
+     /// 158600             SET TTUP-SHOW-DETAILS              TO TRUE
+@@ -2119,7 +2119,7 @@ impl Program<'_> {
+         d.set_dcl_tr_description_text(trim(p.ttup_new_ttyp_type_desc()));
+         // The length of the item, not of what is in it.
+         d.set_dcl_tr_description_len(&literal(p.ttup_new_ttyp_type_desc().len() as i32));
+-        let code = self.cics.sql(
++        let mut code = self.cics.sql(
+             "UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?",
+             &[
+                 Host::varchar(d.dcl_tr_description()),
+@@ -2133,7 +2133,7 @@ impl Program<'_> {
+                 let resp = self.cics.syncpoint(false);
+                 self.cics.unhandled(resp)?;
+             }
+-            100 => self.p9700_insert_record()?,
++            100 => code = self.p9700_insert_record()?,
+             -911 => {
+                 self.s.ws_misc_storage.set_ws_input_flag(b"1");
+                 self.message_if_off(&[NOT_LOCKED]);
+@@ -2146,11 +2146,9 @@ impl Program<'_> {
+                 );
+             }
+         }
+-        // The message of an update that failed has taken the place of
+-        // TABLE-UPDATE-FAILED, so the original calls that one done.
+         let action = if self.says(NOT_LOCKED) {
+             b'L'
+-        } else if self.says(UPDATE_FAILED) {
++        } else if code != 0 {
+             b'F'
+         } else if self.says(CHANGED) {
+             b'S'
+@@ -2169,9 +2167,9 @@ impl Program<'_> {
+     /// 159800          INSERT INTO CARDDEMO.TRANSACTION_TYPE
+     /// 159900                     (TR_TYPE, TR_DESCRIPTION)
+     /// 160000             VALUES ( :DCL-TR-TYPE
+-    /// 160100                     ,:DCL-TR-DESCRIPTION)
+-    /// 160200     END-EXEC
+-    /// 160300
++    ///                            ,:DCL-TR-DESCRIPTION)
++    ///            END-EXEC
++    ///            MOVE SQLCODE                       TO WS-DISP-SQLCODE
+     /// 160400     EVALUATE TRUE
+     /// 160500         WHEN SQLCODE = ZERO
+     /// 160600            EXEC CICS SYNCPOINT END-EXEC
+@@ -2190,7 +2188,8 @@ impl Program<'_> {
+     /// 161900     END-EVALUATE
+     /// 162000     .
+     /// ```
+-    fn p9700_insert_record(&mut self) -> Result<(), Leave> {
++    /// Its SQLCODE.
++    fn p9700_insert_record(&mut self) -> Result<i32, Leave> {
+         let d = &self.s.dcltransaction_type;
+         let code = self.cics.sql(
+             "INSERT INTO CARDDEMO.TRANSACTION_TYPE (TR_TYPE, TR_DESCRIPTION) VALUES ( ? ,?)",
+@@ -2203,9 +2202,10 @@ impl Program<'_> {
+         if code == 0 {
+             let resp = self.cics.syncpoint(false);
+             self.cics.unhandled(resp)?;
+-            return Ok(());
++            self.show_code(code);
++            return Ok(code);
+         }
+-        // WS-DISP-SQLCODE is still the UPDATE's, 100.
++        self.show_code(code);
+         self.say(&[UPDATE_FAILED]);
+         self.sql_message(
+             &[
+@@ -2214,7 +2214,7 @@ impl Program<'_> {
+             ],
+             1,
+         );
+-        Ok(())
++        Ok(code)
+     }
+ 
+     /// `9800-DELETE-PROCESSING` (`app-transaction-type-db2/cbl/COTRTUPC.cbl:1624-1663`).

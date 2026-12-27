@@ -1,0 +1,13 @@
+{
+  "program": "BNK1CCS",
+  "rule": null,
+  "cite": null,
+  "why": "Pressing a PA key on the create customer screen and then PF3 ends in an abend in place of the menu. The patch keeps the terminal's setting that PF3 restores.",
+  "patch": "BNK1CCS.patch.json",
+  "patch_sha256": "1f2413bfe1783d84d7dde140ed36b940b75dcd35d12f1a1076b6bb315c2928a6",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "1f2413bfe1783d84d7dde140ed36b940b75dcd35d12f1a1076b6bb315c2928a6"
+  }
+}

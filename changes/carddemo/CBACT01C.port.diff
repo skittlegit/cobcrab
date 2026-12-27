@@ -1,0 +1,98 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index e27fb94..4bf8ec1 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -98,20 +98,20 @@ COBDATFT is not COBOL. The oracle runs a COBOL model of it (`routines/COBDATFT.c
+ | (start) | cbl/CBACT01C.cbl:141-164 | `start` |
+ | 1000-ACCTFILE-GET-NEXT | cbl/CBACT01C.cbl:165-199 | `p1000_acctfile_get_next` |
+ | 1100-DISPLAY-ACCT-RECORD | cbl/CBACT01C.cbl:200-214 | `p1100_display_acct_record` |
+-| 1300-POPUL-ACCT-RECORD | cbl/CBACT01C.cbl:215-241 | `p1300_popul_acct_record` |
+-| 1350-WRITE-ACCT-RECORD | cbl/CBACT01C.cbl:242-252 | `p1350_write_acct_record` |
+-| 1400-POPUL-ARRAY-RECORD | cbl/CBACT01C.cbl:253-262 | `p1400_popul_array_record` |
+-| 1450-WRITE-ARRY-RECORD | cbl/CBACT01C.cbl:263-275 | `p1450_write_arry_record` |
+-| 1500-POPUL-VBRC-RECORD | cbl/CBACT01C.cbl:276-286 | `p1500_popul_vbrc_record` |
+-| 1550-WRITE-VB1-RECORD | cbl/CBACT01C.cbl:287-301 | `p1550_write_vb1_record` |
+-| 1575-WRITE-VB2-RECORD | cbl/CBACT01C.cbl:302-316 | `p1575_write_vb2_record` |
+-| 0000-ACCTFILE-OPEN | cbl/CBACT01C.cbl:317-333 | `p0000_acctfile_open` |
+-| 2000-OUTFILE-OPEN | cbl/CBACT01C.cbl:334-351 | `p2000_outfile_open` |
+-| 3000-ARRFILE-OPEN | cbl/CBACT01C.cbl:352-369 | `p3000_arrfile_open` |
+-| 4000-VBRFILE-OPEN | cbl/CBACT01C.cbl:370-387 | `p4000_vbrfile_open` |
+-| 9000-ACCTFILE-CLOSE | cbl/CBACT01C.cbl:388-404 | `p9000_acctfile_close` |
+-| 9999-ABEND-PROGRAM | cbl/CBACT01C.cbl:406-412 | `p9999_abend_program` |
+-| 9910-DISPLAY-IO-STATUS | cbl/CBACT01C.cbl:413-430 | `p9910_display_io_status` |
++| 1300-POPUL-ACCT-RECORD | cbl/CBACT01C.cbl:215-244 | `p1300_popul_acct_record` |
++| 1350-WRITE-ACCT-RECORD | cbl/CBACT01C.cbl:245-255 | `p1350_write_acct_record` |
++| 1400-POPUL-ARRAY-RECORD | cbl/CBACT01C.cbl:256-265 | `p1400_popul_array_record` |
++| 1450-WRITE-ARRY-RECORD | cbl/CBACT01C.cbl:266-278 | `p1450_write_arry_record` |
++| 1500-POPUL-VBRC-RECORD | cbl/CBACT01C.cbl:279-289 | `p1500_popul_vbrc_record` |
++| 1550-WRITE-VB1-RECORD | cbl/CBACT01C.cbl:290-304 | `p1550_write_vb1_record` |
++| 1575-WRITE-VB2-RECORD | cbl/CBACT01C.cbl:305-319 | `p1575_write_vb2_record` |
++| 0000-ACCTFILE-OPEN | cbl/CBACT01C.cbl:320-336 | `p0000_acctfile_open` |
++| 2000-OUTFILE-OPEN | cbl/CBACT01C.cbl:337-354 | `p2000_outfile_open` |
++| 3000-ARRFILE-OPEN | cbl/CBACT01C.cbl:355-372 | `p3000_arrfile_open` |
++| 4000-VBRFILE-OPEN | cbl/CBACT01C.cbl:373-390 | `p4000_vbrfile_open` |
++| 9000-ACCTFILE-CLOSE | cbl/CBACT01C.cbl:391-407 | `p9000_acctfile_close` |
++| 9999-ABEND-PROGRAM | cbl/CBACT01C.cbl:409-415 | `p9999_abend_program` |
++| 9910-DISPLAY-IO-STATUS | cbl/CBACT01C.cbl:416-433 | `p9910_display_io_status` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index 7053400..2c351ba 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -38,10 +38,10 @@ use super::records;
+ 
+ cobol_record::unit! {
+     /// The unit of `ACCT-CURR-BAL`: `OUT-ACCT-CURR-BAL`, `OUT-ACCT-CREDIT-
+-    /// LIMIT`, `OUT-ACCT-CURR-CYC-CREDIT`, `ACCT-CURR-BAL`, `ACCT-CREDIT-
+-    /// LIMIT`, `ACCT-CURR-CYC-CREDIT`, `ACCT-CURR-CYC-DEBIT`, `VB2-ACCT-CURR-
+-    /// BAL`, `VB2-ACCT-CREDIT-LIMIT` here, and 30 more item(s) in the estate;
+-    /// 59 link(s) in all.
++    /// LIMIT`, `OUT-ACCT-CURR-CYC-CREDIT`, `OUT-ACCT-CURR-CYC-DEBIT`, `ACCT-
++    /// CURR-BAL`, `ACCT-CREDIT-LIMIT`, `ACCT-CURR-CYC-CREDIT`, `ACCT-CURR-CYC-
++    /// DEBIT`, `VB2-ACCT-CURR-BAL`, `VB2-ACCT-CREDIT-LIMIT` here, and 30 more
++    /// item(s) in the estate; 60 link(s) in all.
+     pub struct AcctCurrBal;
+ }
+ 
+@@ -101,6 +101,16 @@ impl records::out_acct_rec::OutAcctRec {
+         self.set_out_acct_curr_cyc_credit(&value.0)
+     }
+ 
++    /// `OUT-ACCT-CURR-CYC-DEBIT` as a [`AcctCurrBal`].
++    pub fn out_acct_curr_cyc_debit_unit(&self) -> Result<AcctCurrBal, RecordError> {
++        self.out_acct_curr_cyc_debit().map(AcctCurrBal)
++    }
++
++    /// `MOVE value TO OUT-ACCT-CURR-CYC-DEBIT`, a value of its class.
++    pub fn set_out_acct_curr_cyc_debit_unit(&mut self, value: &AcctCurrBal) {
++        self.set_out_acct_curr_cyc_debit(&value.0)
++    }
++
+     /// `OUT-ACCT-ID` as a [`XrefAcctId`].
+     pub fn out_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
+         self.out_acct_id().map(XrefAcctId)
+diff --git a/src/lib.rs b/src/lib.rs
+index 27285cc..143f6f4 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -362,6 +362,9 @@ impl<W: Write> Program<W> {
+     ///            MOVE   ACCT-CURR-CYC-CREDIT    TO   OUT-ACCT-CURR-CYC-CREDIT.
+     ///            IF  ACCT-CURR-CYC-DEBIT EQUAL TO ZERO
+     ///                MOVE 2525.00         TO   OUT-ACCT-CURR-CYC-DEBIT
++    ///            ELSE
++    ///                MOVE ACCT-CURR-CYC-DEBIT TO
++    ///                                          OUT-ACCT-CURR-CYC-DEBIT
+     ///            END-IF.
+     ///            MOVE   ACCT-GROUP-ID           TO   OUT-ACCT-GROUP-ID.
+     ///            EXIT.
+@@ -397,6 +400,8 @@ impl<W: Write> Program<W> {
+         out.move_out_acct_curr_cyc_credit(&mut a.acct_curr_cyc_credit_stored());
+         if numeric(a.acct_curr_cyc_debit())?.is_zero() {
+             out.set_out_acct_curr_cyc_debit(&amount("2525.00"));
++        } else {
++            out.set_out_acct_curr_cyc_debit(&numeric(a.acct_curr_cyc_debit())?);
+         }
+         out.set_out_acct_group_id(a.acct_group_id());
+         Ok(())

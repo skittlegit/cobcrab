@@ -15,13 +15,16 @@ A record (``changes/<estate>/<PROGRAM>.json``) holds:
 - ``approved``: null, or who approved that patch and when. An approval
   names the hash of the patch, so changing the patch voids it.
 
-A change can also fix a **defect** that breaks no rule (X15), in an online
-program only. Its ``rule`` and ``cite`` are null, and its patch is a file next to
-the record, ``<PROGRAM>.patch.json``. No rule judges it, so the patch
-says what the defect loses: ``keeps`` names an item of a file that the program
-must never change. The gate then runs the original and the patched COBOL and
-checks that the patched one keeps the item and changes nothing else
-(``online.fix_checks``).
+A change can also fix a **defect** that breaks no rule (X15). Its ``rule``
+and ``cite`` are null, and its patch is a file next to the record,
+``<PROGRAM>.patch.json``. No rule judges it, so the patch says what the defect
+is. For an online program ``keeps`` names an item of a file that the program must
+never change, ``never`` what no session may do. For a batch program ``check``
+names a Python file next to the patch, by its sha256: ``defect(run)`` says
+what is wrong with a run, ``besides(was, now)`` what else differs in one that has
+it. The gate then runs the original and the patched COBOL and checks that the
+patched one never does it and changes nothing else (``online.fix_checks``,
+``gate.fix_checks``).
 
     python -m cobcrab.changes show changes/carddemo/CBTRN02C.json
     python -m cobcrab.changes approve changes/carddemo/CBTRN02C.json --by NAME
@@ -126,11 +129,27 @@ def load(path: Path, engine: Path | None = None) -> Change:
             f"{path}: patch {record['patch']} has changed since it was recorded"
         )
     if defect:
-        if set(patch.get("keeps", {})) != {"file", "item"}:
+        keeps, nevers = patch.get("keeps"), patch.get("never", [])
+        judge = patch.get("check")
+        if not (keeps or nevers or judge):
             raise ValueError(
                 f"{path}: no rule judges this change, so its patch must say what "
-                "the program keeps: the file and the item"
+                "the program keeps, what it never does, or which check judges it"
             )
+        if judge:
+            if set(judge) != {"file", "sha256"} or Path(judge["file"]).parts[1:]:
+                raise ValueError(f"{path}: check needs a file next to it, and sha256")
+            named = home / judge["file"]
+            if not named.is_file() or source_digest(named) != judge["sha256"]:
+                raise ValueError(
+                    f"{path}: check {judge['file']} is missing, or has changed "
+                    "since the patch was written"
+                )
+        said = [(keeps, {"file", "item"}, {"also"})] if keeps else []
+        said += [(x, {"then", "why"}, {"after", "unless"}) for x in nevers]
+        for x, needs, may in said:
+            if not needs <= set(x) <= needs | may:
+                raise ValueError(f"{path}: {x} needs {', '.join(sorted(needs))}")
         return Change(**record, path=path, content=patch)
     results = home / "data" / "fix" / "results.json"
     rows = _read(results, "the patch gate's results") if results.is_file() else []
@@ -174,7 +193,7 @@ class Keep:
 
 
 def source_digest(source: Path) -> str:
-    """sha256 of a COBOL source, whatever its line endings."""
+    """sha256 of a source, whatever its line endings."""
 
     return hashlib.sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 

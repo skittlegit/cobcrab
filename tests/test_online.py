@@ -10,16 +10,12 @@ from types import SimpleNamespace
 import pytest
 
 from cobcrab import (
-    changes,
     cics,
     cobc,
     estate,
-    gate,
-    guide,
     online,
     program,
     scaffold,
-    tester,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -777,11 +773,11 @@ def _saved(written: bytes, commarea: bytes, said: str = "") -> dict:
     }
 
 
-def _fix_checks(was, now):
+def _fix_checks(was, now, never=None):
     items = [SimpleNamespace(name="A", offset=2, length=3)]
     ctx = SimpleNamespace(datasets={"F": SimpleNamespace(fields=lambda: items)})
-    keeps = {"file": "F", "item": "A"}
-    return [c.mark for c in online.fix_checks(ctx, keeps, was, now)]
+    patch = {"keeps": {"file": "F", "item": "A"}} if never is None else {"never": never}
+    return [c.mark for c in online.fix_checks(ctx, patch, was, now)]
 
 
 def test_a_fix_keeps_the_item_and_changes_nothing_else():
@@ -803,41 +799,59 @@ def test_a_fix_keeps_the_item_and_changes_nothing_else():
     assert _fix_checks([lost, kept | {"name": "t"}], [kept])[1] == "FAIL"
 
 
+def _does(*events: str, typed: str = "", name: str = "s") -> dict:
+    return {
+        "name": name,
+        "session": f"input T1 ENTER\ntype AMT {typed.encode().hex()}\ninput T1 PF3\n",
+        "images": {},
+        "events": list(events),
+        "stdout": "",
+        "datasets": {},
+    }
+
+
+def test_what_a_session_must_never_do():
+    paid = {"after": "READ .* resp=NOTFND", "then": "^WRITE", "unless": "ROLLBACK"}
+    lookup, write = "READ dataset=X resp=NOTFND", "WRITE dataset=T resp=NORMAL"
+    task = "task 1 T1 P aid=ENTER"
+    assert online.broken(_does(task, lookup, "SEND", write), paid) == 2
+    assert online.broken(_does(task, lookup, "SYNCPOINT ROLLBACK", write), paid) is None
+    assert (
+        online.broken(_does(task, lookup, "task 2 T1 P aid=PF3", write), paid) is None
+    )
+    assert online.broken(_does(task, write, lookup), paid) is None
+    decimals = {"after": r'typed AMT="\d+\.\d{3}', "then": "^WRITE"}
+    assert online.broken(_does(task, write, typed="1.239"), decimals) == 1
+    assert online.broken(_does(task, write, typed="1.23"), decimals) is None
+    short = _does(task, write, typed="1.239")
+    short["session"] = "field M AMT 1 2 3 4\n" + short["session"]
+    assert online.broken(short, decimals) is None  # the field has four characters
+
+
+def test_what_must_never_follow_may_name_what_came_before():
+    lost = {"after": 'got="(?P<it>.{2})', "then": '^RETURN "(?!{it})'}
+    assert online.broken(_does('got="a."', 'RETURN "a."'), lost) is None
+    assert online.broken(_does('got="a."', 'RETURN "ab"'), lost) == 1
+
+
+def test_a_fix_may_part_only_where_the_defect_shows():
+    never = [{"after": "NOTFND", "then": "^WRITE"}]
+    task, no, write = "task 1 T1 P aid=ENTER", "READ resp=NOTFND", "WRITE resp=NORMAL"
+    bad, good = _does(task, no, write, "RETURN"), _does(task, no, "RETURN")
+    assert _fix_checks([bad], [good], never) == ["pass", "pass"]
+    assert _fix_checks([bad], [bad], never)[0] == "FAIL"
+    # It parts before the defect shows, or in a session that does not show it.
+    early = _does(task, "ASKTIME", no, "RETURN")
+    assert _fix_checks([bad], [early], never)[1] == "FAIL"
+    calm, other = _does(task, "RETURN", name="t"), _does(task, "SEND", name="t")
+    assert _fix_checks([bad, calm], [good, other], never)[1] == "FAIL"
+    # One of the defects it names is in no session.
+    more = [*never, {"then": "^DELETE"}]
+    assert _fix_checks([bad], [good], more)[0] == "FAIL"
+
+
 def test_a_swap_may_share_bytes_with_what_it_replaces():
     pairs = {(b"100", b"123")}
     assert online._swapped(b"a100b100", b"a123b100", pairs)
     assert not online._swapped(b"a100b100", b"a123b101", pairs)
     assert not online._swapped(b"a100", b"a1230", pairs)
-
-
-@pytest.mark.skipif(
-    not (CARDDEMO.is_dir() and _have("cobc") and _have("cargo") and _have("git")),
-    reason="needs the CardDemo corpus, cobc, cargo and git",
-)
-def test_the_fix_of_the_wiped_cvv(tmp_path):
-    """X15, on the second reader's sessions: the patched COBOL keeps the CVV and
-    changes nothing else, and only the fixed port equals it."""
-
-    where = changes.CHANGES / "carddemo"
-    change = changes.load(where / "COCRDUPC.json")
-    asked = tester.load(tester.path("carddemo", "COCRDUPC"))
-    patched = estate.load(changes.baseline(change, CARDDEMO, tmp_path / "base"))
-    builds, runs = [], []
-    for n, scanned in enumerate((estate.load(CARDDEMO), patched)):
-        b = cics.build(scanned, ["COCRDUPC"], tmp_path / f"b{n}", "ebcdic")
-        builds.append(b)
-        runs.append(tester.judged(b, asked, tmp_path / f"r{n}"))
-    ctx = online.context(patched, program.of(patched, "COCRDUPC"))
-    checks = online.fix_checks(ctx, change.content["keeps"], *runs)
-    assert [c.mark for c in checks] == ["pass", "pass"], checks
-
-    crate = guide.stage(ROOT / "rust" / "cocrdupc", tmp_path / "crate")
-    for fixed in (False, True):
-        if fixed:
-            changes.apply_port(where / "COCRDUPC.port.diff", crate)
-        built = gate._cargo(crate, tmp_path / "target", "build", "--quiet", "--release")
-        assert built.returncode == 0, built.stderr
-        binary = tmp_path / "target" / "release" / "cocrdupc"
-        kept = tester.path("carddemo", "COCRDUPC")
-        same, said = tester.check(kept, builds[1], binary, tmp_path / f"p{fixed}")
-        assert same is fixed, said

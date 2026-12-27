@@ -1,0 +1,35 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 09d376d..39d9e89 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -829,11 +829,11 @@ impl Program<'_> {
+     ///            MOVE NSTMTMMI TO WS-NSTMTMMI.
+     ///            MOVE NSTMTYYI TO WS-NSTMTYYI.
+     ///
+-    ///            IF (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 9) OR
+-    ///            (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 4) OR
+-    ///            (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 6) OR
+-    ///            (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 11) OR
+-    ///            (WS-NSTMTDDI > 29 AND WS-NSTMTMMI = 2)
++    ///            IF VALID-DATA AND (WS-NSTMTDDI > 31 OR
++    ///            WS-NSTMTDDI = 0 OR
++    ///            WS-NSTMTMMI > 12 OR
++    ///            WS-NSTMTMMI = 0)
++    ///
+     ///               MOVE 'Incorrect date for NEXT STATEMENT.      '
+     ///                  TO MESSAGEO
+     ///               MOVE 'N' TO VALID-DATA-SW
+@@ -926,9 +926,10 @@ impl Program<'_> {
+         {
+             self.refuse(b"Incorrect date for LAST STATEMENT.");
+         }
+-        // It looks at the days of the months twice here, and lets a day or
+-        // a month there is none of pass.
+-        if !Self::day_there_is(number(&next[..2]), number(&next[2..4])) {
++        let (day, month) = (number(&next[..2]), number(&next[2..4]));
++        let none = !(1..=31).contains(&day) || !(1..=12).contains(&month);
++        let valid = self.s.switches.valid_data_sw() == b"Y";
++        if !Self::day_there_is(day, month) || (valid && none) {
+             self.refuse(b"Incorrect date for NEXT STATEMENT.");
+         }
+         Ok(())

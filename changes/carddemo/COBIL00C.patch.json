@@ -1,0 +1,54 @@
+{
+ "program": "COBIL00C",
+ "why": "PROCESS-ENTER-KEY went on after an error: it paid with a card it had not found, and took the amount off the balance when the payment could not be written. It now leaves the paragraph at each of those errors. A balance of 1,000,000,000.00 or more does not fit TRAN-AMT (S9(09)V99), so the payment lost its leading digit; it is refused.",
+ "edits": [
+  {
+   "file": "COBIL00C.cbl",
+   "line": 211,
+   "end": 215,
+   "before": "                   PERFORM READ-CXACAIX-FILE\n                   MOVE HIGH-VALUES TO TRAN-ID\n                   PERFORM STARTBR-TRANSACT-FILE\n                   PERFORM READPREV-TRANSACT-FILE\n                   PERFORM ENDBR-TRANSACT-FILE",
+   "after": "                   PERFORM READ-CXACAIX-FILE\n                   IF ERR-FLG-ON\n                       EXIT PARAGRAPH\n                   END-IF\n                   MOVE HIGH-VALUES TO TRAN-ID\n                   PERFORM STARTBR-TRANSACT-FILE\n                   IF ERR-FLG-ON\n                       EXIT PARAGRAPH\n                   END-IF\n                   PERFORM READPREV-TRANSACT-FILE\n                   PERFORM ENDBR-TRANSACT-FILE\n                   IF ERR-FLG-ON\n                       EXIT PARAGRAPH\n                   END-IF"
+  },
+  {
+   "file": "COBIL00C.cbl",
+   "line": 233,
+   "end": 234,
+   "before": "                   PERFORM WRITE-TRANSACT-FILE\n                   COMPUTE ACCT-CURR-BAL = ACCT-CURR-BAL - TRAN-AMT",
+   "after": "                   PERFORM WRITE-TRANSACT-FILE\n                   IF ERR-FLG-ON\n                       EXIT PARAGRAPH\n                   END-IF\n                   COMPUTE ACCT-CURR-BAL = ACCT-CURR-BAL - TRAN-AMT"
+  },
+  {
+   "file": "COBIL00C.cbl",
+   "line": 208,
+   "end": 210,
+   "before": "           IF NOT ERR-FLG-ON\n\n               IF CONF-PAY-YES",
+   "after": "           IF NOT ERR-FLG-ON\n               IF CONF-PAY-YES AND ACCT-CURR-BAL > 999999999.99\n                   MOVE 'Y'     TO WS-ERR-FLG\n                   MOVE 'Balance is too large to pay here...' TO\n                                   WS-MESSAGE\n                   MOVE -1       TO ACTIDINL OF COBIL0AI\n                   PERFORM SEND-BILLPAY-SCREEN\n               END-IF\n           END-IF\n\n           IF NOT ERR-FLG-ON\n\n               IF CONF-PAY-YES"
+  }
+ ],
+ "never": [
+  {
+   "why": "It pays with a card it did not find.",
+   "after": "^READ dataset=CXACAIX .*resp=(?!NORMAL)",
+   "then": "^(STARTBR|WRITE|REWRITE) dataset="
+  },
+  {
+   "why": "It goes on when it cannot look for the next transaction number.",
+   "after": "^STARTBR dataset=TRANSACT .*resp=(?!NORMAL)",
+   "then": "^(READPREV|WRITE|REWRITE) dataset="
+  },
+  {
+   "why": "It goes on when it cannot read the last transaction number.",
+   "after": "^READPREV dataset=TRANSACT .*resp=(?!NORMAL|ENDFILE)",
+   "then": "^(ASKTIME|(WRITE|REWRITE) dataset=)"
+  },
+  {
+   "why": "It takes a payment off the balance that it could not record.",
+   "after": "^WRITE dataset=TRANSACT .*resp=(?!NORMAL)",
+   "then": "^REWRITE dataset=ACCTDAT"
+  },
+  {
+   "why": "It pays a balance in part, its first digit missing.",
+   "after": "^READ dataset=ACCTDAT .*resp=NORMAL",
+   "then": "^REWRITE dataset=ACCTDAT from=\"(?:\\\\x..|[^\"\\\\]){12}[1-9]"
+  }
+ ]
+}

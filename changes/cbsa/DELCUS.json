@@ -1,0 +1,13 @@
+{
+  "program": "DELCUS",
+  "rule": null,
+  "cite": null,
+  "why": "Deleting a customer succeeds even when the customer's accounts could not be read or deleted, which leaves accounts without a customer. It also reports success for a customer that is not there (number 0). The patch deletes everything or nothing, and says that it failed.",
+  "patch": "DELCUS.patch.json",
+  "patch_sha256": "fc0ca6d0d2f4f34c57ad880b36b9cf18471ddc7bbaa4e35b9f6c1dff0dbcc715",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "fc0ca6d0d2f4f34c57ad880b36b9cf18471ddc7bbaa4e35b9f6c1dff0dbcc715"
+  }
+}

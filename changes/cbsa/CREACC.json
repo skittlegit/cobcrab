@@ -1,0 +1,13 @@
+{
+  "program": "CREACC",
+  "rule": null,
+  "cite": null,
+  "why": "When a new account cannot be written, the count of accounts and the next account number go up all the same. The patch undoes them.",
+  "patch": "CREACC.patch.json",
+  "patch_sha256": "da6b3ece02ddb56dd9d60cc15acfaf04c6193040f950309e21d831907c3185d6",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "da6b3ece02ddb56dd9d60cc15acfaf04c6193040f950309e21d831907c3185d6"
+  }
+}

@@ -1,0 +1,20 @@
+{
+ "program": "DBCRFUN",
+ "why": "COMM-FAIL-CODE is one byte, so MOVE '02' to it left '0', the code of a success. The patch moves '2'.",
+ "edits": [
+  {
+   "file": "DBCRFUN.cbl",
+   "line": 637,
+   "end": 637,
+   "before": "              MOVE '02' TO COMM-FAIL-CODE",
+   "after": "              MOVE '2' TO COMM-FAIL-CODE"
+  }
+ ],
+ "never": [
+  {
+   "why": "It reports a failed write with the code of a success.",
+   "after": "^SQL INSERT INTO PROCTRAN .*sqlcode=(?!0)",
+   "then": "^DBCRFUN returned .*N0\"$"
+  }
+ ]
+}

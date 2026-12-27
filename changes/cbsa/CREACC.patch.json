@@ -1,0 +1,21 @@
+{
+ "program": "CREACC",
+ "why": "The program takes the next account number and counts the account before it writes it. When the INSERT failed it answered 'N' and returned, and the RETURN committed both. It now backs them out first.",
+ "edits": [
+  {
+   "file": "CREACC.cbl",
+   "line": 862,
+   "end": 863,
+   "before": "              MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA\n              PERFORM DEQ-NAMED-COUNTER",
+   "after": "              MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA\n              EXEC CICS SYNCPOINT ROLLBACK\n              END-EXEC\n              PERFORM DEQ-NAMED-COUNTER"
+  }
+ ],
+ "never": [
+  {
+   "why": "It counts an account it did not create.",
+   "after": "^SQL INSERT INTO ACCOUNT .*sqlcode=(?!0)",
+   "then": "^(RETURN|CREACC returned)",
+   "unless": "^SYNCPOINT ROLLBACK"
+  }
+ ]
+}

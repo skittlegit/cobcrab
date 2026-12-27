@@ -1,0 +1,17 @@
+{
+ "program": "CBACT01C",
+ "why": "1300-POPUL-ACCT-RECORD moved the account's cycle debit nowhere: only a zero became 2525.00. Any other debit left what the record held, the account's before it or the low values it starts with, which are no packed number. The patch moves the debit; a zero still becomes 2525.00, as the source says.",
+ "edits": [
+  {
+   "file": "CBACT01C.cbl",
+   "line": 237,
+   "end": 237,
+   "before": "               MOVE 2525.00         TO   OUT-ACCT-CURR-CYC-DEBIT",
+   "after": "               MOVE 2525.00         TO   OUT-ACCT-CURR-CYC-DEBIT\n           ELSE\n               MOVE ACCT-CURR-CYC-DEBIT TO\n                                         OUT-ACCT-CURR-CYC-DEBIT"
+  }
+ ],
+ "check": {
+  "file": "CBACT01C.check.py",
+  "sha256": "e3eef7949963260ae2d6e33bb4349f38d893b012fde0c40013caa6e3f508a119"
+ }
+}

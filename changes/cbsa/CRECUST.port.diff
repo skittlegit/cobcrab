@@ -1,0 +1,101 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index e694f67..13ff636 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -183,14 +183,14 @@ CALLs: CEEDAYS, CEELOCT.
+ | GMOFH010 | src/base/cobol_src/CRECUST.cbl:1330-1335 | `gmofh010` |
+ | GMOFH999 | src/base/cobol_src/CRECUST.cbl:1337-1338 | `gmofh999` |
+ | GET-LAST-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1341-1341 | `get_last_customer_vsam` |
+-| GLCV010 | src/base/cobol_src/CRECUST.cbl:1342-1416 | `glcv010` |
+-| GLCV999 | src/base/cobol_src/CRECUST.cbl:1418-1419 | `glcv999` |
+-| DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1422-1422 | `date_of_birth_check` |
+-| DOBC010 | src/base/cobol_src/CRECUST.cbl:1423-1475 | `dobc010` |
+-| DOBC999 | src/base/cobol_src/CRECUST.cbl:1477-1478 | `dobc999` |
+-| POPULATE-TIME-DATE2 | src/base/cobol_src/CRECUST.cbl:1481-1481 | `populate_time_date2` |
+-| PTD2010 | src/base/cobol_src/CRECUST.cbl:1482-1494 | `ptd2010` |
+-| PTD2999 | src/base/cobol_src/CRECUST.cbl:1496-1497 | `ptd2999` |
++| GLCV010 | src/base/cobol_src/CRECUST.cbl:1342-1414 | `glcv010` |
++| GLCV999 | src/base/cobol_src/CRECUST.cbl:1416-1417 | `glcv999` |
++| DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1420-1420 | `date_of_birth_check` |
++| DOBC010 | src/base/cobol_src/CRECUST.cbl:1421-1473 | `dobc010` |
++| DOBC999 | src/base/cobol_src/CRECUST.cbl:1475-1476 | `dobc999` |
++| POPULATE-TIME-DATE2 | src/base/cobol_src/CRECUST.cbl:1479-1479 | `populate_time_date2` |
++| PTD2010 | src/base/cobol_src/CRECUST.cbl:1480-1492 | `ptd2010` |
++| PTD2999 | src/base/cobol_src/CRECUST.cbl:1494-1495 | `ptd2999` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index e6d592b..29d36ff 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1560,13 +1560,12 @@ impl Program<'_> {
+     ///                END-EXEC
+     ///
+     ///              END-PERFORM
+-    ///            ELSE
+-    ///              IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)
+-    ///                MOVE 'N' TO COMM-SUCCESS
+-    ///                MOVE '4' TO COMM-FAIL-CODE
+-    ///                PERFORM DEQ-NAMED-COUNTER
+-    ///                PERFORM GET-ME-OUT-OF-HERE
+-    ///              END-IF
++    ///            END-IF
++    ///            IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)
++    ///              MOVE 'N' TO COMM-SUCCESS
++    ///              MOVE '4' TO COMM-FAIL-CODE
++    ///              PERFORM DEQ-NAMED-COUNTER
++    ///              PERFORM GET-ME-OUT-OF-HERE
+     ///            END-IF.
+     ///            ADD 1 TO LAST-CUSTOMER-NUMBER IN CUSTOMER-CONTROL
+     ///            GIVING LAST-CUSTOMER-NUMBER IN CUSTOMER-CONTROL
+@@ -1591,14 +1590,13 @@ impl Program<'_> {
+     ///                     RESP2(WS-CICS-RESP2)
+     ///                  END-EXEC
+     ///               END-PERFORM
+-    ///            ELSE
+-    ///               IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)
+-    ///                  MOVE 'N' TO COMM-SUCCESS
+-    ///                  MOVE '4' TO COMM-FAIL-CODE
++    ///            END-IF
++    ///            IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)
++    ///               MOVE 'N' TO COMM-SUCCESS
++    ///               MOVE '4' TO COMM-FAIL-CODE
+     ///
+-    ///                  PERFORM DEQ-NAMED-COUNTER
+-    ///                  PERFORM GET-ME-OUT-OF-HERE
+-    ///               END-IF
++    ///               PERFORM DEQ-NAMED-COUNTER
++    ///               PERFORM GET-ME-OUT-OF-HERE
+     ///            END-IF
+     ///
+     ///            MOVE LAST-CUSTOMER-NUMBER OF CUSTOMER-CONTROL  TO
+@@ -1606,24 +1604,23 @@ impl Program<'_> {
+     ///               NCS-CUST-NO-VALUE.
+     /// ```
+     fn glcv010(&mut self) -> Result<(), Leave> {
+-        // After a retry the original does not look at what came of it.
+         let key = self.control_key();
+-        let (resp, again) = self.retried(|p| {
++        let (resp, _) = self.retried(|p| {
+             let into = p.s.customer_control.as_bytes_mut();
+             p.cics.read(FILE, &key, into, true)
+         })?;
+-        if resp != resp::NORMAL && !again {
++        if resp != resp::NORMAL {
+             self.failed(b"4");
+             self.deq_named_counter()?;
+             self.get_me_out_of_here()?;
+         }
+         let c = &mut self.s.customer_control;
+         c.set_last_customer_number(&one_more(&c.last_customer_number_stored()));
+-        let (resp, again) = self.retried(|p| {
++        let (resp, _) = self.retried(|p| {
+             let from = p.s.customer_control.as_bytes();
+             p.cics.rewrite(FILE, from)
+         })?;
+-        if resp != resp::NORMAL && !again {
++        if resp != resp::NORMAL {
+             self.failed(b"4");
+             self.deq_named_counter()?;
+             self.get_me_out_of_here()?;

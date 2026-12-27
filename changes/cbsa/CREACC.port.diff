@@ -1,0 +1,85 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index d56106c..85e70e7 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -137,29 +137,29 @@ No PARM and no USING.
+ | FNA010 | src/base/cobol_src/CREACC.cbl:430-765 | `fna010` |
+ | FNA999 | src/base/cobol_src/CREACC.cbl:767-773 | `fna999` |
+ | WRITE-ACCOUNT-DB2 | src/base/cobol_src/CREACC.cbl:774-774 | `write_account_db2` |
+-| WAD010 | src/base/cobol_src/CREACC.cbl:775-914 | `wad010` |
+-| WAD999 | src/base/cobol_src/CREACC.cbl:916-917 | `wad999` |
+-| WRITE-PROCTRAN | src/base/cobol_src/CREACC.cbl:920-920 | `write_proctran` |
+-| WP010 | src/base/cobol_src/CREACC.cbl:921-923 | `wp010` |
+-| WP999 | src/base/cobol_src/CREACC.cbl:924-925 | `wp999` |
+-| WRITE-PROCTRAN-DB2 | src/base/cobol_src/CREACC.cbl:928-928 | `write_proctran_db2` |
+-| WPD010 | src/base/cobol_src/CREACC.cbl:929-1062 | `wpd010` |
+-| WPD999 | src/base/cobol_src/CREACC.cbl:1064-1065 | `wpd999` |
+-| GET-ME-OUT-OF-HERE | src/base/cobol_src/CREACC.cbl:1068-1068 | `get_me_out_of_here` |
+-| GMOFH010 | src/base/cobol_src/CREACC.cbl:1069-1074 | `gmofh010` |
+-| GMOFH999 | src/base/cobol_src/CREACC.cbl:1076-1077 | `gmofh999` |
+-| CUSTOMER-ACCOUNT-COUNT | src/base/cobol_src/CREACC.cbl:1080-1080 | `customer_account_count` |
+-| CAC010 | src/base/cobol_src/CREACC.cbl:1081-1092 | `cac010` |
+-| CAC999 | src/base/cobol_src/CREACC.cbl:1094-1095 | `cac999` |
+-| CALCULATE-DATES | src/base/cobol_src/CREACC.cbl:1098-1098 | `calculate_dates` |
+-| CD010 | src/base/cobol_src/CREACC.cbl:1099-1203 | `cd010` |
+-| CD999 | src/base/cobol_src/CREACC.cbl:1205-1206 | `cd999` |
+-| ACCOUNT-TYPE-CHECK | src/base/cobol_src/CREACC.cbl:1209-1209 | `account_type_check` |
+-| ATC010 | src/base/cobol_src/CREACC.cbl:1210-1225 | `atc010` |
+-| ATC999 | src/base/cobol_src/CREACC.cbl:1227-1228 | `atc999` |
+-| POPULATE-TIME-DATE2 | src/base/cobol_src/CREACC.cbl:1231-1231 | `populate_time_date2` |
+-| PTD2010 | src/base/cobol_src/CREACC.cbl:1232-1244 | `ptd2010` |
+-| PTD2999 | src/base/cobol_src/CREACC.cbl:1246-1247 | `ptd2999` |
++| WAD010 | src/base/cobol_src/CREACC.cbl:775-916 | `wad010` |
++| WAD999 | src/base/cobol_src/CREACC.cbl:918-919 | `wad999` |
++| WRITE-PROCTRAN | src/base/cobol_src/CREACC.cbl:922-922 | `write_proctran` |
++| WP010 | src/base/cobol_src/CREACC.cbl:923-925 | `wp010` |
++| WP999 | src/base/cobol_src/CREACC.cbl:926-927 | `wp999` |
++| WRITE-PROCTRAN-DB2 | src/base/cobol_src/CREACC.cbl:930-930 | `write_proctran_db2` |
++| WPD010 | src/base/cobol_src/CREACC.cbl:931-1064 | `wpd010` |
++| WPD999 | src/base/cobol_src/CREACC.cbl:1066-1067 | `wpd999` |
++| GET-ME-OUT-OF-HERE | src/base/cobol_src/CREACC.cbl:1070-1070 | `get_me_out_of_here` |
++| GMOFH010 | src/base/cobol_src/CREACC.cbl:1071-1076 | `gmofh010` |
++| GMOFH999 | src/base/cobol_src/CREACC.cbl:1078-1079 | `gmofh999` |
++| CUSTOMER-ACCOUNT-COUNT | src/base/cobol_src/CREACC.cbl:1082-1082 | `customer_account_count` |
++| CAC010 | src/base/cobol_src/CREACC.cbl:1083-1094 | `cac010` |
++| CAC999 | src/base/cobol_src/CREACC.cbl:1096-1097 | `cac999` |
++| CALCULATE-DATES | src/base/cobol_src/CREACC.cbl:1100-1100 | `calculate_dates` |
++| CD010 | src/base/cobol_src/CREACC.cbl:1101-1205 | `cd010` |
++| CD999 | src/base/cobol_src/CREACC.cbl:1207-1208 | `cd999` |
++| ACCOUNT-TYPE-CHECK | src/base/cobol_src/CREACC.cbl:1211-1211 | `account_type_check` |
++| ATC010 | src/base/cobol_src/CREACC.cbl:1212-1227 | `atc010` |
++| ATC999 | src/base/cobol_src/CREACC.cbl:1229-1230 | `atc999` |
++| POPULATE-TIME-DATE2 | src/base/cobol_src/CREACC.cbl:1233-1233 | `populate_time_date2` |
++| PTD2010 | src/base/cobol_src/CREACC.cbl:1234-1246 | `ptd2010` |
++| PTD2999 | src/base/cobol_src/CREACC.cbl:1248-1249 | `ptd2999` |
+ 
+ ## Commands
+ 
+@@ -276,4 +276,4 @@ had when the row is not there, or the statement fails.
+ | src/base/cobol_src/CREACC.cbl:611 | `SELECT CONTROL_NAME, CONTROL_VALUE_NUM, CONTROL_VALUE_STR FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 | HV-CONTROL-NAME CHAR 32, HV-CONTROL-VALUE-NUM INTEGER, HV-CONTROL-VALUE-STR CHAR 40 |
+ | src/base/cobol_src/CREACC.cbl:694 | `UPDATE CONTROL SET CONTROL_VALUE_NUM = ? WHERE (CONTROL_NAME = ?)` | HV-CONTROL-VALUE-NUM INTEGER, HV-CONTROL-NAME CHAR 32 |  |
+ | src/base/cobol_src/CREACC.cbl:826 | `INSERT INTO ACCOUNT (ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2 |  |
+-| src/base/cobol_src/CREACC.cbl:969 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
++| src/base/cobol_src/CREACC.cbl:971 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
+diff --git a/src/lib.rs b/src/lib.rs
+index b0c8db3..2a60c5d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -821,6 +821,8 @@ impl Program<'_> {
+     ///               MOVE SQLCODE TO SQLCODE-DISPLAY
+     ///               MOVE 'N' TO COMM-SUCCESS IN DFHCOMMAREA
+     ///               MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA
++    ///               EXEC CICS SYNCPOINT ROLLBACK
++    ///               END-EXEC
+     ///               PERFORM DEQ-NAMED-COUNTER
+     ///               MOVE SQLCODE TO SQLCODE-DISPLAY
+     ///
+@@ -914,6 +916,8 @@ impl Program<'_> {
+             .sql(INSERT, &hosts(h.as_bytes(), &ACCOUNT), &mut []);
+         if code != 0 {
+             self.failed(b"7");
++            let resp = self.cics.syncpoint(true);
++            self.cics.unhandled(resp)?;
+             self.deq_named_counter()?;
+             return self.get_me_out_of_here();
+         }

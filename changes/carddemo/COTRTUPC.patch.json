@@ -1,0 +1,27 @@
+{
+ "program": "COTRTUPC",
+ "why": "9600-WRITE-PROCESSING decided what happened by the message, and the text of the SQL error had taken the place of the one it looked for, so a failed UPDATE or INSERT counted as done. It now looks at SQLCODE. A failed INSERT shows its own SQLCODE, not that of the UPDATE before it.",
+ "edits": [
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1583,
+   "end": 1583,
+   "before": "158300        WHEN TABLE-UPDATE-FAILED                                  15830000",
+   "after": "              WHEN SQLCODE NOT = ZERO"
+  },
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1601,
+   "end": 1603,
+   "before": "160100                     ,:DCL-TR-DESCRIPTION)                        16010000\n160200     END-EXEC                                                     16020000\n160300                                                                  16030000",
+   "after": "                           ,:DCL-TR-DESCRIPTION)\n           END-EXEC\n           MOVE SQLCODE                       TO WS-DISP-SQLCODE"
+  }
+ ],
+ "never": [
+  {
+   "why": "It takes a change for saved that Db2 refused.",
+   "after": "^SQL (UPDATE|INSERT) .*sqlcode=-",
+   "then": "^(SEND MAP .*Changes committed|RETURN .*commarea=\"(?:\\\\x..|[^\"\\\\]){160}C)"
+  }
+ ]
+}

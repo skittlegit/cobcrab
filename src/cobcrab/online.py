@@ -1842,10 +1842,12 @@ def explore(
     sign: str = "ebcdic",
     budget: int = BUDGET,
     seed: int = 0,
+    start: list[cics.Session] | None = None,
 ) -> Explored:
     """Random sessions, kept when they reach something new on the traced
     build of the original, until they run every reachable statement, the
-    budget is spent, or three quarters of a fair try found nothing new."""
+    budget is spent, or three quarters of a fair try found nothing new.
+    ``start``: sessions to try first."""
 
     work = work.resolve()  # the trace file is named from the run directory
     b = cics.build(scanned, [ctx.spec.name], work / "traced", sign, ("-ftraceall",))
@@ -1891,7 +1893,7 @@ def explore(
         n = parent()
         return mutate(ctx, kept[n], rng, sign, logs[n]), False
 
-    batch = [(s, False) for s in sessions(ctx, sign, SESSIONS, seed)]
+    batch = [(s, False) for s in sessions(ctx, sign, SESSIONS, seed) + (start or [])]
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         while batch:
             runs = list(
@@ -2489,31 +2491,98 @@ def _swapped(was: bytes, now: bytes, pairs: set[tuple[bytes, bytes]]) -> bool:
     return True
 
 
-def _written(g: dict, file: str) -> list[bytes]:
-    """The records a session REWRITEs in ``file``."""
+def _written(g: dict, file: str) -> list[tuple[bytes, bytes]]:
+    """The records a session REWRITEs in ``file``, each with the key of the READ
+    for update before it: the program may have put another key in the record."""
 
-    start = f"REWRITE dataset={file} "
-    return [_logged(e)[1][0] for e in g["events"] if e.startswith(start)]
+    out, key = [], b""
+    for e in g["events"]:
+        if e.startswith(f"READ dataset={file} ") and " update " in e:
+            key = _logged(e)[1][0]
+        elif e.startswith(f"REWRITE dataset={file} "):
+            out.append((key, _logged(e)[1][0]))
+    return out
 
 
-def fix_checks(ctx: Context, keeps: dict[str, str], was: list[dict], now: list[dict]):
+def _typed_in(session: str) -> list[str]:
+    """What each input of a session types: ``typed AMT="1.239" SIGN="+"``, cut off
+    where the field ends."""
+
+    out: list[str] = []
+    size = dict(re.findall(r"^field \S+ (\S+) \d+ \d+ \d+ (\d+)", session, re.M))
+    for line in session.splitlines():
+        word, *rest = line.split()
+        if word in ("input", "start"):
+            out.append("typed")
+        elif word == "type" and out:
+            text = "".join(
+                chr(c) if 32 <= c < 127 and c not in (34, 92) else f"\\x{c:02X}"
+                for c in bytes.fromhex(rest[1] if len(rest) > 1 else "")[
+                    : int(size.get(rest[0], 1 << 20))
+                ]
+            )
+            out[-1] += f' {rest[0]}="{text}"'
+    return out
+
+
+def broken(g: dict, never: dict[str, str]) -> int | None:
+    """How many events come before a session does what it must ``never`` do; None
+    if it does not. Within one task, no event matches ``then`` once one has
+    matched ``after``, unless one between them matches ``unless``. What was typed
+    counts as part of a task's first event (``_typed_in``), and ``then`` may name
+    a group of ``after``: ``{given}`` is what ``(?P<given>...)`` matched."""
+
+    after, then, unless = (never.get(k) for k in ("after", "then", "unless"))
+    typed = _typed_in(g["session"])
+    since, found = None, {}
+    for n, event in enumerate(g["events"]):
+        task = re.match(r"task (\d+) ", event)
+        if task:
+            since = None
+            if int(task[1]) <= len(typed):
+                event += " " + typed[int(task[1]) - 1]
+        wanted = then
+        for name, text in found.items():
+            wanted = wanted.replace("{" + name + "}", re.escape(text or ""))
+        if (since is not None or not after) and re.search(wanted, event):
+            return n if since is None else since + 1
+        if unless and re.search(unless, event):
+            since = None
+        if after and since is None and (m := re.search(after, event)):
+            since, found = n, m.groupdict()
+    return None
+
+
+def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
     """A change that fixes a defect, judged on the same sessions of the original
-    (``was``) and of the patched COBOL (``now``): the patched one writes the item
-    it ``keeps`` as the record had it, and where the two differ, it is only that
-    item."""
+    (``was``) and of the patched COBOL (``now``). The patch says what the defect is:
+
+    - ``keeps``: an item of a file that a REWRITE must leave as the record had it;
+      ``also`` names items beside it that the fix sets right too;
+    - ``never``: what no session may do (``broken``).
+
+    The original does it in some session and the patched COBOL in none. The two are
+    the same but for those items; only where the original does what it must never
+    do may they part, and not before that point."""
 
     from .gate import Check
 
-    file, item = keeps["file"], keeps["item"]
-    layout = ctx.datasets[file]
-    found = [x for x in layout.fields() if x.name == item] if layout else []
-    if len(found) != 1:
-        raise ValueError(f"{file}: {len(found)} items named {item}")
-    at = slice(found[0].offset, found[0].offset + found[0].length)
+    keeps, nevers = patch.get("keeps"), patch.get("never", [])
+    file = keeps["file"] if keeps else ""
+    names = [keeps["item"], *keeps.get("also", [])] if keeps else []
+    slices = []
+    for item in names:
+        layout = ctx.datasets[file]
+        found = [x for x in layout.fields() if x.name == item] if layout else []
+        if len(found) != 1:
+            raise ValueError(f"{file}: {len(found)} items named {item}")
+        slices.append(slice(found[0].offset, found[0].offset + found[0].length))
 
     def lost(g: dict) -> list[tuple[bytes, bytes]]:
         """What the record had, and what is written, where they differ."""
 
+        if not keeps:
+            return []
         data = g["images"].get(file, "").encode("latin-1")
         # A reader's session may give the file another length of record.
         told = re.search(rf"^dataset {file} (\d+) (\d+) (\d+) ", g["session"], re.M)
@@ -2522,53 +2591,93 @@ def fix_checks(ctx: Context, keeps: dict[str, str], was: list[dict], now: list[d
         size, start, length = map(int, told.groups())
         key = slice(start, start + length)
         rows = [data[n : n + size] for n in range(0, len(data), size)]
-        had = {r[key]: r[at] for r in rows}
-        out = [(had.get(r[key], b""), r[at]) for r in _written(g, file)]
+        had = {r[key]: r[slices[0]] for r in rows}
+        out = [
+            (had.get(read, had.get(r[key], b"")), r[slices[0]])
+            for read, r in _written(g, file)
+        ]
         return [(a, b) for a, b in out if a != b]
 
-    def only_that(a: dict, b: dict) -> bool:
-        pairs = {(wrote, had) for had, wrote in lost(a)}
-        ours, theirs = map(_logged, a["events"]), map(_logged, b["events"])
-        return (
-            len(a["events"]) == len(b["events"])
-            and a["stdout"] == b["stdout"]
-            and a["datasets"].keys() == b["datasets"].keys()
-            and all(
-                x[0] == y[0]
-                and len(x[1]) == len(y[1])
-                and all(_swapped(p, q, pairs) for p, q in zip(x[1], y[1], strict=True))
-                for x, y in zip(ours, theirs, strict=True)
-            )
-            and all(
-                _swapped(d.encode("latin-1"), b["datasets"][n].encode("latin-1"), pairs)
+    def does(g: dict) -> int | None:
+        """How many events come before it does what it must never do."""
+
+        return min((n for x in nevers if (n := broken(g, x)) is not None), default=None)
+
+    def pairs(a: dict, b: dict) -> set[tuple[bytes, bytes]]:
+        out = {(wrote, had) for had, wrote in lost(a)}
+        for (_, x), (_, y) in zip(_written(a, file), _written(b, file), strict=False):
+            out |= {(x[s], y[s]) for s in slices[1:] if x[s] != y[s]}
+        return out
+
+    def alike(a: dict, b: dict, upto: int | None = None) -> bool:
+        swaps = pairs(a, b) if keeps else set()
+        if upto is None and (
+            len(a["events"]) != len(b["events"])
+            or a["stdout"] != b["stdout"]
+            or a["datasets"].keys() != b["datasets"].keys()
+            or not all(
+                _swapped(d.encode("latin-1"), b["datasets"][n].encode("latin-1"), swaps)
                 for n, d in a["datasets"].items()
             )
+        ):
+            return False
+        ours = [_logged(e) for e in a["events"][:upto]]
+        theirs = [_logged(e) for e in b["events"][:upto]]
+        return len(ours) == len(theirs) and all(
+            x[0] == y[0]
+            and len(x[1]) == len(y[1])
+            and all(_swapped(p, q, swaps) for p, q in zip(x[1], y[1], strict=True))
+            for x, y in zip(ours, theirs, strict=True)
         )
 
     old, new = {g["name"]: g for g in was}, {g["name"]: g for g in now}
-    broke = [n for n, g in old.items() if lost(g)]
-    still = [n for n, g in new.items() if lost(g)]
-    writes = sum(bool(_written(g, file)) for g in now)
-    more = sorted(old.keys() ^ new.keys())
-    more += [n for n in old if n in new and not only_that(old[n], new[n])]
+    broke = {n: does(g) for n, g in old.items() if lost(g) or does(g) is not None}
+    still = [n for n, g in new.items() if lost(g) or does(g) is not None]
+    never_shown = [
+        x["then"]
+        for x in nevers
+        if not any(broken(g, x) is not None for g in old.values())
+    ]
+    more, parted = sorted(old.keys() ^ new.keys()), 0
+    for n in old.keys() & new.keys():
+        if alike(old[n], new[n]):
+            continue
+        at = broke.get(n)
+        if at is not None and alike(old[n], new[n], at):
+            parted += 1
+        else:
+            more.append(n)
+    good = ""
+    if keeps:
+        writes = sum(bool(_written(g, file)) for g in now)
+        good = f"{names[0]} is kept in all {writes} sessions that write to {file}; "
+    what = "loses it" if keeps and not nevers else "has the defect"
+    only = f"in {' and '.join(names)} only" if names else "only where the defect shows"
+    if parted:
+        only = (
+            f"in nothing before the defect shows, in {parted} sessions of {len(broke)}"
+        )
     return [
         Check(
             "fixed",
-            bool(broke) and not still,
-            f"{item} is kept in all {writes} sessions that write to {file}; "
-            f"the original loses it in {len(broke)}"
-            if broke and not still
-            else f"{item} is lost in {len(still)} sessions, first {still[0]}"
+            bool(broke) and not still and not never_shown,
+            f"{len(still)} sessions still have the defect, first {still[0]}"
             if still
-            else f"the original loses {item} in none of {len(old)} sessions",
+            else f"no session of {len(old)} shows the defect in the original"
+            if not broke
+            else f"no session of the original shows: {never_shown[0]}"
+            if never_shown
+            else f"{good}the original {what} in {len(broke)} of {len(old)} sessions, "
+            "the patched COBOL in none",
         ),
         Check(
             "nothing else",
             not more,
-            f"the patched COBOL differs from the original in {item} only, "
+            f"the patched COBOL differs from the original {only}, "
             f"over {len(old)} sessions"
             if not more
-            else f"{len(more)} of {len(old)} sessions differ in more, first {more[0]}",
+            else f"{len(more)} of {len(old)} sessions differ in more, "
+            f"first {sorted(more)[0]}",
         ),
     ]
 
@@ -2648,7 +2757,19 @@ def gate(
     )
 
     ctx = context(scanned, spec)
-    explored = explore(scanned, ctx, work / "explore", sign, budget, seed)
+    start = None
+    if change is not None:
+        # Patched COBOL that stops where the original went on is harder to get
+        # through: what new sessions the original's own exploration finds come first.
+        start = explore(
+            original,
+            context(original, program.of(original, spec.name)),
+            work / "explore-was",
+            sign,
+            budget,
+            seed,
+        ).sessions
+    explored = explore(scanned, ctx, work / "explore", sign, budget, seed, start)
     b = cics.build(scanned, [spec.name], work / "cobc" / "build", sign)
     held_out = record(
         scanned, ctx, explored.sessions, work / "cobc", sign, "held-out", b
@@ -2678,7 +2799,7 @@ def gate(
         was = cics.build(original, [spec.name], work / "was" / "build", sign)
         checks += fix_checks(
             ctx,
-            change.content["keeps"],
+            change.content,
             tester.judged(was, asked, work / "was" / "runs"),
             tester.judged(b, asked, work / "now"),
         )

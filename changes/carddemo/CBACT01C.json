@@ -1,0 +1,13 @@
+{
+  "program": "CBACT01C",
+  "rule": null,
+  "cite": null,
+  "why": "The extract of the accounts writes another account's cycle debit, or no number at all, for each account whose debit is not zero. The patch writes the account's own.",
+  "patch": "CBACT01C.patch.json",
+  "patch_sha256": "a67f76eb39460a8445222abb709b36f533789e6dbaf22a22c654dc60038af1ec",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "a67f76eb39460a8445222abb709b36f533789e6dbaf22a22c654dc60038af1ec"
+  }
+}

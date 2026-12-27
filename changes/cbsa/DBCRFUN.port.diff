@@ -1,0 +1,24 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 58a4698..def4358 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -625,7 +625,7 @@ impl Program<'_> {
+     ///               END-IF
+     ///
+     ///               MOVE 'N' TO COMM-SUCCESS
+-    ///               MOVE '02' TO COMM-FAIL-CODE
++    ///               MOVE '2' TO COMM-FAIL-CODE
+     ///       *
+     ///       *       Check if SQLCODE indicates that Storm Drain processing
+     ///       *       is applicable in a workload if activated
+@@ -706,9 +706,7 @@ impl Program<'_> {
+             ]);
+             return Err(self.cics.abend_cancel(b"HROL").into());
+         }
+-        // The original MOVEs '02' to this one byte, so the caller is told of a
+-        // failure with the code of success.
+-        self.failed(b"0");
++        self.failed(b"2");
+         self.check_for_storm_drain_db2()
+     }
+ 

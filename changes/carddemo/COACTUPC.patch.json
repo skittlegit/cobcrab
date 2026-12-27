@@ -1,0 +1,48 @@
+{
+ "program": "COACTUPC",
+ "why": "ACCT-UPDATE-RECORD had no zip code, so the account's group id was written over the zip code and the group id lost. The patch adds the item and moves the record's zip code to it. A customer record that could not be locked was taken for a saved change; it is now a lock error, as for the account.",
+ "edits": [
+  {
+   "file": "COACTUPC.cbl",
+   "line": 421,
+   "end": 422,
+   "before": "      *****************************************************************\n               15  ACCT-UPDATE-ID                      PIC 9(11).",
+   "after": "               15  ACCT-UPDATE-ID                      PIC 9(11)."
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 432,
+   "end": 433,
+   "before": "               15  ACCT-UPDATE-GROUP-ID                PIC X(10).\n               15  FILLER                              PIC X(188).",
+   "after": "               15  ACCT-UPDATE-ADDR-ZIP                PIC X(10).\n               15  ACCT-UPDATE-GROUP-ID                PIC X(10).\n               15  FILLER                              PIC X(178)."
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 4002,
+   "end": 4002,
+   "before": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID",
+   "after": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID\n      * Zip code, which the screen does not have\n           MOVE ACCT-ADDR-ZIP            TO ACCT-UPDATE-ADDR-ZIP"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 2607,
+   "end": 2607,
+   "before": "                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE",
+   "after": "                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE\n                    WHEN COULD-NOT-LOCK-CUST-FOR-UPDATE"
+  }
+ ],
+ "keeps": {
+  "file": "ACCTDAT",
+  "item": "ACCT-ADDR-ZIP",
+  "also": [
+   "ACCT-GROUP-ID"
+  ]
+ },
+ "never": [
+  {
+   "why": "It takes a change for saved when the customer's record was locked.",
+   "after": "^READ dataset=CUSTDAT .*update resp=(?!NORMAL)",
+   "then": "^(SEND MAP .*Changes committed|RETURN .*commarea=\"(?:\\\\x..|[^\"\\\\]){160}C)"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "program": "BNK1CRA",
+  "rule": null,
+  "cite": null,
+  "why": "An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234.",
+  "patch": "BNK1CRA.patch.json",
+  "patch_sha256": "110cb1f18190832e58e8fabb9b08b824d01964fa11e9a68edbf83438679a531a",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "110cb1f18190832e58e8fabb9b08b824d01964fa11e9a68edbf83438679a531a"
+  }
+}

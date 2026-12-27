@@ -1,0 +1,13 @@
+{
+  "program": "BNK1TFN",
+  "rule": null,
+  "cite": null,
+  "why": "An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234.",
+  "patch": "BNK1TFN.patch.json",
+  "patch_sha256": "098d491583c531b68f87b6ae80b5aa6531239b2c9a56807c176fda09f59af5f6",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "098d491583c531b68f87b6ae80b5aa6531239b2c9a56807c176fda09f59af5f6"
+  }
+}

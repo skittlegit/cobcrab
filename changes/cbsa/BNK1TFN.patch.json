@@ -1,0 +1,20 @@
+{
+ "program": "BNK1TFN",
+ "why": "The check for more than two decimals counts the digits after the point, but AFTER '.' belongs to the count of the 9s only, in text where the point is already cut off, so it counts none. The patch takes the AFTER out.",
+ "edits": [
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 1171,
+   "end": 1172,
+   "before": "                    WS-NUM-COUNT-TOTAL FOR ALL '9'\n                    AFTER '.'",
+   "after": "                    WS-NUM-COUNT-TOTAL FOR ALL '9'"
+  }
+ ],
+ "never": [
+  {
+   "why": "It takes an amount of three decimals.",
+   "after": "typed.* AMT=\" *\\d*\\.\\d{3,} *\"",
+   "then": "^LINK program=XFRFUN"
+  }
+ ]
+}

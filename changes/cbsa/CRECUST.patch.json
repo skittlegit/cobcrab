@@ -1,0 +1,34 @@
+{
+ "program": "CRECUST",
+ "why": "After a SYSIDERR the program tried the READ or REWRITE of the control record again, but never looked at what came of it: it went on with a number from an empty record, or with one that was not saved. It now asks after the retries too.",
+ "edits": [
+  {
+   "file": "CRECUST.cbl",
+   "line": 1372,
+   "end": 1380,
+   "before": "             END-PERFORM\n           ELSE\n             IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n               MOVE 'N' TO COMM-SUCCESS\n               MOVE '4' TO COMM-FAIL-CODE\n               PERFORM DEQ-NAMED-COUNTER\n               PERFORM GET-ME-OUT-OF-HERE\n             END-IF\n           END-IF.",
+   "after": "             END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n             MOVE 'N' TO COMM-SUCCESS\n             MOVE '4' TO COMM-FAIL-CODE\n             PERFORM DEQ-NAMED-COUNTER\n             PERFORM GET-ME-OUT-OF-HERE\n           END-IF."
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 1403,
+   "end": 1412,
+   "before": "              END-PERFORM\n           ELSE\n              IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n                 MOVE 'N' TO COMM-SUCCESS\n                 MOVE '4' TO COMM-FAIL-CODE\n\n                 PERFORM DEQ-NAMED-COUNTER\n                 PERFORM GET-ME-OUT-OF-HERE\n              END-IF\n           END-IF",
+   "after": "              END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n              MOVE 'N' TO COMM-SUCCESS\n              MOVE '4' TO COMM-FAIL-CODE\n\n              PERFORM DEQ-NAMED-COUNTER\n              PERFORM GET-ME-OUT-OF-HERE\n           END-IF"
+  }
+ ],
+ "never": [
+  {
+   "why": "It numbers a customer without the last number.",
+   "after": "^READ dataset=CUSTOMER ridfld=\"0000009999999999\" update resp=(?!NORMAL)",
+   "then": "^(REWRITE|WRITE) dataset=CUSTOMER",
+   "unless": "^READ dataset=CUSTOMER ridfld=\"0000009999999999\" update resp=NORMAL"
+  },
+  {
+   "why": "It gives a customer a number it could not save.",
+   "after": "^REWRITE dataset=CUSTOMER .*resp=(?!NORMAL)",
+   "then": "^WRITE dataset=CUSTOMER",
+   "unless": "^REWRITE dataset=CUSTOMER .*resp=NORMAL"
+  }
+ ]
+}

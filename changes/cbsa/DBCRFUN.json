@@ -1,0 +1,13 @@
+{
+  "program": "DBCRFUN",
+  "rule": null,
+  "cite": null,
+  "why": "When a debit or credit cannot be recorded, the caller gets the failure with the code of a success. The patch gives the code the program meant.",
+  "patch": "DBCRFUN.patch.json",
+  "patch_sha256": "492c7182cc6d0d46a580689218e8738b36d3ef38f2e880a8ed66a4c0d61a6284",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "492c7182cc6d0d46a580689218e8738b36d3ef38f2e880a8ed66a4c0d61a6284"
+  }
+}

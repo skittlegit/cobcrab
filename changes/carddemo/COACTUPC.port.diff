@@ -1,0 +1,738 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 6f3abe4..53de398 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -134,50 +134,50 @@ CALLs: CSUTLDTC.
+ | 1275-EDIT-FICO-SCORE-EXIT | cbl/COACTUPC.cbl:2531-2535 | `p1275_edit_fico_score_exit` |
+ | 1280-EDIT-US-STATE-ZIP-CD | cbl/COACTUPC.cbl:2536-2557 | `p1280_edit_us_state_zip_cd` |
+ | 1280-EDIT-US-STATE-ZIP-CD-EXIT | cbl/COACTUPC.cbl:2558-2560 | `p1280_edit_us_state_zip_cd_exit` |
+-| 2000-DECIDE-ACTION | cbl/COACTUPC.cbl:2562-2642 | `p2000_decide_action` |
+-| 2000-DECIDE-ACTION-EXIT | cbl/COACTUPC.cbl:2643-2645 | `p2000_decide_action_exit` |
+-| 3000-SEND-MAP | cbl/COACTUPC.cbl:2649-2662 | `p3000_send_map` |
+-| 3000-SEND-MAP-EXIT | cbl/COACTUPC.cbl:2664-2666 | `p3000_send_map_exit` |
+-| 3100-SCREEN-INIT | cbl/COACTUPC.cbl:2668-2692 | `p3100_screen_init` |
+-| 3100-SCREEN-INIT-EXIT | cbl/COACTUPC.cbl:2694-2696 | `p3100_screen_init_exit` |
+-| 3200-SETUP-SCREEN-VARS | cbl/COACTUPC.cbl:2698-2726 | `p3200_setup_screen_vars` |
+-| 3200-SETUP-SCREEN-VARS-EXIT | cbl/COACTUPC.cbl:2727-2729 | `p3200_setup_screen_vars_exit` |
+-| 3201-SHOW-INITIAL-VALUES | cbl/COACTUPC.cbl:2731-2781 | `p3201_show_initial_values` |
+-| 3201-SHOW-INITIAL-VALUES-EXIT | cbl/COACTUPC.cbl:2783-2785 | `p3201_show_initial_values_exit` |
+-| 3202-SHOW-ORIGINAL-VALUES | cbl/COACTUPC.cbl:2787-2865 | `p3202_show_original_values` |
+-| 3202-SHOW-ORIGINAL-VALUES-EXIT | cbl/COACTUPC.cbl:2867-2869 | `p3202_show_original_values_exit` |
+-| 3203-SHOW-UPDATED-VALUES | cbl/COACTUPC.cbl:2870-2949 | `p3203_show_updated_values` |
+-| 3203-SHOW-UPDATED-VALUES-EXIT | cbl/COACTUPC.cbl:2951-2953 | `p3203_show_updated_values_exit` |
+-| 3250-SETUP-INFOMSG | cbl/COACTUPC.cbl:2955-2982 | `p3250_setup_infomsg` |
+-| 3250-SETUP-INFOMSG-EXIT | cbl/COACTUPC.cbl:2983-2985 | `p3250_setup_infomsg_exit` |
+-| 3300-SETUP-SCREEN-ATTRS | cbl/COACTUPC.cbl:2986-3436 | `p3300_setup_screen_attrs` |
+-| 3300-SETUP-SCREEN-ATTRS-EXIT | cbl/COACTUPC.cbl:3437-3439 | `p3300_setup_screen_attrs_exit` |
+-| 3310-PROTECT-ALL-ATTRS | cbl/COACTUPC.cbl:3441-3495 | `p3310_protect_all_attrs` |
+-| 3310-PROTECT-ALL-ATTRS-EXIT | cbl/COACTUPC.cbl:3496-3498 | `p3310_protect_all_attrs_exit` |
+-| 3320-UNPROTECT-FEW-ATTRS | cbl/COACTUPC.cbl:3500-3561 | `p3320_unprotect_few_attrs` |
+-| 3320-UNPROTECT-FEW-ATTRS-EXIT | cbl/COACTUPC.cbl:3562-3564 | `p3320_unprotect_few_attrs_exit` |
+-| 3390-SETUP-INFOMSG-ATTRS | cbl/COACTUPC.cbl:3566-3583 | `p3390_setup_infomsg_attrs` |
+-| 3390-SETUP-INFOMSG-ATTRS-EXIT | cbl/COACTUPC.cbl:3584-3586 | `p3390_setup_infomsg_attrs_exit` |
+-| 3400-SEND-SCREEN | cbl/COACTUPC.cbl:3589-3602 | `p3400_send_screen` |
+-| 3400-SEND-SCREEN-EXIT | cbl/COACTUPC.cbl:3603-3605 | `p3400_send_screen_exit` |
+-| 9000-READ-ACCT | cbl/COACTUPC.cbl:3608-3644 | `p9000_read_acct` |
+-| 9000-READ-ACCT-EXIT | cbl/COACTUPC.cbl:3647-3649 | `p9000_read_acct_exit` |
+-| 9200-GETCARDXREF-BYACCT | cbl/COACTUPC.cbl:3650-3697 | `p9200_getcardxref_byacct` |
+-| 9200-GETCARDXREF-BYACCT-EXIT | cbl/COACTUPC.cbl:3698-3700 | `p9200_getcardxref_byacct_exit` |
+-| 9300-GETACCTDATA-BYACCT | cbl/COACTUPC.cbl:3701-3747 | `p9300_getacctdata_byacct` |
+-| 9300-GETACCTDATA-BYACCT-EXIT | cbl/COACTUPC.cbl:3748-3750 | `p9300_getacctdata_byacct_exit` |
+-| 9400-GETCUSTDATA-BYCUST | cbl/COACTUPC.cbl:3752-3796 | `p9400_getcustdata_bycust` |
+-| 9400-GETCUSTDATA-BYCUST-EXIT | cbl/COACTUPC.cbl:3797-3799 | `p9400_getcustdata_bycust_exit` |
+-| 9500-STORE-FETCHED-DATA | cbl/COACTUPC.cbl:3801-3884 | `p9500_store_fetched_data` |
+-| 9500-STORE-FETCHED-DATA-EXIT | cbl/COACTUPC.cbl:3885-3887 | `p9500_store_fetched_data_exit` |
+-| 9600-WRITE-PROCESSING | cbl/COACTUPC.cbl:3888-4104 | `p9600_write_processing` |
+-| 9600-WRITE-PROCESSING-EXIT | cbl/COACTUPC.cbl:4105-4107 | `p9600_write_processing_exit` |
+-| 9700-CHECK-CHANGE-IN-REC | cbl/COACTUPC.cbl:4109-4192 | `p9700_check_change_in_rec` |
+-| 9700-CHECK-CHANGE-IN-REC-EXIT | cbl/COACTUPC.cbl:4193-4200 | `p9700_check_change_in_rec_exit` |
++| 2000-DECIDE-ACTION | cbl/COACTUPC.cbl:2562-2643 | `p2000_decide_action` |
++| 2000-DECIDE-ACTION-EXIT | cbl/COACTUPC.cbl:2644-2646 | `p2000_decide_action_exit` |
++| 3000-SEND-MAP | cbl/COACTUPC.cbl:2650-2663 | `p3000_send_map` |
++| 3000-SEND-MAP-EXIT | cbl/COACTUPC.cbl:2665-2667 | `p3000_send_map_exit` |
++| 3100-SCREEN-INIT | cbl/COACTUPC.cbl:2669-2693 | `p3100_screen_init` |
++| 3100-SCREEN-INIT-EXIT | cbl/COACTUPC.cbl:2695-2697 | `p3100_screen_init_exit` |
++| 3200-SETUP-SCREEN-VARS | cbl/COACTUPC.cbl:2699-2727 | `p3200_setup_screen_vars` |
++| 3200-SETUP-SCREEN-VARS-EXIT | cbl/COACTUPC.cbl:2728-2730 | `p3200_setup_screen_vars_exit` |
++| 3201-SHOW-INITIAL-VALUES | cbl/COACTUPC.cbl:2732-2782 | `p3201_show_initial_values` |
++| 3201-SHOW-INITIAL-VALUES-EXIT | cbl/COACTUPC.cbl:2784-2786 | `p3201_show_initial_values_exit` |
++| 3202-SHOW-ORIGINAL-VALUES | cbl/COACTUPC.cbl:2788-2866 | `p3202_show_original_values` |
++| 3202-SHOW-ORIGINAL-VALUES-EXIT | cbl/COACTUPC.cbl:2868-2870 | `p3202_show_original_values_exit` |
++| 3203-SHOW-UPDATED-VALUES | cbl/COACTUPC.cbl:2871-2950 | `p3203_show_updated_values` |
++| 3203-SHOW-UPDATED-VALUES-EXIT | cbl/COACTUPC.cbl:2952-2954 | `p3203_show_updated_values_exit` |
++| 3250-SETUP-INFOMSG | cbl/COACTUPC.cbl:2956-2983 | `p3250_setup_infomsg` |
++| 3250-SETUP-INFOMSG-EXIT | cbl/COACTUPC.cbl:2984-2986 | `p3250_setup_infomsg_exit` |
++| 3300-SETUP-SCREEN-ATTRS | cbl/COACTUPC.cbl:2987-3437 | `p3300_setup_screen_attrs` |
++| 3300-SETUP-SCREEN-ATTRS-EXIT | cbl/COACTUPC.cbl:3438-3440 | `p3300_setup_screen_attrs_exit` |
++| 3310-PROTECT-ALL-ATTRS | cbl/COACTUPC.cbl:3442-3496 | `p3310_protect_all_attrs` |
++| 3310-PROTECT-ALL-ATTRS-EXIT | cbl/COACTUPC.cbl:3497-3499 | `p3310_protect_all_attrs_exit` |
++| 3320-UNPROTECT-FEW-ATTRS | cbl/COACTUPC.cbl:3501-3562 | `p3320_unprotect_few_attrs` |
++| 3320-UNPROTECT-FEW-ATTRS-EXIT | cbl/COACTUPC.cbl:3563-3565 | `p3320_unprotect_few_attrs_exit` |
++| 3390-SETUP-INFOMSG-ATTRS | cbl/COACTUPC.cbl:3567-3584 | `p3390_setup_infomsg_attrs` |
++| 3390-SETUP-INFOMSG-ATTRS-EXIT | cbl/COACTUPC.cbl:3585-3587 | `p3390_setup_infomsg_attrs_exit` |
++| 3400-SEND-SCREEN | cbl/COACTUPC.cbl:3590-3603 | `p3400_send_screen` |
++| 3400-SEND-SCREEN-EXIT | cbl/COACTUPC.cbl:3604-3606 | `p3400_send_screen_exit` |
++| 9000-READ-ACCT | cbl/COACTUPC.cbl:3609-3645 | `p9000_read_acct` |
++| 9000-READ-ACCT-EXIT | cbl/COACTUPC.cbl:3648-3650 | `p9000_read_acct_exit` |
++| 9200-GETCARDXREF-BYACCT | cbl/COACTUPC.cbl:3651-3698 | `p9200_getcardxref_byacct` |
++| 9200-GETCARDXREF-BYACCT-EXIT | cbl/COACTUPC.cbl:3699-3701 | `p9200_getcardxref_byacct_exit` |
++| 9300-GETACCTDATA-BYACCT | cbl/COACTUPC.cbl:3702-3748 | `p9300_getacctdata_byacct` |
++| 9300-GETACCTDATA-BYACCT-EXIT | cbl/COACTUPC.cbl:3749-3751 | `p9300_getacctdata_byacct_exit` |
++| 9400-GETCUSTDATA-BYCUST | cbl/COACTUPC.cbl:3753-3797 | `p9400_getcustdata_bycust` |
++| 9400-GETCUSTDATA-BYCUST-EXIT | cbl/COACTUPC.cbl:3798-3800 | `p9400_getcustdata_bycust_exit` |
++| 9500-STORE-FETCHED-DATA | cbl/COACTUPC.cbl:3802-3885 | `p9500_store_fetched_data` |
++| 9500-STORE-FETCHED-DATA-EXIT | cbl/COACTUPC.cbl:3886-3888 | `p9500_store_fetched_data_exit` |
++| 9600-WRITE-PROCESSING | cbl/COACTUPC.cbl:3889-4107 | `p9600_write_processing` |
++| 9600-WRITE-PROCESSING-EXIT | cbl/COACTUPC.cbl:4108-4110 | `p9600_write_processing_exit` |
++| 9700-CHECK-CHANGE-IN-REC | cbl/COACTUPC.cbl:4112-4195 | `p9700_check_change_in_rec` |
++| 9700-CHECK-CHANGE-IN-REC-EXIT | cbl/COACTUPC.cbl:4196-4203 | `p9700_check_change_in_rec_exit` |
+ | YYYY-STORE-PFKEY | cpy/CSSTRPFY.cpy:17-79 | `yyyy_store_pfkey` |
+ | YYYY-STORE-PFKEY-EXIT | cpy/CSSTRPFY.cpy:80-85 | `yyyy_store_pfkey_exit` |
+-| ABEND-ROUTINE | cbl/COACTUPC.cbl:4203-4225 | `abend_routine` |
+-| ABEND-ROUTINE-EXIT | cbl/COACTUPC.cbl:4226-4236 | `abend_routine_exit` |
++| ABEND-ROUTINE | cbl/COACTUPC.cbl:4206-4228 | `abend_routine` |
++| ABEND-ROUTINE-EXIT | cbl/COACTUPC.cbl:4229-4239 | `abend_routine_exit` |
+ | EDIT-DATE-CCYYMMDD | cpy/CSUTLDPY.cpy:18-24 | `edit_date_ccyymmdd` |
+ | EDIT-YEAR-CCYY | cpy/CSUTLDPY.cpy:25-87 | `edit_year_ccyy` |
+ | EDIT-YEAR-CCYY-EXIT | cpy/CSUTLDPY.cpy:88-90 | `edit_year_ccyy_exit` |
+diff --git a/src/generated/records/ws_misc_storage.rs b/src/generated/records/ws_misc_storage.rs
+index 73947c2..8bdd1ad 100644
+--- a/src/generated/records/ws_misc_storage.rs
++++ b/src/generated/records/ws_misc_storage.rs
+@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
+ const SIGN: SignStyle = SignStyle::Ebcdic;
+ 
+ /// Every item occurrence, in record order.
+-pub const SPECS: [Spec; 212] = [
++pub const SPECS: [Spec; 213] = [
+     Spec {
+         name: "WS-MISC-STORAGE",
+         offset: 0,
+@@ -1449,7 +1449,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 11,
+         kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 422,
++        line: 421,
+     },
+     Spec {
+         name: "ACCT-UPDATE-ACTIVE-STATUS",
+@@ -1457,7 +1457,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 423,
++        line: 422,
+     },
+     Spec {
+         name: "ACCT-UPDATE-CURR-BAL",
+@@ -1465,7 +1465,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 12,
+         kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 424,
++        line: 423,
+     },
+     Spec {
+         name: "ACCT-UPDATE-CREDIT-LIMIT",
+@@ -1473,7 +1473,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 12,
+         kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 425,
++        line: 424,
+     },
+     Spec {
+         name: "ACCT-UPDATE-CASH-CREDIT-LIMIT",
+@@ -1481,7 +1481,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 12,
+         kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 426,
++        line: 425,
+     },
+     Spec {
+         name: "ACCT-UPDATE-OPEN-DATE",
+@@ -1489,7 +1489,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 427,
++        line: 426,
+     },
+     Spec {
+         name: "ACCT-UPDATE-EXPIRAION-DATE",
+@@ -1497,7 +1497,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 428,
++        line: 427,
+     },
+     Spec {
+         name: "ACCT-UPDATE-REISSUE-DATE",
+@@ -1505,7 +1505,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 429,
++        line: 428,
+     },
+     Spec {
+         name: "ACCT-UPDATE-CURR-CYC-CREDIT",
+@@ -1513,7 +1513,7 @@ pub const SPECS: [Spec; 212] = [
+         len: 12,
+         kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 430,
++        line: 429,
+     },
+     Spec {
+         name: "ACCT-UPDATE-CURR-CYC-DEBIT",
+@@ -1521,11 +1521,19 @@ pub const SPECS: [Spec; 212] = [
+         len: 12,
+         kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
++        line: 430,
++    },
++    Spec {
++        name: "ACCT-UPDATE-ADDR-ZIP",
++        offset: 883,
++        len: 10,
++        kind: Kind::Alnum,
++        views: &[],
+         line: 431,
+     },
+     Spec {
+         name: "ACCT-UPDATE-GROUP-ID",
+-        offset: 883,
++        offset: 893,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1533,8 +1541,8 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 893,
+-        len: 188,
++        offset: 903,
++        len: 178,
+         kind: Kind::Alnum,
+         views: &[],
+         line: 433,
+@@ -1888,7 +1896,7 @@ impl WsMiscStorage {
+         cobol_record::initialize(&mut self.bytes, &SPECS[185]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[186]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[187]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[190]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[188]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[191]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[192]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[193]);
+@@ -1906,9 +1914,10 @@ impl WsMiscStorage {
+         cobol_record::initialize(&mut self.bytes, &SPECS[205]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[206]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[207]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[209]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[208]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[210]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[211]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[212]);
+     }
+ 
+     /// `WS-MISC-STORAGE` group (`cbl/COACTUPC.cbl:35`).
+@@ -3818,7 +3827,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[176], value)
+     }
+ 
+-    /// `ACCT-UPDATE-ID` PIC 9(11) (`cbl/COACTUPC.cbl:422`).
++    /// `ACCT-UPDATE-ID` PIC 9(11) (`cbl/COACTUPC.cbl:421`).
+     pub fn acct_update_id(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[177])
+     }
+@@ -3846,7 +3855,7 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[177], value)
+     }
+ 
+-    /// `ACCT-UPDATE-ACTIVE-STATUS` PIC X(1) (`cbl/COACTUPC.cbl:423`).
++    /// `ACCT-UPDATE-ACTIVE-STATUS` PIC X(1) (`cbl/COACTUPC.cbl:422`).
+     pub fn acct_update_active_status(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[178])
+     }
+@@ -3856,7 +3865,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[178], value)
+     }
+ 
+-    /// `ACCT-UPDATE-CURR-BAL` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:424`).
++    /// `ACCT-UPDATE-CURR-BAL` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:423`).
+     pub fn acct_update_curr_bal(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[179])
+     }
+@@ -3884,7 +3893,7 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[179], value)
+     }
+ 
+-    /// `ACCT-UPDATE-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:425`).
++    /// `ACCT-UPDATE-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:424`).
+     pub fn acct_update_credit_limit(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[180])
+     }
+@@ -3912,7 +3921,7 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[180], value)
+     }
+ 
+-    /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:426`).
++    /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:425`).
+     pub fn acct_update_cash_credit_limit(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[181])
+     }
+@@ -3940,7 +3949,7 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[181], value)
+     }
+ 
+-    /// `ACCT-UPDATE-OPEN-DATE` PIC X(10) (`cbl/COACTUPC.cbl:427`).
++    /// `ACCT-UPDATE-OPEN-DATE` PIC X(10) (`cbl/COACTUPC.cbl:426`).
+     pub fn acct_update_open_date(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[182])
+     }
+@@ -3950,7 +3959,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[182], value)
+     }
+ 
+-    /// `ACCT-UPDATE-EXPIRAION-DATE` PIC X(10) (`cbl/COACTUPC.cbl:428`).
++    /// `ACCT-UPDATE-EXPIRAION-DATE` PIC X(10) (`cbl/COACTUPC.cbl:427`).
+     pub fn acct_update_expiraion_date(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[183])
+     }
+@@ -3960,7 +3969,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[183], value)
+     }
+ 
+-    /// `ACCT-UPDATE-REISSUE-DATE` PIC X(10) (`cbl/COACTUPC.cbl:429`).
++    /// `ACCT-UPDATE-REISSUE-DATE` PIC X(10) (`cbl/COACTUPC.cbl:428`).
+     pub fn acct_update_reissue_date(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[184])
+     }
+@@ -3970,7 +3979,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[184], value)
+     }
+ 
+-    /// `ACCT-UPDATE-CURR-CYC-CREDIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:430`).
++    /// `ACCT-UPDATE-CURR-CYC-CREDIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:429`).
+     pub fn acct_update_curr_cyc_credit(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[185])
+     }
+@@ -3998,7 +4007,7 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[185], value)
+     }
+ 
+-    /// `ACCT-UPDATE-CURR-CYC-DEBIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:431`).
++    /// `ACCT-UPDATE-CURR-CYC-DEBIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:430`).
+     pub fn acct_update_curr_cyc_debit(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[186])
+     }
+@@ -4026,287 +4035,297 @@ impl WsMiscStorage {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[186], value)
+     }
+ 
++    /// `ACCT-UPDATE-ADDR-ZIP` PIC X(10) (`cbl/COACTUPC.cbl:431`).
++    pub fn acct_update_addr_zip(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[187])
++    }
++
++    /// `MOVE value TO ACCT-UPDATE-ADDR-ZIP`.
++    pub fn set_acct_update_addr_zip(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[187], value)
++    }
++
+     /// `ACCT-UPDATE-GROUP-ID` PIC X(10) (`cbl/COACTUPC.cbl:432`).
+     pub fn acct_update_group_id(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[187])
++        cobol_record::bytes(&self.bytes, &SPECS[188])
+     }
+ 
+     /// `MOVE value TO ACCT-UPDATE-GROUP-ID`.
+     pub fn set_acct_update_group_id(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[187], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[188], value)
+     }
+ 
+     /// `CUST-UPDATE-RECORD` group (`cbl/COACTUPC.cbl:434`).
+     pub fn cust_update_record(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[189])
++        cobol_record::bytes(&self.bytes, &SPECS[190])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-RECORD`.
+     pub fn set_cust_update_record(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[189], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[190], value)
+     }
+ 
+     /// `CUST-UPDATE-ID` PIC 9(9) (`cbl/COACTUPC.cbl:438`).
+     pub fn cust_update_id(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[190])
++        cobol_record::numeric(&self.bytes, &SPECS[191])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ID`.
+     pub fn set_cust_update_id(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[190], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[191], value)
+     }
+ 
+     /// `CUST-UPDATE-ID` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn cust_update_id_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[190])
++        cobol_record::stored(&self.bytes, &SPECS[191])
+     }
+ 
+     /// `MOVE source TO CUST-UPDATE-ID`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_cust_update_id(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[190], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[191], source)
+     }
+ 
+     /// Put `CUST-UPDATE-ID`'s bytes back as a MOVE left them.
+     pub fn set_cust_update_id_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[190], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[191], value)
+     }
+ 
+     /// `CUST-UPDATE-FIRST-NAME` PIC X(25) (`cbl/COACTUPC.cbl:439`).
+     pub fn cust_update_first_name(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[191])
++        cobol_record::bytes(&self.bytes, &SPECS[192])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-FIRST-NAME`.
+     pub fn set_cust_update_first_name(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[191], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[192], value)
+     }
+ 
+     /// `CUST-UPDATE-MIDDLE-NAME` PIC X(25) (`cbl/COACTUPC.cbl:440`).
+     pub fn cust_update_middle_name(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[192])
++        cobol_record::bytes(&self.bytes, &SPECS[193])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-MIDDLE-NAME`.
+     pub fn set_cust_update_middle_name(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[192], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[193], value)
+     }
+ 
+     /// `CUST-UPDATE-LAST-NAME` PIC X(25) (`cbl/COACTUPC.cbl:441`).
+     pub fn cust_update_last_name(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[193])
++        cobol_record::bytes(&self.bytes, &SPECS[194])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-LAST-NAME`.
+     pub fn set_cust_update_last_name(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[193], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[194], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-LINE-1` PIC X(50) (`cbl/COACTUPC.cbl:442`).
+     pub fn cust_update_addr_line_1(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[194])
++        cobol_record::bytes(&self.bytes, &SPECS[195])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-LINE-1`.
+     pub fn set_cust_update_addr_line_1(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[194], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[195], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-LINE-2` PIC X(50) (`cbl/COACTUPC.cbl:443`).
+     pub fn cust_update_addr_line_2(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[195])
++        cobol_record::bytes(&self.bytes, &SPECS[196])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-LINE-2`.
+     pub fn set_cust_update_addr_line_2(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[195], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[196], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-LINE-3` PIC X(50) (`cbl/COACTUPC.cbl:444`).
+     pub fn cust_update_addr_line_3(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[196])
++        cobol_record::bytes(&self.bytes, &SPECS[197])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-LINE-3`.
+     pub fn set_cust_update_addr_line_3(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[196], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[197], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-STATE-CD` PIC X(2) (`cbl/COACTUPC.cbl:445`).
+     pub fn cust_update_addr_state_cd(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[197])
++        cobol_record::bytes(&self.bytes, &SPECS[198])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-STATE-CD`.
+     pub fn set_cust_update_addr_state_cd(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[197], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[198], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-COUNTRY-CD` PIC X(3) (`cbl/COACTUPC.cbl:446`).
+     pub fn cust_update_addr_country_cd(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[198])
++        cobol_record::bytes(&self.bytes, &SPECS[199])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-COUNTRY-CD`.
+     pub fn set_cust_update_addr_country_cd(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[198], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[199], value)
+     }
+ 
+     /// `CUST-UPDATE-ADDR-ZIP` PIC X(10) (`cbl/COACTUPC.cbl:447`).
+     pub fn cust_update_addr_zip(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[199])
++        cobol_record::bytes(&self.bytes, &SPECS[200])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-ADDR-ZIP`.
+     pub fn set_cust_update_addr_zip(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[199], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[200], value)
+     }
+ 
+     /// `CUST-UPDATE-PHONE-NUM-1` PIC X(15) (`cbl/COACTUPC.cbl:448`).
+     pub fn cust_update_phone_num_1(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[200])
++        cobol_record::bytes(&self.bytes, &SPECS[201])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-PHONE-NUM-1`.
+     pub fn set_cust_update_phone_num_1(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[200], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[201], value)
+     }
+ 
+     /// `CUST-UPDATE-PHONE-NUM-2` PIC X(15) (`cbl/COACTUPC.cbl:449`).
+     pub fn cust_update_phone_num_2(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[201])
++        cobol_record::bytes(&self.bytes, &SPECS[202])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-PHONE-NUM-2`.
+     pub fn set_cust_update_phone_num_2(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[201], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[202], value)
+     }
+ 
+     /// `CUST-UPDATE-SSN` PIC 9(9) (`cbl/COACTUPC.cbl:450`).
+     pub fn cust_update_ssn(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[202])
++        cobol_record::numeric(&self.bytes, &SPECS[203])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-SSN`.
+     pub fn set_cust_update_ssn(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[202], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[203], value)
+     }
+ 
+     /// `CUST-UPDATE-SSN` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn cust_update_ssn_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[202])
++        cobol_record::stored(&self.bytes, &SPECS[203])
+     }
+ 
+     /// `MOVE source TO CUST-UPDATE-SSN`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_cust_update_ssn(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[202], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[203], source)
+     }
+ 
+     /// Put `CUST-UPDATE-SSN`'s bytes back as a MOVE left them.
+     pub fn set_cust_update_ssn_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[202], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[203], value)
+     }
+ 
+     /// `CUST-UPDATE-GOVT-ISSUED-ID` PIC X(20) (`cbl/COACTUPC.cbl:451`).
+     pub fn cust_update_govt_issued_id(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[203])
++        cobol_record::bytes(&self.bytes, &SPECS[204])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-GOVT-ISSUED-ID`.
+     pub fn set_cust_update_govt_issued_id(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[203], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[204], value)
+     }
+ 
+     /// `CUST-UPDATE-DOB-YYYY-MM-DD` PIC X(10) (`cbl/COACTUPC.cbl:452`).
+     pub fn cust_update_dob_yyyy_mm_dd(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[204])
++        cobol_record::bytes(&self.bytes, &SPECS[205])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-DOB-YYYY-MM-DD`.
+     pub fn set_cust_update_dob_yyyy_mm_dd(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[204], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[205], value)
+     }
+ 
+     /// `CUST-UPDATE-EFT-ACCOUNT-ID` PIC X(10) (`cbl/COACTUPC.cbl:453`).
+     pub fn cust_update_eft_account_id(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[205])
++        cobol_record::bytes(&self.bytes, &SPECS[206])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-EFT-ACCOUNT-ID`.
+     pub fn set_cust_update_eft_account_id(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[205], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[206], value)
+     }
+ 
+     /// `CUST-UPDATE-PRI-CARD-IND` PIC X(1) (`cbl/COACTUPC.cbl:454`).
+     pub fn cust_update_pri_card_ind(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[206])
++        cobol_record::bytes(&self.bytes, &SPECS[207])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-PRI-CARD-IND`.
+     pub fn set_cust_update_pri_card_ind(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[206], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[207], value)
+     }
+ 
+     /// `CUST-UPDATE-FICO-CREDIT-SCORE` PIC 9(3) (`cbl/COACTUPC.cbl:455`).
+     pub fn cust_update_fico_credit_score(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[207])
++        cobol_record::numeric(&self.bytes, &SPECS[208])
+     }
+ 
+     /// `MOVE value TO CUST-UPDATE-FICO-CREDIT-SCORE`.
+     pub fn set_cust_update_fico_credit_score(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[207], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[208], value)
+     }
+ 
+     /// `CUST-UPDATE-FICO-CREDIT-SCORE` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn cust_update_fico_credit_score_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[207])
++        cobol_record::stored(&self.bytes, &SPECS[208])
+     }
+ 
+     /// `MOVE source TO CUST-UPDATE-FICO-CREDIT-SCORE`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_cust_update_fico_credit_score(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[207], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[208], source)
+     }
+ 
+     /// Put `CUST-UPDATE-FICO-CREDIT-SCORE`'s bytes back as a MOVE left them.
+     pub fn set_cust_update_fico_credit_score_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[207], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[208], value)
+     }
+ 
+     /// `WS-LONG-MSG` PIC X(500) (`cbl/COACTUPC.cbl:462`).
+     pub fn ws_long_msg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[209])
++        cobol_record::bytes(&self.bytes, &SPECS[210])
+     }
+ 
+     /// `MOVE value TO WS-LONG-MSG`.
+     pub fn set_ws_long_msg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[209], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[210], value)
+     }
+ 
+     /// `WS-INFO-MSG` PIC X(40) (`cbl/COACTUPC.cbl:463`).
+     pub fn ws_info_msg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[210])
++        cobol_record::bytes(&self.bytes, &SPECS[211])
+     }
+ 
+     /// `MOVE value TO WS-INFO-MSG`.
+     pub fn set_ws_info_msg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[210], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[211], value)
+     }
+ 
+     /// `WS-RETURN-MSG` PIC X(75) (`cbl/COACTUPC.cbl:479`).
+     pub fn ws_return_msg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[211])
++        cobol_record::bytes(&self.bytes, &SPECS[212])
+     }
+ 
+     /// `MOVE value TO WS-RETURN-MSG`.
+     pub fn set_ws_return_msg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[211], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[212], value)
+     }
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index 71b1f65..2591797 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2642,6 +2642,7 @@ impl Program<'_> {
+     ///                     THRU 9600-WRITE-PROCESSING-EXIT
+     ///                  EVALUATE TRUE
+     ///                     WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE
++    ///                     WHEN COULD-NOT-LOCK-CUST-FOR-UPDATE
+     ///                          SET ACUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
+     ///                     WHEN LOCKED-BUT-UPDATE-FAILED
+     ///                        SET ACUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
+@@ -2699,9 +2700,8 @@ impl Program<'_> {
+             b'E' => {}
+             b'N' if key == b"PFK05" => {
+                 self.p9600_write_processing()?;
+-                // A customer that could not be locked is none of these: the
+-                // screen then says the changes are committed, and none is.
+-                self.set_action(if self.returned(NOT_LOCKED) {
++                let locked = self.returned(NOT_LOCKED) || self.returned(CUST_NOT_LOCKED);
++                self.set_action(if locked {
+                     b'L'
+                 } else if self.returned(NOT_UPDATED) {
+                     b'F'
+@@ -4463,6 +4463,8 @@ impl Program<'_> {
+     ///                                        INTO ACCT-UPDATE-REISSUE-DATE
+     ///       * Account Group
+     ///            MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID
++    ///       * Zip code, which the screen does not have
++    ///            MOVE ACCT-ADDR-ZIP            TO ACCT-UPDATE-ADDR-ZIP
+     ///
+     ///       ******************************************************************
+     ///       *    Customer data
+@@ -4597,8 +4599,7 @@ impl Program<'_> {
+         }
+ 
+         // INITIALIZE leaves a record's FILLER as it was, and every other field is
+-        // set here. ACCT-UPDATE-RECORD has no zip code: the group is written where
+-        // the account's zip code is, and the group's own bytes come from FILLER.
++        // set here.
+         let new = &mut self.s.ws_this_progcommarea;
+         let m = &mut self.s.ws_misc_storage;
+         m.move_acct_update_id(&mut new.acup_new_acct_id_stored());
+@@ -4622,6 +4623,7 @@ impl Program<'_> {
+         m.set_acct_update_expiraion_date(&dashed(new.acup_new_expiraion_date()));
+         m.set_acct_update_reissue_date(&dashed(new.acup_new_reissue_date()));
+         m.set_acct_update_group_id(new.acup_new_group_id());
++        m.set_acct_update_addr_zip(self.s.account_record.acct_addr_zip());
+ 
+         m.move_cust_update_id(&mut new.acup_new_cust_id_stored());
+         m.set_cust_update_first_name(new.acup_new_cust_first_name());

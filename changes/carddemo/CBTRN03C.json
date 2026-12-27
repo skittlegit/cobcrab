@@ -1,0 +1,13 @@
+{
+  "program": "CBTRN03C",
+  "rule": null,
+  "cite": null,
+  "why": "The transaction report counts the last transaction twice in its page and grand totals, leaves out the last account's total, and stops without any total at the first transaction outside the dates. The patch reports each transaction in the range once, and totals that add up.",
+  "patch": "CBTRN03C.patch.json",
+  "patch_sha256": "8a829138849479b6316de65229400db79026e80f21235f9f9ba11af0a8b7d3f3",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "8a829138849479b6316de65229400db79026e80f21235f9f9ba11af0a8b7d3f3"
+  }
+}

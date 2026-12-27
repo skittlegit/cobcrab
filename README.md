@@ -195,9 +195,10 @@ already paid. The gate marks each *decide*.
 
 If the decision is to fix, `cobcrab.changes` records the change and who
 approved it. The baseline becomes the patched COBOL, which the port must
-equal byte for byte. The same fix without a record fails the gate. An online
-program's defect that breaks no rule can be fixed the same way
-([X15](docs/tasks/X15.md)).
+equal byte for byte. The same fix without a record fails the gate. A
+defect that breaks no rule can be fixed the same way
+([X15](docs/tasks/X15.md)). Fixes for 14 more programs are approved, 13 of them
+for such defects ([X16](docs/tasks/X16.md)).
 [docs/tasks/H2.md](docs/tasks/H2.md) has the details,
 [docs/plan.md](docs/plan.md) what comes next. "No finding" means the rules
 checked were kept; it does not mean compliant.
@@ -251,8 +252,9 @@ A port keeps the original's defects. The card update wipes the card's CVV each
 time it saves (an approved fix is kept beside the port,
 [X15](docs/tasks/X15.md)), and the bill payment goes through even when the card is not
 found. The account update moves the account's group id into its zip code and
-wipes the group id. [X7](docs/tasks/X7.md) and [X8](docs/tasks/X8.md) list
-them, and [X1](docs/tasks/X1.md) says what the model leaves out. The date
+wipes the group id. The harmful ones have approved fixes, kept the same way
+([X16](docs/tasks/X16.md)). [X7](docs/tasks/X7.md) and
+[X8](docs/tasks/X8.md) list them all, and [X1](docs/tasks/X1.md) says what the model leaves out. The date
 service CEEDAYS, which GnuCOBOL does not have, is modelled from IBM's
 documentation and was not checked against a mainframe.
 

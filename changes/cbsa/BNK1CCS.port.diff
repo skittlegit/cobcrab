@@ -1,0 +1,23 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index eafc04f..13e578b 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -175,7 +175,7 @@ impl Program<'_> {
+     ///       *       If a PA key is pressed, just carry on
+     ///       *
+     ///               WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3
+-    ///                  CONTINUE
++    ///                  MOVE DFHCOMMAREA TO WS-COMM-AREA
+     ///
+     ///       *
+     ///       *       When Pf3 is pressed, return to the main menu
+@@ -341,8 +341,7 @@ impl Program<'_> {
+             w.set_ws_comm_term(&term.expect("a fullword"));
+         } else {
+             match self.cics.eib.key() {
+-                // WS-COMM-AREA stays as it was: UCTRANST 0, to be restored.
+-                "PA1" | "PA2" | "PA3" => {}
++                "PA1" | "PA2" | "PA3" => self.take_commarea(),
+                 "PF3" => {
+                     self.restore_term_def()?;
+                     next(self.cics, b"OMEN", b"", true)?;

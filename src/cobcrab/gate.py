@@ -35,9 +35,10 @@ from __future__ import annotations
 
 import os
 import re
+import runpy
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -494,6 +495,53 @@ def approval(change: Change) -> Check:
     )
 
 
+def fix_checks(change: Change, was: list[Golden], now: list[Golden]) -> list[Check]:
+    """Whether the patch of a batch program's defect does what it is for, on the
+    same scenarios run by the original (``was``) and the patched COBOL: the
+    change's own check finds the defect in the original and in none of the
+    patched runs, and nothing besides differs."""
+
+    path = change.path.parent / change.content["check"]["file"]
+    judge = runpy.run_path(str(path))
+    runs = {g.name: g for g in now}
+    pairs = [(g, runs[g.name]) for g in was if g.name in runs]
+    left_out = len(was) + len(now) - 2 * len(pairs)
+    had = {a.name: said for a, _ in pairs if (said := judge["defect"](a))}
+    have = {b.name: said for _, b in pairs if (said := judge["defect"](b))}
+    more: dict[str, list[str]] = {}
+    for a, b in pairs:
+        if a.name in had:
+            besides = judge["besides"](a, b)
+        else:
+            same = (a.stdout, a.exit_code, a.outputs) == (
+                b.stdout,
+                b.exit_code,
+                b.outputs,
+            )
+            besides = [] if same else ["it differs, though the original has no defect"]
+        if besides:
+            more[a.name] = besides
+    unfinished = f"; {left_out} finished in only one of them" if left_out else ""
+    return [
+        Check(
+            "fixed",
+            bool(had) and not have,
+            f"{len(have)} of {len(pairs)} runs still have the defect; {_first(have)}"
+            if have
+            else f"the original has the defect in {len(had)} of {len(pairs)} runs, "
+            f"the patched COBOL in none{unfinished}",
+        ),
+        Check(
+            "nothing else",
+            not more,
+            f"{len(more)} of {len(pairs)} runs differ in more; {_first(more)}"
+            if more
+            else "the patched COBOL differs from the original in nothing besides "
+            f"the defect, over {len(pairs)} runs",
+        ),
+    ]
+
+
 def gate(
     spec: ProgramSpec,
     root: Path,
@@ -516,8 +564,11 @@ def gate(
     if change is not None and change.rule is None:
         if change.program != spec.name:
             raise ValueError(f"{change.path} changes {change.program}, not {spec.name}")
-        if not spec.online:
-            raise ValueError("a change for no rule to a batch program: not supported")
+        if spec.online == ("check" in change.content):
+            raise ValueError(
+                f"{change.path}: a batch program's defect needs a check, an online "
+                "program's keeps or never"
+            )
     elif change is not None:
         if not hasattr(rules, "scenarios"):
             raise ValueError(f"an intended change needs its rule: {rules}")
@@ -539,11 +590,16 @@ def gate(
     target = work / "target"
     checks: list[Check] = []
     if change is not None:
-        from . import changes, program
+        from . import changes, guide, program, scaffold
 
         checks.append(approval(change))
+        original, faulty = root, spec
         root = changes.baseline(change, root, work / "baseline")
         spec = program.load(root, spec.name)
+        if change.rule is None:
+            # Its goldens are the original's: a copy gets the patched COBOL's.
+            crate = guide.stage(crate, work / "crate")
+            scaffold.record_goldens(spec, root, crate, work / "goldens", sign)
     package = package_name(crate)
     built = _cargo(crate, target, "build", "--quiet", "--release", "--bins")
     fmt = _cargo(crate, target, "fmt", "--check")
@@ -598,6 +654,14 @@ def gate(
 
     shadow, checked = shadow_check(binary, spec, build, root, work)
     checks.append(checked)
+
+    if change is not None and change.rule is None:
+        first = oracle.build(faulty, original, work / "cobc-was", sign=sign)
+        kept = oracle.read_goldens(crate / "tests" / "goldens.jsonl")
+        cases = [replace(g, name=f"golden-{g.name}") for g in kept] + held_out
+        was, _ = oracle.record(first, cases, work / "was")
+        now, _ = oracle.record(build, cases, work / "now")
+        checks += fix_checks(change, was, now)
 
     if rules is not None:
         checks += rule_checks(binary, spec, build, work, rules, change is not None)

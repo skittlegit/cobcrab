@@ -1,0 +1,64 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 69b7a0f..3e0a744 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -132,11 +132,11 @@ No PARM and no USING.
+ | ATT010 | src/base/cobol_src/BNK1CRA.cbl:951-956 | `att010` |
+ | ATT999 | src/base/cobol_src/BNK1CRA.cbl:958-959 | `att999` |
+ | VALIDATE-AMOUNT | src/base/cobol_src/BNK1CRA.cbl:962-962 | `validate_amount` |
+-| VA010 | src/base/cobol_src/BNK1CRA.cbl:963-1148 | `va010` |
+-| VA999 | src/base/cobol_src/BNK1CRA.cbl:1150-1151 | `va999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/BNK1CRA.cbl:1154-1154 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/BNK1CRA.cbl:1155-1166 | `ptd010` |
+-| PTD999 | src/base/cobol_src/BNK1CRA.cbl:1168-1169 | `ptd999` |
++| VA010 | src/base/cobol_src/BNK1CRA.cbl:963-1147 | `va010` |
++| VA999 | src/base/cobol_src/BNK1CRA.cbl:1149-1150 | `va999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/BNK1CRA.cbl:1153-1153 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/BNK1CRA.cbl:1154-1165 | `ptd010` |
++| PTD999 | src/base/cobol_src/BNK1CRA.cbl:1167-1168 | `ptd999` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 2a1ed38..6e145ce 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1207,7 +1207,6 @@ impl Program<'_> {
+     ///                     WS-NUM-COUNT-TOTAL FOR ALL '7'
+     ///                     WS-NUM-COUNT-TOTAL FOR ALL '8'
+     ///                     WS-NUM-COUNT-TOTAL FOR ALL '9'
+-    ///                     AFTER '.'
+     ///
+     ///                  IF WS-NUM-COUNT-TOTAL > 2
+     ///       *
+@@ -1242,11 +1241,20 @@ impl Program<'_> {
+     ///            MOVE SPACES TO MESSAGEO.
+     ///            MOVE 'Y' TO VALID-DATA-SW.
+     /// ```
++    /// More than two decimals, a 9 among them, which `cbsa::amount` lets pass as
++    /// the original does.
++    fn three_decimals(&self, at: usize) -> bool {
++        let m = &self.s.bnk1cdi;
++        let typed = &m.as_bytes()[at..at + length(m.amtl())];
++        let point = typed.iter().position(|&b| b == b'.');
++        point.is_some_and(|n| typed[n + 1..].trim_ascii_end().len() > 2)
++    }
++
+     fn va010(&mut self) -> Result<(), Leave> {
+         let m = &self.s.bnk1cdi;
+         let at = place(&bnk1cdi::SPECS, "AMTI");
+         let why: &[u8] = match amount(m.as_bytes(), at, length(m.amtl()), false) {
+-            Ok(amount) => {
++            Ok(amount) if !self.three_decimals(at) => {
+                 self.amount = amount;
+                 self.message(b" ");
+                 self.s.switches.set_valid_data_sw(b"Y");
+@@ -1257,7 +1265,7 @@ impl Program<'_> {
+             Err(Refused::Spaces) => b"Please supply a numeric amount without embedded",
+             Err(Refused::Characters | Refused::Negative) => b"Please supply a numeric amount.",
+             Err(Refused::Points) => b"Use one decimal point for amount only.",
+-            Err(Refused::Decimals) => b"Only up to two decimal places are supported.",
++            Ok(_) | Err(Refused::Decimals) => b"Only up to two decimal places are supported.",
+             Err(Refused::Zero) => b"Please supply a non-zero amount.",
+         };
+         self.refuse(why);

@@ -1,0 +1,13 @@
+{
+  "program": "COACTUPC",
+  "rule": null,
+  "cite": null,
+  "why": "Saving a change to an account writes its group id over its zip code and wipes the group id, by which the interest rate is looked up. And when the customer's record is locked, the program says the changes are committed though nothing is written. The patch writes both items where they belong and reports the lock.",
+  "patch": "COACTUPC.patch.json",
+  "patch_sha256": "d7cdda5724a5e45ef3b5bf8f8bec5afb46ed0e79e9fb52b5b9dcd6fa80118138",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "d7cdda5724a5e45ef3b5bf8f8bec5afb46ed0e79e9fb52b5b9dcd6fa80118138"
+  }
+}

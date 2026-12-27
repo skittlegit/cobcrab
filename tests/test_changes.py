@@ -147,6 +147,26 @@ def test_a_defect_needs_no_rule_engine_but_must_say_what_it_keeps(
     assert changes.approve(record, "A. Person", on="2026-12-27").approved_by()
     with pytest.raises(ValueError, match="must say what the program keeps"):
         changes.load(_defect(tmp_path / "b", keeps={}))
+    with pytest.raises(ValueError, match="needs then, why"):
+        changes.load(_defect(tmp_path / "c", never=[{"then": "x"}]))
+    changes.load(_defect(tmp_path / "d", keeps={}, never=[{"then": "x", "why": "y"}]))
+
+
+def test_a_batch_defect_names_its_check_by_hash(tmp_path):
+    judge = tmp_path / "PROG.check.py"
+    judge.write_text("def defect(run): return []\n")
+    named = {"file": judge.name, "sha256": changes.source_digest(judge)}
+    record = _defect(tmp_path, keeps={}, check=named)
+    assert changes.load(record).content["check"] == named
+    judge.write_text("def defect(run): return ['x']\n")
+    with pytest.raises(ValueError, match="has changed since the patch"):
+        changes.load(record)
+    judge.unlink()
+    with pytest.raises(ValueError, match="is missing"):
+        changes.load(record)
+    outside = named | {"file": "../PROG.check.py"}
+    with pytest.raises(ValueError, match="a file next to it"):
+        changes.load(_defect(tmp_path / "b", keeps={}, check=outside))
     away = json.loads(record.read_text()) | {"patch": "../PROG.patch.json"}
     record.write_text(json.dumps(away))
     with pytest.raises(ValueError, match="outside the record's folder"):

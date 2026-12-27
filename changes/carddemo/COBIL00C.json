@@ -1,0 +1,13 @@
+{
+  "program": "COBIL00C",
+  "rule": null,
+  "cite": null,
+  "why": "A bill payment goes through after the program has said it cannot: with a card that was not found, or when the payment itself could not be recorded, the balance is still reduced. And a balance of 1,000,000,000.00 or more is paid with its first digit missing. The patch stops at each error, and refuses a balance too large for the payment record.",
+  "patch": "COBIL00C.patch.json",
+  "patch_sha256": "9f685687aab164e2ddd0b0c8fdedb019077f7c765a627f91ea8e59c4bb7990c1",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "9f685687aab164e2ddd0b0c8fdedb019077f7c765a627f91ea8e59c4bb7990c1"
+  }
+}

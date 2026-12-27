@@ -1,0 +1,13 @@
+{
+  "program": "BNK1UAC",
+  "rule": null,
+  "cite": null,
+  "why": "An account can be given a next statement date in month 13 or on day 0. The patch refuses it, as the program does for the last statement date.",
+  "patch": "BNK1UAC.patch.json",
+  "patch_sha256": "279fe12e5a13d54252618402b600c49da005914f46e084c706f7477b7a7b21e3",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "279fe12e5a13d54252618402b600c49da005914f46e084c706f7477b7a7b21e3"
+  }
+}

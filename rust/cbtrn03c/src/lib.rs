@@ -24,8 +24,8 @@
 //! - At the end of the file the last transaction read is tested again (READ
 //!   INTO leaves TRAN-RECORD as it was); if it is in range, its amount is
 //!   DISPLAYed and added to the page total a second time before the last
-//!   page and grand totals are written. The grand total does not include
-//!   the last page's.
+//!   page and grand totals are written. So the page, account and
+//!   grand totals count it twice; the last account's total is not written.
 //! - A key the lookups do not find shows a made-up status 0023 and abends
 //!   (999); other lookup statuses are not checked at all.
 //! - MOVEs into the report's amount fields edit (`-ZZZ,ZZZ,ZZZ.ZZ`,

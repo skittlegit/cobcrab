@@ -1,0 +1,181 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 225c105..4238ea6 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -42,7 +42,6 @@ Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md` says which par
+ 
+ ## Hazards
+ 
+-- NEXT SENTENCE at cbl/CBTRN03C.cbl:177: inside an inline PERFORM: control leaves the loop (continues after the period at line 206), not at the next iteration
+ - edited pictures at cpy/CVTRA07Y.cpy:30: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ - edited pictures at cpy/CVTRA07Y.cpy:54: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ - edited pictures at cpy/CVTRA07Y.cpy:60: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+@@ -109,33 +108,33 @@ CALLs: CEE3ABD.
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| (start) | cbl/CBTRN03C.cbl:160-219 | `start` |
+-| 0550-DATEPARM-READ | cbl/CBTRN03C.cbl:220-247 | `p0550_dateparm_read` |
+-| 1000-TRANFILE-GET-NEXT | cbl/CBTRN03C.cbl:248-273 | `p1000_tranfile_get_next` |
+-| 1100-WRITE-TRANSACTION-REPORT | cbl/CBTRN03C.cbl:274-292 | `p1100_write_transaction_report` |
+-| 1110-WRITE-PAGE-TOTALS | cbl/CBTRN03C.cbl:293-305 | `p1110_write_page_totals` |
+-| 1120-WRITE-ACCOUNT-TOTALS | cbl/CBTRN03C.cbl:306-317 | `p1120_write_account_totals` |
+-| 1110-WRITE-GRAND-TOTALS | cbl/CBTRN03C.cbl:318-323 | `p1110_write_grand_totals` |
+-| 1120-WRITE-HEADERS | cbl/CBTRN03C.cbl:324-342 | `p1120_write_headers` |
+-| 1111-WRITE-REPORT-REC | cbl/CBTRN03C.cbl:343-359 | `p1111_write_report_rec` |
+-| 1120-WRITE-DETAIL | cbl/CBTRN03C.cbl:361-375 | `p1120_write_detail` |
+-| 0000-TRANFILE-OPEN | cbl/CBTRN03C.cbl:376-393 | `p0000_tranfile_open` |
+-| 0100-REPTFILE-OPEN | cbl/CBTRN03C.cbl:394-411 | `p0100_reptfile_open` |
+-| 0200-CARDXREF-OPEN | cbl/CBTRN03C.cbl:412-429 | `p0200_cardxref_open` |
+-| 0300-TRANTYPE-OPEN | cbl/CBTRN03C.cbl:430-447 | `p0300_trantype_open` |
+-| 0400-TRANCATG-OPEN | cbl/CBTRN03C.cbl:448-465 | `p0400_trancatg_open` |
+-| 0500-DATEPARM-OPEN | cbl/CBTRN03C.cbl:466-483 | `p0500_dateparm_open` |
+-| 1500-A-LOOKUP-XREF | cbl/CBTRN03C.cbl:484-493 | `p1500_a_lookup_xref` |
+-| 1500-B-LOOKUP-TRANTYPE | cbl/CBTRN03C.cbl:494-503 | `p1500_b_lookup_trantype` |
+-| 1500-C-LOOKUP-TRANCATG | cbl/CBTRN03C.cbl:504-513 | `p1500_c_lookup_trancatg` |
+-| 9000-TRANFILE-CLOSE | cbl/CBTRN03C.cbl:514-531 | `p9000_tranfile_close` |
+-| 9100-REPTFILE-CLOSE | cbl/CBTRN03C.cbl:532-550 | `p9100_reptfile_close` |
+-| 9200-CARDXREF-CLOSE | cbl/CBTRN03C.cbl:551-568 | `p9200_cardxref_close` |
+-| 9300-TRANTYPE-CLOSE | cbl/CBTRN03C.cbl:569-586 | `p9300_trantype_close` |
+-| 9400-TRANCATG-CLOSE | cbl/CBTRN03C.cbl:587-604 | `p9400_trancatg_close` |
+-| 9500-DATEPARM-CLOSE | cbl/CBTRN03C.cbl:605-621 | `p9500_dateparm_close` |
+-| 9999-ABEND-PROGRAM | cbl/CBTRN03C.cbl:626-632 | `p9999_abend_program` |
+-| 9910-DISPLAY-IO-STATUS | cbl/CBTRN03C.cbl:633-649 | `p9910_display_io_status` |
++| (start) | cbl/CBTRN03C.cbl:160-217 | `start` |
++| 0550-DATEPARM-READ | cbl/CBTRN03C.cbl:218-245 | `p0550_dateparm_read` |
++| 1000-TRANFILE-GET-NEXT | cbl/CBTRN03C.cbl:246-271 | `p1000_tranfile_get_next` |
++| 1100-WRITE-TRANSACTION-REPORT | cbl/CBTRN03C.cbl:272-290 | `p1100_write_transaction_report` |
++| 1110-WRITE-PAGE-TOTALS | cbl/CBTRN03C.cbl:291-303 | `p1110_write_page_totals` |
++| 1120-WRITE-ACCOUNT-TOTALS | cbl/CBTRN03C.cbl:304-315 | `p1120_write_account_totals` |
++| 1110-WRITE-GRAND-TOTALS | cbl/CBTRN03C.cbl:316-321 | `p1110_write_grand_totals` |
++| 1120-WRITE-HEADERS | cbl/CBTRN03C.cbl:322-340 | `p1120_write_headers` |
++| 1111-WRITE-REPORT-REC | cbl/CBTRN03C.cbl:341-357 | `p1111_write_report_rec` |
++| 1120-WRITE-DETAIL | cbl/CBTRN03C.cbl:359-373 | `p1120_write_detail` |
++| 0000-TRANFILE-OPEN | cbl/CBTRN03C.cbl:374-391 | `p0000_tranfile_open` |
++| 0100-REPTFILE-OPEN | cbl/CBTRN03C.cbl:392-409 | `p0100_reptfile_open` |
++| 0200-CARDXREF-OPEN | cbl/CBTRN03C.cbl:410-427 | `p0200_cardxref_open` |
++| 0300-TRANTYPE-OPEN | cbl/CBTRN03C.cbl:428-445 | `p0300_trantype_open` |
++| 0400-TRANCATG-OPEN | cbl/CBTRN03C.cbl:446-463 | `p0400_trancatg_open` |
++| 0500-DATEPARM-OPEN | cbl/CBTRN03C.cbl:464-481 | `p0500_dateparm_open` |
++| 1500-A-LOOKUP-XREF | cbl/CBTRN03C.cbl:482-491 | `p1500_a_lookup_xref` |
++| 1500-B-LOOKUP-TRANTYPE | cbl/CBTRN03C.cbl:492-501 | `p1500_b_lookup_trantype` |
++| 1500-C-LOOKUP-TRANCATG | cbl/CBTRN03C.cbl:502-511 | `p1500_c_lookup_trancatg` |
++| 9000-TRANFILE-CLOSE | cbl/CBTRN03C.cbl:512-529 | `p9000_tranfile_close` |
++| 9100-REPTFILE-CLOSE | cbl/CBTRN03C.cbl:530-548 | `p9100_reptfile_close` |
++| 9200-CARDXREF-CLOSE | cbl/CBTRN03C.cbl:549-566 | `p9200_cardxref_close` |
++| 9300-TRANTYPE-CLOSE | cbl/CBTRN03C.cbl:567-584 | `p9300_trantype_close` |
++| 9400-TRANCATG-CLOSE | cbl/CBTRN03C.cbl:585-602 | `p9400_trancatg_close` |
++| 9500-DATEPARM-CLOSE | cbl/CBTRN03C.cbl:603-619 | `p9500_dateparm_close` |
++| 9999-ABEND-PROGRAM | cbl/CBTRN03C.cbl:624-630 | `p9999_abend_program` |
++| 9910-DISPLAY-IO-STATUS | cbl/CBTRN03C.cbl:631-647 | `p9910_display_io_status` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index f4afd17..8d0288e 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -38,7 +38,7 @@ use super::records;
+ 
+ cobol_record::unit! {
+     /// The unit of `ACCT-CURR-BAL`: `TRAN-AMT`, `WS-PAGE-TOTAL`, `WS-ACCOUNT-
+-    /// TOTAL`, `WS-GRAND-TOTAL` here, and 35 more item(s) in the estate; 59
++    /// TOTAL`, `WS-GRAND-TOTAL` here, and 35 more item(s) in the estate; 57
+     /// link(s) in all.
+     pub struct AcctCurrBal;
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index 8aeec1b..7b50318 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -18,14 +18,9 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - The first transaction outside the date range ends the run: the NEXT
+-//!   SENTENCE at line 177 jumps past the END-PERFORM's period (line 206),
+-//!   out of the loop, so no totals are written.
+-//! - At the end of the file the last transaction read is tested again (READ
+-//!   INTO leaves TRAN-RECORD as it was); if it is in range, its amount is
+-//!   DISPLAYed and added to the page total a second time before the last
+-//!   page and grand totals are written. So the page, account and
+-//!   grand totals count it twice; the last account's total is not written.
++//! - At the end of the file the amount of the last transaction read is
++//!   DISPLAYed, whether it is in the range or not. A run with none in the
++//!   range writes an empty report.
+ //! - A key the lookups do not find shows a made-up status 0023 and abends
+ //!   (999); other lookup statuses are not checked at all.
+ //! - MOVEs into the report's amount fields edit (`-ZZZ,ZZZ,ZZZ.ZZ`,
+@@ -228,13 +223,9 @@ impl<W: Write> Program<W> {
+     ///            PERFORM UNTIL END-OF-FILE = 'Y'
+     ///              IF END-OF-FILE = 'N'
+     ///                 PERFORM 1000-TRANFILE-GET-NEXT
+-    ///                 IF TRAN-PROC-TS (1:10) >= WS-START-DATE
+-    ///                    AND TRAN-PROC-TS (1:10) <= WS-END-DATE
+-    ///                    CONTINUE
+-    ///                 ELSE
+-    ///                    NEXT SENTENCE
+-    ///                 END-IF
+     ///                 IF END-OF-FILE = 'N'
++    ///                  IF TRAN-PROC-TS (1:10) >= WS-START-DATE
++    ///                    AND TRAN-PROC-TS (1:10) <= WS-END-DATE
+     ///                    DISPLAY TRAN-RECORD
+     ///                    IF WS-CURR-CARD-NUM NOT= TRAN-CARD-NUM
+     ///                      IF WS-FIRST-TIME = 'N'
+@@ -252,13 +243,15 @@ impl<W: Write> Program<W> {
+     ///                      TO FD-TRAN-CAT-CD OF FD-TRAN-CAT-KEY
+     ///                    PERFORM 1500-C-LOOKUP-TRANCATG
+     ///                    PERFORM 1100-WRITE-TRANSACTION-REPORT
++    ///                  END-IF
+     ///                 ELSE
+-    ///                  DISPLAY 'TRAN-AMT ' TRAN-AMT
+-    ///                  DISPLAY 'WS-PAGE-TOTAL'  WS-PAGE-TOTAL
+-    ///                  ADD TRAN-AMT TO WS-PAGE-TOTAL
+-    ///                                  WS-ACCOUNT-TOTAL
+-    ///                  PERFORM 1110-WRITE-PAGE-TOTALS
+-    ///                  PERFORM 1110-WRITE-GRAND-TOTALS
++    ///                  IF WS-FIRST-TIME = 'N'
++    ///                    DISPLAY 'TRAN-AMT ' TRAN-AMT
++    ///                    DISPLAY 'WS-PAGE-TOTAL'  WS-PAGE-TOTAL
++    ///                    PERFORM 1120-WRITE-ACCOUNT-TOTALS
++    ///                    PERFORM 1110-WRITE-PAGE-TOTALS
++    ///                    PERFORM 1110-WRITE-GRAND-TOTALS
++    ///                  END-IF
+     ///                 END-IF
+     ///              END-IF
+     ///            END-PERFORM.
+@@ -292,11 +285,11 @@ impl<W: Write> Program<W> {
+                 self.p1000_tranfile_get_next()?;
+                 let day = &self.s.tran_record.tran_proc_ts()[..10];
+                 let range = &self.s.ws_dateparm_record;
+-                if !(day >= range.ws_start_date() && day <= range.ws_end_date()) {
+-                    // NEXT SENTENCE: past the period that ends the PERFORM.
+-                    break;
+-                }
++                let asked = day >= range.ws_start_date() && day <= range.ws_end_date();
+                 if self.end_of_file() == b'N' {
++                    if !asked {
++                        continue;
++                    }
+                     let record = self.s.tran_record.as_bytes().to_vec();
+                     self.display(&[&record])?;
+                     let card = self.s.tran_record.tran_card_num().to_vec();
+@@ -317,16 +310,13 @@ impl<W: Write> Program<W> {
+                     key.move_fd_tran_cat_cd(&mut tran.tran_cat_cd_stored());
+                     self.p1500_c_lookup_trancatg()?;
+                     self.p1100_write_transaction_report()?;
+-                } else {
++                } else if self.s.ws_report_vars.ws_first_time() == b"N" {
+                     let amount = numeric(self.s.tran_record.tran_amt())?;
+                     self.display(&[b"TRAN-AMT ", amount.display().as_bytes()])?;
+                     let vars = &mut self.s.ws_report_vars;
+                     let page = numeric(vars.ws_page_total())?;
+                     self.display(&[b"WS-PAGE-TOTAL", page.display().as_bytes()])?;
+-                    let vars = &mut self.s.ws_report_vars;
+-                    vars.set_ws_page_total(&add(&page, &amount));
+-                    let account = numeric(vars.ws_account_total())?;
+-                    vars.set_ws_account_total(&add(&account, &amount));
++                    self.p1120_write_account_totals()?;
+                     self.p1110_write_page_totals()?;
+                     self.p1110_write_grand_totals()?;
+                 }

@@ -1,0 +1,32 @@
+{
+ "program": "DELCUS",
+ "why": "The program asked neither INQACCCU whether it could read the customer's accounts nor DELACC whether it deleted each, and deleted the customer all the same. It now stops at the first of either, backs out what it has done, and answers N: 1 if INQACCCU did not find the customer, 2 for accounts it could not read, 3 for one it could not delete. An account somebody else has deleted meanwhile (DELACC's code 1) is no error.",
+ "edits": [
+  {
+   "file": "DELCUS.cbl",
+   "line": 271,
+   "end": 272,
+   "before": "           PERFORM GET-ACCOUNTS\n      *",
+   "after": "           PERFORM GET-ACCOUNTS\n           IF COMM-SUCCESS OF INQACCCU-COMMAREA = 'N'\n             MOVE 'N' TO COMM-DEL-SUCCESS\n             MOVE '2' TO COMM-DEL-FAIL-CD\n             IF COMM-FAIL-CODE OF INQACCCU-COMMAREA = '1'\n               MOVE '1' TO COMM-DEL-FAIL-CD\n             END-IF\n             PERFORM GET-ME-OUT-OF-HERE\n           END-IF\n      *"
+  },
+  {
+   "file": "DELCUS.cbl",
+   "line": 312,
+   "end": 315,
+   "before": "              EXEC CICS LINK PROGRAM('DELACC  ')\n                       COMMAREA(DELACC-COMMAREA)\n              END-EXEC\n",
+   "after": "              EXEC CICS LINK PROGRAM('DELACC  ')\n                       COMMAREA(DELACC-COMMAREA)\n              END-EXEC\n\n              IF DELACC-COMM-DEL-SUCCESS = 'N' AND\n              DELACC-COMM-DEL-FAIL-CD NOT = '1'\n                 EXEC CICS SYNCPOINT ROLLBACK\n                 END-EXEC\n                 MOVE 'N' TO COMM-DEL-SUCCESS\n                 MOVE '3' TO COMM-DEL-FAIL-CD\n                 PERFORM GET-ME-OUT-OF-HERE\n              END-IF\n"
+  }
+ ],
+ "never": [
+  {
+   "why": "It goes on to delete the accounts and the customer though it could not read which accounts there are.",
+   "after": "^INQACCCU returned commarea=\"(?:\\\\x..|[^\"\\\\]){14}N",
+   "then": "^(LINK program=DELACC|(READ|DELETE) dataset=CUSTOMER)"
+  },
+  {
+   "why": "It goes on to delete a customer with an account it could not delete.",
+   "after": "^DELACC returned commarea=\"(?:\\\\x..|[^\"\\\\]){100,130}N[23]",
+   "then": "^(LINK program=DELACC|(READ|DELETE) dataset=CUSTOMER)"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "program": "COTRTUPC",
+  "rule": null,
+  "cite": null,
+  "why": "When Db2 refuses a change or a new transaction type, the screen still says the changes are committed to the database. The patch decides by Db2's answer, and shows the code of the statement that failed.",
+  "patch": "COTRTUPC.patch.json",
+  "patch_sha256": "5697587b41a9bb9373f33338a7510f9e66ea46be920c21458a70c444974ae379",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "5697587b41a9bb9373f33338a7510f9e66ea46be920c21458a70c444974ae379"
+  }
+}

@@ -1,0 +1,20 @@
+{
+ "program": "BNK1CCS",
+ "why": "After a PA key the program returned a commarea it had never filled, so the terminal's setting was lost, and leaving the screen with PF3 set the terminal to 0, which CICS refuses: abend HBNK. The patch hands the commarea on as it came.",
+ "edits": [
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 194,
+   "end": 195,
+   "before": "              WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3\n                 CONTINUE",
+   "after": "              WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3\n                 MOVE DFHCOMMAREA TO WS-COMM-AREA"
+  }
+ ],
+ "never": [
+  {
+   "why": "It loses the terminal's setting.",
+   "after": "^task .* aid=PA[123] commarea=\"(?P<given>(?:\\\\x..|[^\"\\\\]){5})",
+   "then": "^RETURN transid=\"OCCS\" commarea=\"(?!{given})"
+  }
+ ]
+}

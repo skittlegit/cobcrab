@@ -1,0 +1,129 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index fc8f403..c3e290c 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -116,29 +116,29 @@ No PARM and no USING.
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+ | PREMIERE | src/base/cobol_src/DELCUS.cbl:246-246 | `premiere` |
+-| A010 | src/base/cobol_src/DELCUS.cbl:247-292 | `a010` |
+-| A999 | src/base/cobol_src/DELCUS.cbl:294-295 | `a999` |
+-| DELETE-ACCOUNTS | src/base/cobol_src/DELCUS.cbl:298-298 | `delete_accounts` |
+-| DA010 | src/base/cobol_src/DELCUS.cbl:299-316 | `da010` |
+-| DA999 | src/base/cobol_src/DELCUS.cbl:318-319 | `da999` |
+-| GET-ACCOUNTS | src/base/cobol_src/DELCUS.cbl:322-322 | `get_accounts` |
+-| GAC010 | src/base/cobol_src/DELCUS.cbl:323-337 | `gac010` |
+-| GAC999 | src/base/cobol_src/DELCUS.cbl:339-340 | `gac999` |
+-| DEL-CUST-VSAM | src/base/cobol_src/DELCUS.cbl:343-343 | `del_cust_vsam` |
+-| DCV010 | src/base/cobol_src/DELCUS.cbl:344-580 | `dcv010` |
+-| DCV999 | src/base/cobol_src/DELCUS.cbl:582-583 | `dcv999` |
+-| WRITE-PROCTRAN-CUST | src/base/cobol_src/DELCUS.cbl:586-586 | `write_proctran_cust` |
+-| WPC010 | src/base/cobol_src/DELCUS.cbl:587-592 | `wpc010` |
+-| WPC999 | src/base/cobol_src/DELCUS.cbl:593-594 | `wpc999` |
+-| WRITE-PROCTRAN-CUST-DB2 | src/base/cobol_src/DELCUS.cbl:597-597 | `write_proctran_cust_db2` |
+-| WPCD010 | src/base/cobol_src/DELCUS.cbl:598-731 | `wpcd010` |
+-| WPCD999 | src/base/cobol_src/DELCUS.cbl:733-734 | `wpcd999` |
+-| GET-ME-OUT-OF-HERE | src/base/cobol_src/DELCUS.cbl:737-737 | `get_me_out_of_here` |
+-| GMOFH010 | src/base/cobol_src/DELCUS.cbl:738-740 | `gmofh010` |
+-| GMOFH999 | src/base/cobol_src/DELCUS.cbl:742-743 | `gmofh999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/DELCUS.cbl:746-746 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/DELCUS.cbl:747-758 | `ptd010` |
+-| PTD999 | src/base/cobol_src/DELCUS.cbl:760-761 | `ptd999` |
++| A010 | src/base/cobol_src/DELCUS.cbl:247-300 | `a010` |
++| A999 | src/base/cobol_src/DELCUS.cbl:302-303 | `a999` |
++| DELETE-ACCOUNTS | src/base/cobol_src/DELCUS.cbl:306-306 | `delete_accounts` |
++| DA010 | src/base/cobol_src/DELCUS.cbl:307-333 | `da010` |
++| DA999 | src/base/cobol_src/DELCUS.cbl:335-336 | `da999` |
++| GET-ACCOUNTS | src/base/cobol_src/DELCUS.cbl:339-339 | `get_accounts` |
++| GAC010 | src/base/cobol_src/DELCUS.cbl:340-354 | `gac010` |
++| GAC999 | src/base/cobol_src/DELCUS.cbl:356-357 | `gac999` |
++| DEL-CUST-VSAM | src/base/cobol_src/DELCUS.cbl:360-360 | `del_cust_vsam` |
++| DCV010 | src/base/cobol_src/DELCUS.cbl:361-597 | `dcv010` |
++| DCV999 | src/base/cobol_src/DELCUS.cbl:599-600 | `dcv999` |
++| WRITE-PROCTRAN-CUST | src/base/cobol_src/DELCUS.cbl:603-603 | `write_proctran_cust` |
++| WPC010 | src/base/cobol_src/DELCUS.cbl:604-609 | `wpc010` |
++| WPC999 | src/base/cobol_src/DELCUS.cbl:610-611 | `wpc999` |
++| WRITE-PROCTRAN-CUST-DB2 | src/base/cobol_src/DELCUS.cbl:614-614 | `write_proctran_cust_db2` |
++| WPCD010 | src/base/cobol_src/DELCUS.cbl:615-748 | `wpcd010` |
++| WPCD999 | src/base/cobol_src/DELCUS.cbl:750-751 | `wpcd999` |
++| GET-ME-OUT-OF-HERE | src/base/cobol_src/DELCUS.cbl:754-754 | `get_me_out_of_here` |
++| GMOFH010 | src/base/cobol_src/DELCUS.cbl:755-757 | `gmofh010` |
++| GMOFH999 | src/base/cobol_src/DELCUS.cbl:759-760 | `gmofh999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/DELCUS.cbl:763-763 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/DELCUS.cbl:764-775 | `ptd010` |
++| PTD999 | src/base/cobol_src/DELCUS.cbl:777-778 | `ptd999` |
+ 
+ ## Commands
+ 
+@@ -250,4 +250,4 @@ had when the row is not there, or the statement fails.
+ 
+ | At | Statement | Reads | Sets |
+ | --- | --- | --- | --- |
+-| src/base/cobol_src/DELCUS.cbl:636 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
++| src/base/cobol_src/DELCUS.cbl:653 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
+diff --git a/src/lib.rs b/src/lib.rs
+index ec34bfb..0017c95 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -134,6 +134,14 @@ impl Program<'_> {
+     ///            END-IF.
+     ///
+     ///            PERFORM GET-ACCOUNTS
++    ///            IF COMM-SUCCESS OF INQACCCU-COMMAREA = 'N'
++    ///              MOVE 'N' TO COMM-DEL-SUCCESS
++    ///              MOVE '2' TO COMM-DEL-FAIL-CD
++    ///              IF COMM-FAIL-CODE OF INQACCCU-COMMAREA = '1'
++    ///                MOVE '1' TO COMM-DEL-FAIL-CD
++    ///              END-IF
++    ///              PERFORM GET-ME-OUT-OF-HERE
++    ///            END-IF
+     ///       *
+     ///       *          If there are related accounts found then delete
+     ///       *          them.
+@@ -176,9 +184,13 @@ impl Program<'_> {
+             return Err(Leave::Ended);
+         }
+         self.get_accounts()?;
+-        // The original does not ask whether INQACCCU could read the accounts, nor
+-        // below whether DELACC deleted each: the customer goes all the same, and
+-        // what was not deleted stays without one.
++        if self.s.inqacccu_commarea.comm_success() == b"N" {
++            self.s.dfhcommarea.set_comm_del_success(b"N");
++            let gone = self.s.inqacccu_commarea.comm_fail_code() == b"1";
++            let why = if gone { b"1" } else { b"2" };
++            self.s.dfhcommarea.set_comm_del_fail_cd(why);
++            return self.get_me_out_of_here();
++        }
+         let accounts = self.s.inqacccu_commarea.number_of_accounts();
+         let accounts = accounts.expect("a COMP item").decimal();
+         if accounts.compare(&Decimal::zero()) == Ordering::Greater {
+@@ -219,6 +231,15 @@ impl Program<'_> {
+     ///                        COMMAREA(DELACC-COMMAREA)
+     ///               END-EXEC
+     ///
++    ///               IF DELACC-COMM-DEL-SUCCESS = 'N' AND
++    ///               DELACC-COMM-DEL-FAIL-CD NOT = '1'
++    ///                  EXEC CICS SYNCPOINT ROLLBACK
++    ///                  END-EXEC
++    ///                  MOVE 'N' TO COMM-DEL-SUCCESS
++    ///                  MOVE '3' TO COMM-DEL-FAIL-CD
++    ///                  PERFORM GET-ME-OUT-OF-HERE
++    ///               END-IF
++    ///
+     ///            END-PERFORM.
+     /// ```
+     fn da010(&mut self) -> Result<(), Leave> {
+@@ -232,6 +253,13 @@ impl Program<'_> {
+             d.move_delacc_comm_accno(&mut self.s.inqacccu_commarea.comm_accno_stored(n));
+             let resp = self.cics.link(b"DELACC  ", d.as_bytes_mut())?;
+             self.cics.unhandled(resp)?;
++            if d.delacc_comm_del_success() == b"N" && d.delacc_comm_del_fail_cd() != b"1" {
++                let resp = self.cics.syncpoint(true);
++                self.cics.unhandled(resp)?;
++                self.s.dfhcommarea.set_comm_del_success(b"N");
++                self.s.dfhcommarea.set_comm_del_fail_cd(b"3");
++                return self.get_me_out_of_here();
++            }
+             n += 1;
+         }
+         Ok(())

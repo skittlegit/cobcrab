@@ -456,12 +456,45 @@ def test_a_change_for_another_program_is_refused():
         gate.gate(spec, None, None, Path(), rules=FakeRule(0), change=change)
     with pytest.raises(ValueError, match="needs its rule"):
         gate.gate(spec, None, None, Path(), rules="none bound", change=change)
-    defect = SimpleNamespace(program="Y", rule=None, path="Y.json")
+    defect = SimpleNamespace(program="Y", rule=None, path="Y.json", content={})
     with pytest.raises(ValueError, match="changes Y, not X"):
         gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
     defect.program = "X"
-    with pytest.raises(ValueError, match="batch program"):
+    with pytest.raises(ValueError, match="needs a check"):
         gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
+    spec.online, defect.content = True, {"check": {}}
+    with pytest.raises(ValueError, match="keeps or never"):
+        gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
+
+
+def _ran(name: str, out: bytes, stdout: bytes = b"") -> Golden:
+    return Golden(name, "", "", {}, stdout, 0, {"OUT": out})
+
+
+def test_a_batch_fix_is_judged_by_its_own_check(tmp_path):
+    """The defect: an X in the file. Beside it the fix may change nothing."""
+
+    (tmp_path / "P.check.py").write_text(
+        "def defect(run):\n"
+        "    return ['an X'] if b'X' in run.outputs['OUT'] else []\n"
+        "def besides(was, now):\n"
+        "    same = was.outputs['OUT'].replace(b'X', b'') == now.outputs['OUT']\n"
+        "    return [] if same else ['more']\n"
+    )
+    change = SimpleNamespace(
+        path=tmp_path / "P.json", content={"check": {"file": "P.check.py"}}
+    )
+
+    def marks(was, now):
+        return [c.mark for c in gate.fix_checks(change, was, now)]
+
+    bad, good, other = _ran("a", b"1X2"), _ran("a", b"12"), _ran("b", b"3")
+    assert marks([bad, other], [good, other]) == ["pass", "pass"]
+    assert marks([bad, other], [bad, other]) == ["FAIL", "FAIL"]  # still there
+    assert marks([good], [good]) == ["FAIL", "pass"]  # nothing to fix
+    assert marks([bad], [_ran("a", b"13")]) == ["pass", "FAIL"]
+    # A run without the defect must stay as it was, DISPLAYs included.
+    assert marks([bad, other], [good, _ran("b", b"3", b"hi")]) == ["pass", "FAIL"]
 
 
 def test_a_program_without_a_rule_says_so():
@@ -525,9 +558,13 @@ def test_an_intended_change_moves_the_baseline(h2, name):
 
 
 @pytest.mark.parametrize("name", CHANGED)
-def test_only_rule_inputs_tell_the_faithful_port_from_the_patch(h2, name):
+def test_the_faithful_port_is_not_the_patched_original(h2, name):
+    """CBACT04C's patch also pays the last account its interest, which any
+    scenario with some shows; in CardDemo's data the last account has none."""
+
     v = h2[0][name, "faithful", True]
-    assert set(v.failed()) - {"approved"} == {"rule inputs"}, _said(v)
+    also = {"held out"} if name == "CBACT04C" else set()
+    assert set(v.failed()) - {"approved"} == {"rule inputs"} | also, _said(v)
 
 
 @pytest.mark.parametrize("name", CHANGED)

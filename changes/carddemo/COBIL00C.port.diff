@@ -1,0 +1,153 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 950da3d..e30475a 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -76,21 +76,21 @@ No PARM and no USING.
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+ | MAIN-PARA | cbl/COBIL00C.cbl:99-153 | `main_para` |
+-| PROCESS-ENTER-KEY | cbl/COBIL00C.cbl:154-248 | `process_enter_key` |
+-| GET-CURRENT-TIMESTAMP | cbl/COBIL00C.cbl:249-272 | `get_current_timestamp` |
+-| RETURN-TO-PREV-SCREEN | cbl/COBIL00C.cbl:273-288 | `return_to_prev_screen` |
+-| SEND-BILLPAY-SCREEN | cbl/COBIL00C.cbl:289-305 | `send_billpay_screen` |
+-| RECEIVE-BILLPAY-SCREEN | cbl/COBIL00C.cbl:306-318 | `receive_billpay_screen` |
+-| POPULATE-HEADER-INFO | cbl/COBIL00C.cbl:319-342 | `populate_header_info` |
+-| READ-ACCTDAT-FILE | cbl/COBIL00C.cbl:343-376 | `read_acctdat_file` |
+-| UPDATE-ACCTDAT-FILE | cbl/COBIL00C.cbl:377-407 | `update_acctdat_file` |
+-| READ-CXACAIX-FILE | cbl/COBIL00C.cbl:408-440 | `read_cxacaix_file` |
+-| STARTBR-TRANSACT-FILE | cbl/COBIL00C.cbl:441-471 | `startbr_transact_file` |
+-| READPREV-TRANSACT-FILE | cbl/COBIL00C.cbl:472-500 | `readprev_transact_file` |
+-| ENDBR-TRANSACT-FILE | cbl/COBIL00C.cbl:501-509 | `endbr_transact_file` |
+-| WRITE-TRANSACT-FILE | cbl/COBIL00C.cbl:510-551 | `write_transact_file` |
+-| CLEAR-CURRENT-SCREEN | cbl/COBIL00C.cbl:552-559 | `clear_current_screen` |
+-| INITIALIZE-ALL-FIELDS | cbl/COBIL00C.cbl:560-572 | `initialize_all_fields` |
++| PROCESS-ENTER-KEY | cbl/COBIL00C.cbl:154-270 | `process_enter_key` |
++| GET-CURRENT-TIMESTAMP | cbl/COBIL00C.cbl:271-294 | `get_current_timestamp` |
++| RETURN-TO-PREV-SCREEN | cbl/COBIL00C.cbl:295-310 | `return_to_prev_screen` |
++| SEND-BILLPAY-SCREEN | cbl/COBIL00C.cbl:311-327 | `send_billpay_screen` |
++| RECEIVE-BILLPAY-SCREEN | cbl/COBIL00C.cbl:328-340 | `receive_billpay_screen` |
++| POPULATE-HEADER-INFO | cbl/COBIL00C.cbl:341-364 | `populate_header_info` |
++| READ-ACCTDAT-FILE | cbl/COBIL00C.cbl:365-398 | `read_acctdat_file` |
++| UPDATE-ACCTDAT-FILE | cbl/COBIL00C.cbl:399-429 | `update_acctdat_file` |
++| READ-CXACAIX-FILE | cbl/COBIL00C.cbl:430-462 | `read_cxacaix_file` |
++| STARTBR-TRANSACT-FILE | cbl/COBIL00C.cbl:463-493 | `startbr_transact_file` |
++| READPREV-TRANSACT-FILE | cbl/COBIL00C.cbl:494-522 | `readprev_transact_file` |
++| ENDBR-TRANSACT-FILE | cbl/COBIL00C.cbl:523-531 | `endbr_transact_file` |
++| WRITE-TRANSACT-FILE | cbl/COBIL00C.cbl:532-573 | `write_transact_file` |
++| CLEAR-CURRENT-SCREEN | cbl/COBIL00C.cbl:574-581 | `clear_current_screen` |
++| INITIALIZE-ALL-FIELDS | cbl/COBIL00C.cbl:582-594 | `initialize_all_fields` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index d003bea..2d57476 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -105,12 +105,22 @@ impl Program<'_> {
+ 
+     /// Of PROCESS-ENTER-KEY: the payment, confirmed. An error on the way
+     /// is shown, and the payment goes on, as in the original.
+-    fn pay(&mut self) -> Result<(), Leave> {
++    /// False if an error ended it (EXIT PARAGRAPH, in the patched COBOL).
++    fn pay(&mut self) -> Result<bool, Leave> {
+         self.read_cxacaix_file()?;
++        if self.err_flg_on() {
++            return Ok(false);
++        }
+         self.s.tran_record.set_tran_id(&[0xFF; 16]);
+         self.startbr_transact_file()?;
++        if self.err_flg_on() {
++            return Ok(false);
++        }
+         self.readprev_transact_file()?;
+         self.endbr_transact_file()?;
++        if self.err_flg_on() {
++            return Ok(false);
++        }
+ 
+         let mut id = Field::new(Pic::new(16, 0, false, Usage::Display));
+         move_alphanumeric(self.s.tran_record.tran_id(), &mut id);
+@@ -136,6 +146,9 @@ impl Program<'_> {
+         self.s.tran_record.set_tran_orig_ts(timestamp);
+         self.s.tran_record.set_tran_proc_ts(timestamp);
+         self.write_transact_file()?;
++        if self.err_flg_on() {
++            return Ok(false);
++        }
+ 
+         let account = &mut self.s.account_record;
+         let owed = account.acct_curr_bal_stored();
+@@ -145,7 +158,8 @@ impl Program<'_> {
+         let mut balance = Field::new(owed.pic);
+         balance.store(&left, Store::TRUNCATE).expect(TRUNCATES);
+         account.set_acct_curr_bal(&balance);
+-        self.update_acctdat_file()
++        self.update_acctdat_file()?;
++        Ok(true)
+     }
+ 
+     /// `MAIN-PARA` (`cbl/COBIL00C.cbl:99-153`).
+@@ -316,13 +330,32 @@ impl Program<'_> {
+     ///            END-IF
+     ///
+     ///            IF NOT ERR-FLG-ON
++    ///                IF CONF-PAY-YES AND ACCT-CURR-BAL > 999999999.99
++    ///                    MOVE 'Y'     TO WS-ERR-FLG
++    ///                    MOVE 'Balance is too large to pay here...' TO
++    ///                                    WS-MESSAGE
++    ///                    MOVE -1       TO ACTIDINL OF COBIL0AI
++    ///                    PERFORM SEND-BILLPAY-SCREEN
++    ///                END-IF
++    ///            END-IF
++    ///
++    ///            IF NOT ERR-FLG-ON
+     ///
+     ///                IF CONF-PAY-YES
+     ///                    PERFORM READ-CXACAIX-FILE
++    ///                    IF ERR-FLG-ON
++    ///                        EXIT PARAGRAPH
++    ///                    END-IF
+     ///                    MOVE HIGH-VALUES TO TRAN-ID
+     ///                    PERFORM STARTBR-TRANSACT-FILE
++    ///                    IF ERR-FLG-ON
++    ///                        EXIT PARAGRAPH
++    ///                    END-IF
+     ///                    PERFORM READPREV-TRANSACT-FILE
+     ///                    PERFORM ENDBR-TRANSACT-FILE
++    ///                    IF ERR-FLG-ON
++    ///                        EXIT PARAGRAPH
++    ///                    END-IF
+     ///                    MOVE TRAN-ID     TO WS-TRAN-ID-NUM
+     ///                    ADD 1 TO WS-TRAN-ID-NUM
+     ///                    INITIALIZE TRAN-RECORD
+@@ -341,6 +374,9 @@ impl Program<'_> {
+     ///                    MOVE WS-TIMESTAMP         TO TRAN-ORIG-TS
+     ///                                                 TRAN-PROC-TS
+     ///                    PERFORM WRITE-TRANSACT-FILE
++    ///                    IF ERR-FLG-ON
++    ///                        EXIT PARAGRAPH
++    ///                    END-IF
+     ///                    COMPUTE ACCT-CURR-BAL = ACCT-CURR-BAL - TRAN-AMT
+     ///                    PERFORM UPDATE-ACCTDAT-FILE
+     ///                ELSE
+@@ -398,9 +434,19 @@ impl Program<'_> {
+             }
+         }
+ 
++        if !self.err_flg_on() {
++            let most = 99_999_999_999; // 999999999.99, all TRAN-AMT holds
++            let owed = self.s.account_record.acct_curr_bal_stored().operand();
++            if self.s.ws_variables.ws_conf_pay_flg() == b"Y" && owed > most {
++                self.refuse(b"Balance is too large to pay here...")?;
++            }
++        }
++
+         if !self.err_flg_on() {
+             if self.s.ws_variables.ws_conf_pay_flg() == b"Y" {
+-                self.pay()?;
++                if !self.pay()? {
++                    return Ok(());
++                }
+             } else {
+                 self.message(b"Confirm to make a bill payment...");
+                 self.s.cobil0ai.set_confirml(&literal(-1));
