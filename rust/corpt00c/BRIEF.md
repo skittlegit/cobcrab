@@ -153,6 +153,8 @@ afterwards.
   no sign of cobc's. In a commarea or a record others see it: after a
   comparison or a COMPUTE do `Stored::read`, after a MOVE to an item that is
   not DISPLAY `Stored::moved`, and put the item back with `set_x_stored`.
+- A COMP-3 item another program filled is `runtime::packed_operand` of its
+  bytes in a COMPUTE.
 - STRING INTO a number's item copies bytes; it is no numeric MOVE.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.

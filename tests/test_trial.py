@@ -262,3 +262,18 @@ def test_a_difference_in_reads_alone_is_not_noticed():
     assert not trial_cics.noticed(want, got)
     got.events[1] = "RETURN y"
     assert trial_cics.noticed(want, got)
+
+
+@pytest.mark.skipif(not scaffold.CARDDEMO.is_dir(), reason="CardDemo missing")
+def test_a_second_reader_sees_no_port(home: Path):
+    """X14: two ports are given to the arms, and may be of its own program."""
+
+    box = home / "tester-COUSR01C" / "box"
+    assert not (box / trial_cics.GIVEN).exists()
+    assert "finished port" not in (box / "LIBRARY.md").read_text("utf-8")
+    ports = [str(home / "kit" / "rust" / p) for p in ("csutldtc", "cosgn00c")]
+    look = {"command": f"find {' '.join(ports)} -type f | wc -l"}
+    seen, _ = trial.Shell("tester-COUSR01C", home)("bash", look)
+    assert seen.split()[0] == "0"
+    seen, _ = trial.Shell("plain-COUSR01C", home)("bash", look)
+    assert int(seen.split()[0]) > 4

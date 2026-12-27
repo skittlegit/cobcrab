@@ -322,6 +322,9 @@ def inner(session: str, home: Path) -> list[str]:
     if arm == trial_cics.BARE:
         interface = home / "kit" / "rust" / "cobol-cics" / "src" / "ffi.rs"
         hidden = ["--ro-bind", str(home / "kit" / "none.rs"), str(interface)]
+    if arm == trial_cics.TESTER:
+        for port in (trial_cics.GIVEN, trial_cics.EXAMPLE):
+            hidden += ["--tmpfs", str(home / "kit" / "rust" / port)]
     out = [
         "bwrap", "--die-with-parent", "--unshare-all", "--new-session",
         "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc",

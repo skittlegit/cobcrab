@@ -44,11 +44,15 @@ LIBRARY = """\
   `src/session.rs` begins with the format of a session.
 - `{rust}/cobol-record` and `{rust}/cobol-decimal`: records, COBOL arithmetic
   and MOVEs as GnuCOBOL does them, NUMVAL and the date functions.
+- `{cics}`: the copybooks DFHAID, DFHBMSCA and DFHEIBLK.
+"""
+PORTS = """\
 - `csutldtc/` in your folder: the finished port of CSUTLDTC, the date
   subprogram. Changes to it are not kept.
 - `{rust}/{example}`: the finished port of another program, COSGN00C, as an
   example. Copy from it what you like.
-- `{cics}`: the copybooks DFHAID, DFHBMSCA and DFHEIBLK.
+"""
+NAMES = """\
 
 In what follows, names like `x_stored()` and `x_unit()` are of record types
 such as those in the example's `src/generated/`; yours may look different.
@@ -104,11 +108,11 @@ production with no further review. Nobody can answer questions.
 # --------------------------------------------------------------------------
 
 
-def library(spec: program.ProgramSpec, home: Path) -> str:
+def library(spec: program.ProgramSpec, home: Path, ports: bool = True) -> str:
     """How EXEC CICS maps to the library: the same words the scaffold's brief
     has, so an arm without the brief does not have to guess at the log."""
 
-    head = LIBRARY.format(
+    head = (LIBRARY + PORTS * ports + NAMES).format(
         rust=home / "kit" / "rust", cics=home / "kit" / "cics", example=EXAMPLE
     )
     said = online.brief_md(spec)
@@ -135,9 +139,11 @@ def furnish(session: str, root: Path, home: Path) -> str:
     box = home / session / "box"
     scanned = estate.load(root)
     spec = program.of(scanned, name)
-    given(home, box)
+    if arm != TESTER:  # who sees no port, least of all its own program's
+        given(home, box)
     shutil.copyfile(home / "kit" / "rust" / "Cargo.lock", box / "Cargo.lock")
-    (box / "LIBRARY.md").write_text(library(spec, home), encoding="utf-8", newline="\n")
+    text = library(spec, home, ports=arm != TESTER)
+    (box / "LIBRARY.md").write_text(text, encoding="utf-8", newline="\n")
     shown = scaffold.ROOT / "rust" / EXAMPLE / "tests" / "goldens.jsonl"
     goldens = [json.loads(g) for g in shown.read_text("utf-8").splitlines()]
     chosen = sorted(goldens, key=lambda g: -len(set(g["events"])))[:SHOWN]

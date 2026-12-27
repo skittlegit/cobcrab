@@ -1124,7 +1124,8 @@ def failed(
 
 
 def _numbers(layout: Layout) -> list[Field]:
-    return [x for x in _leaves(layout) if x.pic and x.pic.usage == "display"]
+    usages = {"display", "comp-3"}
+    return [x for x in _leaves(layout) if x.pic and x.pic.usage in usages]
 
 
 def _uses(
@@ -1146,6 +1147,11 @@ def _odd(x: Field, value: bytes, rng: random.Random) -> list[bytes]:
     cobc's, or a first one that libcob takes for LOW- or HIGH-VALUES."""
 
     out = [rng.choice([b" ", b"\0", b"\xff", b"A", b"?"]) * x.length]
+    if x.pic and x.pic.usage == "comp-3":  # a digit past 9, a sign of any kind
+        at = rng.randrange(x.length)
+        out.append(value[:-1] + bytes([value[-1] & 0xF0 | rng.randrange(16)]))
+        out.append(value[:at] + bytes([rng.randrange(256)]) + value[at + 1 :])
+        return out
     if x.pic and x.pic.signed:
         digits = value[:-1] if value[:-1].isdigit() else b"0" * (x.length - 1)
         out.append(digits + bytes([rng.choice(b"\0zu*?\xff")]))
@@ -2679,6 +2685,8 @@ afterwards.
   no sign of cobc's. In a commarea or a record others see it: after a
   comparison or a COMPUTE do `Stored::read`, after a MOVE to an item that is
   not DISPLAY `Stored::moved`, and put the item back with `set_x_stored`.
+- A COMP-3 item another program filled is `runtime::packed_operand` of its
+  bytes in a COMPUTE.
 - STRING INTO a number's item copies bytes; it is no numeric MOVE.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.

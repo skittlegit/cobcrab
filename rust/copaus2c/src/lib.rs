@@ -14,7 +14,7 @@ pub mod generated;
 use cobol_cics::Host;
 pub use cobol_cics::{Abend, Cics, Leave};
 use cobol_record::cobol_decimal::{move_alphanumeric, Field, Pic, Store, Usage};
-use cobol_record::runtime::{literal, string_into};
+use cobol_record::runtime::{literal, packed_operand, string_into};
 use cobol_record::Spec;
 use generated::records::dclauthfrds::SPECS as TO;
 use generated::records::dfhcommarea::{Dfhcommarea, SPECS as FROM};
@@ -244,9 +244,9 @@ impl Program<'_> {
         v.set_ws_auth_mm(&day[2..4]);
         v.set_ws_auth_dd(&day[4..6]);
         // The time is kept as its complement, so that the latest comes first.
-        // Bytes that are no packed number (a commarea too short) count as 0.
-        let kept = c.pa_auth_time_9c().unwrap_or_else(|_| literal(0));
-        let time = literal(999_999_999).decimal().sub(&kept.decimal());
+        // It may be no packed number: PA-AUTH-TIME-9C is the key's last five bytes.
+        let kept = packed_operand(&c.pa_authorization_key()[3..]);
+        let time = literal(999_999_999 - kept).decimal();
         let mut shown = Field::new(Pic::new(9, 0, false, Usage::Display));
         shown.store(&time, Store::TRUNCATE).expect("it truncates");
         v.set_ws_auth_time(&shown);

@@ -725,3 +725,18 @@ def test_each_number_passed_is_once_something_that_is_none():
     amount = [at for at in changed if at and 28 <= at[0] < 40]
     assert len(changed) == 8 + 4 and len(amount) == 4
     assert amount.count([39]) == 2 and [28] in amount
+
+
+@has_carddemo
+def test_a_packed_number_passed_is_once_something_that_is_none():
+    """X14: COPAUS2C computes with a time another program packed."""
+
+    scanned = estate.load(CARDDEMO)
+    ctx = online.context(scanned, program.of(scanned, "COPAUS2C"))
+    [layout] = ctx.commarea
+    time = next(x for x in online._numbers(layout) if x.base == "PA-AUTH-TIME-9C")
+    rng = random.Random(1)
+    whole, sign, byte = online._odd(time, b"\x01\x23\x45\x67\x8c", rng)
+    assert len(set(whole)) == 1 and len(whole) == 5
+    assert sign[:4] == b"\x01\x23\x45\x67" and sign[4] >> 4 == 8
+    assert sum(a != b for a, b in zip(byte, b"\x01\x23\x45\x67\x8c", strict=True)) == 1

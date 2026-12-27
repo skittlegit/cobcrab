@@ -172,6 +172,25 @@ pub fn digits(source: &[u8], count: u32) -> Field {
     to
 }
 
+/// What COMPUTE takes a COMP-3 item of an odd number of digits for, whatever
+/// its bytes are: each half byte is a digit, 10 to 15 too, and only a last
+/// one of D makes it negative. libcob reads the byte 2F as 25. Measured
+/// (`tests/packed.txt`).
+pub fn packed_operand(bytes: &[u8]) -> i64 {
+    let (last, whole) = bytes.split_last().expect("a COMP-3 item has a byte");
+    let pair = |b: u8| match b {
+        0x2F => 25,
+        _ => i64::from(b >> 4) * 10 + i64::from(b & 0x0F),
+    };
+    let value = whole.iter().fold(0, |value, &b| value * 100 + pair(b));
+    let value = value * 10 + i64::from(last >> 4);
+    if last & 0x0F == 0x0D {
+        -value
+    } else {
+        value
+    }
+}
+
 /// The LINKAGE area z/OS passes for a JCL PARM: a halfword length (big
 /// endian, as COMP is under `-std=ibm`), then the text. The oracle's driver
 /// passes the text in a space-filled 100-byte area, so bytes past the PARM
