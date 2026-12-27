@@ -1569,6 +1569,21 @@ pub fn unpunch(mut byte: u8, style: SignStyle) -> (u8, bool) {
     (byte & 0x0F, sign < 0)
 }
 
+/// What a number read from a signed DISPLAY item leaves of the item's last
+/// byte: a digit or a space as it is, any other punched again in the form
+/// cobc writes, or, if `cut`, without its sign.
+pub fn reread(byte: u8, cut: bool, style: SignStyle) -> u8 {
+    let mut left = byte;
+    if byte.is_ascii_digit() || byte == b' ' {
+        return byte;
+    }
+    let sign = get_sign(&mut left, style);
+    if !cut {
+        put_sign(&mut left, sign, style);
+    }
+    left
+}
+
 /// `cob_real_get_sign` for a trailing overpunched sign: 1, -1, or (only
 /// from `put_sign`'s point of view) 0; undoes the overpunch in place.
 fn get_sign(p: &mut u8, style: SignStyle) -> i32 {

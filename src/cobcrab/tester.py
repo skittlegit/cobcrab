@@ -43,8 +43,10 @@ will find the ones that do not. You will not see a port.
 - Your folder: `{box}`. `LIBRARY.md` there says where the library is, a model of
   CICS that the original and the ports run on.
 - **A session** is a folder with `SESSION` (the region, the time, and what the
-  terminal sends, task by task) and the files' records (`<FILE>.IMG`). The
-  format is at the top of `{rust}/cobol-cics/src/session.rs`. `{box}/start/` is
+  terminal sends, task by task) and the records of the files and Db2 tables
+  (`<NAME>.IMG`). The format is at the top of
+  `{rust}/cobol-cics/src/session.rs`, that of the Db2 lines at `Db::parse` in
+  `{rust}/cobol-sql/src/lib.rs`. `{box}/start/` is
   one for this program: keep its lines about the region (transactions, maps,
   programs, paths) and change the rest: the time, the files, the inputs, faults.
 - The tool `original` runs the original on one of your sessions and shows what it
@@ -59,7 +61,9 @@ program closely and aim at what a careful translator would still get wrong:
 - data a screen or another program can really leave: blanks, low-values, text
   or signs where a number belongs, fields too short, lower case, odd dates;
 - a commarea from another program, and keys pressed out of order;
-- files missing or empty, keys at the ends of a file, and commands that fail.
+- files missing or empty, keys at the ends of a file, and commands that fail;
+- if it LINKs to programs or starts tasks: what they give back, all they can.
+  They run in your session (its `program` lines), on the same files.
 
 Make them differ from one another; a script that writes them is fine. Each must
 run: `original` shows an exit code of 0. When you finish, write

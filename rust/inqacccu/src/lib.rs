@@ -100,8 +100,9 @@ impl Program<'_> {
         ))
     }
 
-    /// DB2-DATE-REFORMAT of a date of the row, as ddmmyyyy.
-    fn ddmmyyyy(&mut self, date: &[u8]) -> Field {
+    /// STRING of the parts of a date of the row, as ddmmyyyy: their bytes,
+    /// whatever they are.
+    fn ddmmyyyy(&mut self, date: &[u8]) -> Vec<u8> {
         let d = &mut self.s.db2_date_reformat;
         d.set_db2_date_reformat(date);
         let parts = [
@@ -109,7 +110,7 @@ impl Program<'_> {
             d.db2_date_ref_mnth_stored().bytes,
             d.db2_date_ref_yr_stored().bytes,
         ];
-        digits(&parts.concat(), 8)
+        parts.concat()
     }
 
     /// `PREMIERE` (`src/base/cobol_src/INQACCCU.cbl:194-194`).
@@ -674,10 +675,10 @@ impl Program<'_> {
             c.set_comm_accno(n, &digits(h.hv_account_acc_no(), 8));
             c.set_comm_acc_type(n, h.hv_account_acc_type());
             c.set_comm_int_rate(n, &number(h.hv_account_int_rate()));
-            c.set_comm_opened(n, &opened);
+            c.set_comm_opened_group(n, &opened);
             c.set_comm_overdraft(n, &number(h.hv_account_overdraft_lim()));
-            c.set_comm_last_stmt_dt(n, &last);
-            c.set_comm_next_stmt_dt(n, &next);
+            c.set_comm_last_stmt_group(n, &last);
+            c.set_comm_next_stmt_group(n, &next);
             c.set_comm_actual_bal(n, &number(h.hv_account_actual_bal()));
             c.set_comm_avail_bal(n, &number(h.hv_account_avail_bal()));
         }

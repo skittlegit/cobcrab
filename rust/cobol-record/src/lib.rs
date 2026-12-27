@@ -369,6 +369,27 @@ impl Stored {
         }
     }
 
+    /// What `operand` does to the item itself: libcob takes the sign off a
+    /// signed item to read it, and puts it back in its own form, except from
+    /// an item that begins with X'00' or X'FF'. In an item others see (a
+    /// commarea, a file's record) a port has to put that back with
+    /// `set_..._stored`. Measured (`tests/sign.txt`).
+    pub fn read(&mut self) {
+        self.reread(matches!(self.bytes[0], 0x00 | 0xFF));
+    }
+
+    /// `read`, for a MOVE to an item that is not DISPLAY (`packed`): the sign
+    /// is put back whatever the first byte.
+    pub fn moved(&mut self) {
+        self.reread(false);
+    }
+
+    fn reread(&mut self, cut: bool) {
+        if let (true, Some(last)) = (self.pic.signed, self.bytes.last_mut()) {
+            *last = cobol_decimal::reread(*last, cut, self.pic.sign_style);
+        }
+    }
+
     /// MOVE to a COMP-3 item of `len` bytes, signed, with as many decimals
     /// and room for the digits: the low half of each byte is a digit,
     /// whatever it is, as cobc's is.

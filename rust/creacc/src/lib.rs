@@ -876,7 +876,7 @@ impl Program<'_> {
     /// ```
     fn wad010(&mut self) -> Result<(), Leave> {
         self.calculate_dates()?;
-        let c = &self.s.dfhcommarea;
+        let c = &mut self.s.dfhcommarea;
         let number = self.s.ncs_acc_no_stuff.ncs_acc_no_value();
         let number = number.expect("a COMP item");
         self.s.ncs_acc_no_disp.set_ncs_acc_no_disp(&number);
@@ -889,8 +889,14 @@ impl Program<'_> {
         h.set_hv_account_overdraft_lim(&literal(c.comm_overdr_lim_stored().whole()));
         let row_bytes = h.as_bytes_mut();
         row_bytes[36..40].copy_from_slice(&c.comm_int_rt_stored().packed(4));
-        row_bytes[74..81].copy_from_slice(&c.comm_avail_bal_stored().packed(7));
-        row_bytes[81..88].copy_from_slice(&c.comm_act_bal_stored().packed(7));
+        // These MOVEs rewrite the sign of what they read, too.
+        let (mut available, mut actual) = (c.comm_avail_bal_stored(), c.comm_act_bal_stored());
+        row_bytes[74..81].copy_from_slice(&available.packed(7));
+        row_bytes[81..88].copy_from_slice(&actual.packed(7));
+        available.moved();
+        actual.moved();
+        c.set_comm_avail_bal_stored(&available);
+        c.set_comm_act_bal_stored(&actual);
         // The next statement is due in 30 days, whatever the month.
         let date = h.hv_account_opened().to_vec();
         let today = [&date[6..], &date[3..5], &date[..2]].concat();

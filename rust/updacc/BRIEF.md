@@ -161,6 +161,11 @@ afterwards.
   commarea another program filled can hold anything: compare its numbers
   as `x_stored().whole()`, and compute with `x_stored().operand()`,
   which read such bytes as cobc does.
+- Reading a signed DISPLAY item as a number rewrites its last byte if that is
+  no sign of cobc's. In a commarea or a record others see it: after a
+  comparison or a COMPUTE do `Stored::read`, after a MOVE to an item that is
+  not DISPLAY `Stored::moved`, and put the item back with `set_x_stored`.
+- STRING INTO a number's item copies bytes; it is no numeric MOVE.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
 - A MOVE of text to a PIC 9 item is `runtime::digits(text, len)`; of a

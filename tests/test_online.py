@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab import cics, cobc, estate, online, program
+from cobcrab import cics, cobc, estate, online, program, scaffold
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
@@ -695,3 +695,33 @@ def test_a_fields_first_word_is_compared():
     tokens = estate.tokenize(text, "x")
     found = program.compared_literals(tokens, [], ["NAMEI"], moves=2)
     assert found == {"NAMEI": ["Mr  ", "Lady"]}
+
+
+@pytest.mark.skipif(
+    not (scaffold.ESTATES["cbsa"].root / "src").is_dir(), reason="CBSA missing"
+)
+def test_each_number_passed_is_once_something_that_is_none():
+    """X13: XFRFUN's caller sees what a comparison does to such an amount."""
+
+    scanned = estate.load(scaffold.ESTATES["cbsa"].root)
+    ctx = online.context(scanned, program.of(scanned, "XFRFUN"))
+    area = b"0000000198765400000002987654" + b"00000000100{" * 5 + b"0N"
+    start = cics.Input(None, start=("XFRFUN", area))
+    session = cics.Session({}, [start])
+    faulty = cics.Session({}, [start], faults=[("LINK", 1, "INVREQ")])
+    uses = online._uses(scanned.program("XFRFUN"), ctx.spec)
+    compared = next(s for s in uses["COMM-AMT"] if s[1] == 289)
+    ran = {compared: [1, 2]}  # the first does not get to it
+    idle = cics.Session({}, [cics.Input(None)])
+    made = online.odd(ctx, [idle, session, faulty], ran, uses, random.Random(1))
+    assert not any(s.faults for s in made)
+    areas = [s.inputs[0].start[1] for s in made]
+    short = [a for a in areas if len(a) < len(area)]
+    assert b"" in short and len(short) == 2
+    changed = [
+        [n for n in range(90) if a[n] != area[n]] for a in areas if len(a) == len(area)
+    ]
+    # The amount in each of four ways, the numbers it only sets in one.
+    amount = [at for at in changed if at and 28 <= at[0] < 40]
+    assert len(changed) == 8 + 4 and len(amount) == 4
+    assert amount.count([39]) == 2 and [28] in amount

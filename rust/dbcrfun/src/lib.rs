@@ -20,6 +20,7 @@ use cobol_cics::{hosts, resp, row};
 pub use cobol_cics::{Abend, Cics, Leave};
 use cobol_record::cobol_decimal::{Field, Store};
 use cobol_record::runtime::{digits, literal};
+use cobol_record::Stored;
 use generated::records::dfhcommarea::Dfhcommarea;
 use generated::storage::Storage;
 use std::cmp::Ordering;
@@ -71,11 +72,19 @@ impl Program<'_> {
         type_.is_ok_and(|t| t.decimal().compare(&payment) == Ordering::Equal)
     }
 
+    /// COMM-AMT for a comparison or a COMPUTE, which rewrite its sign.
+    fn amount(&mut self) -> Stored {
+        let amount = self.s.dfhcommarea.comm_amt_stored();
+        let mut left = amount.clone();
+        left.read();
+        self.s.dfhcommarea.set_comm_amt_stored(&left);
+        amount
+    }
+
     /// COMPUTE of a balance and COMM-AMT.
-    fn added(&self, balance: Result<Field, impl std::fmt::Debug>) -> Field {
+    fn added(&mut self, balance: Result<Field, impl std::fmt::Debug>) -> Field {
         let mut balance = balance.expect("a number of the row");
-        let amount = self.s.dfhcommarea.comm_amt_stored().decimal();
-        let sum = balance.decimal().add(&amount);
+        let sum = balance.decimal().add(&self.amount().decimal());
         balance.store(&sum, Store::TRUNCATE).expect("it truncates");
         balance
     }
@@ -368,6 +377,7 @@ impl Program<'_> {
             self.failed(if code == 100 { b"1" } else { b"2" });
             return self.check_for_storm_drain_db2();
         }
+        let debit = self.amount().operand() < 0;
         // A payment cannot come from, or go to, a loan, nor take more than there
         // is. At the counter both can be done.
         if self.is_payment() {
@@ -376,7 +386,7 @@ impl Program<'_> {
                 self.failed(b"4");
                 return Ok(());
             }
-            if self.s.dfhcommarea.comm_amt_stored().operand() < 0 {
+            if debit {
                 let left = self.added(self.s.host_account_row.hv_account_avail_bal());
                 self.s.ws_difference.set_ws_difference(&left);
                 if self.s.ws_difference.ws_difference_stored().operand() < 0 {

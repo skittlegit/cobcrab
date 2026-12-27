@@ -12,12 +12,16 @@
 //! recoverable USRSEC                a data set SYNCPOINT ROLLBACK backs out
 //! fault READ 2 NOTOPEN              the second READ fails with a condition
 //! abend LINK 1 AFCR                 the program of the first LINK abends
+//! child 2 LATE                      the second child task (RUN TRANSID) is not done in time;
+//!                                   SECERROR, or the code it abends with
+//! uctran                            the terminal's input is made upper case
 //! path CXACAIX CCXREF 25 11         an alternate index's path: its base, key offset and length
 //! map COSGN0A 316                   a map's input area and its length
 //! field COSGN0A USERID 196 198 203 8    a field: where its L, F and I are, I's length
 //! input CC00 ENTER                  a transaction typed (or -), and the AID key
 //! start COADM01C ENTER 4343...       a program started with a commarea (hex; - for none)
 //! type USERID 41444D494E303031      a field typed for that input, in hex
+//! container CIPCREDCHANN CIPA 4355  a container of a child task's channel, for that input
 //! ```
 //!
 //! The lines `cobol_sql::Db::parse` takes (`table`, `column`, `foreign`,

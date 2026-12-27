@@ -1123,6 +1123,122 @@ def failed(
     return out
 
 
+def _numbers(layout: Layout) -> list[Field]:
+    return [x for x in _leaves(layout) if x.pic and x.pic.usage == "display"]
+
+
+def _uses(
+    program: estate.Program, spec: ProgramSpec
+) -> dict[str, list[tuple[str, int]]]:
+    """The statements that name each item, (file, line)."""
+
+    out: dict[str, list[tuple[str, int]]] = {}
+    for t in program.tokens:
+        before = [s for s in spec.statements if s[0] == t.file and s[1] <= t.line]
+        if not t.literal and before and max(before) not in out.setdefault(t.text, []):
+            out[t.text].append(max(before))
+    return out
+
+
+def _odd(x: Field, value: bytes, rng: random.Random) -> list[bytes]:
+    """What a number's item may hold that is no number: nothing yet, or text;
+    if it is signed, digits with a last byte that has no sign, or is none of
+    cobc's, or a first one that libcob takes for LOW- or HIGH-VALUES."""
+
+    out = [rng.choice([b" ", b"\0", b"\xff", b"A", b"?"]) * x.length]
+    if x.pic and x.pic.signed:
+        digits = value[:-1] if value[:-1].isdigit() else b"0" * (x.length - 1)
+        out.append(digits + bytes([rng.choice(b"\0zu*?\xff")]))
+        out.append(rng.choice([b"\0", b"\xff"]) + digits[1:] + value[-1:])
+        out.append(digits + bytes([rng.choice(b"05 ")]))
+    return out
+
+
+def odd(
+    ctx: Context,
+    kept: list[cics.Session],
+    ran: dict[tuple, list[int]],
+    uses: dict[str, list[tuple[str, int]]],
+    rng: random.Random,
+) -> list[cics.Session]:
+    """Every number the program is passed, and every one in a file's record,
+    once more as something that is none, in a session that runs a statement
+    that names it (``ran``, ``uses``). A comparison alone can change such an
+    item (``Stored::read``), and the one LINKed from sees it. A table's
+    column holds what its type allows."""
+
+    sound = {k for k, s in enumerate(kept) if not s.faults and not s.db2}
+    name = ctx.spec.name
+    out = []
+
+    def tries(x: Field, fit: list[int]) -> list[tuple[int, cics.Session]]:
+        """Which of ``_odd``, and the session it goes into."""
+
+        there = []
+        for at in uses.get(x.base, []):
+            here = [k for k in ran.get(at, []) if k in fit]
+            there.append([k for k in here if k in sound] or here)
+        there = [ks for ks in there if ks]
+        rng.shuffle(there)
+        kinds = len(_odd(x, b"0" * x.length, rng))
+        if not there:  # it is only passed on
+            fit = [k for k in fit if k in sound] or fit
+            return [(rng.randrange(kinds), kept[rng.choice(fit)])] if fit else []
+        return [
+            (n % kinds, kept[rng.choice(there[n % len(there)])])
+            for n in range(max(kinds, min(len(there), 6)))
+        ]
+
+    def passed(s: cics.Session, size: int) -> list[int]:
+        return [
+            n
+            for n, i in enumerate(s.inputs)
+            if i.start and i.start[0] == name and len(i.start[1]) >= size
+        ]
+
+    def given(s: cics.Session, n: int, area: bytes) -> cics.Session:
+        inputs = [*s.inputs]
+        inputs[n] = replace(inputs[n], start=(name, area))
+        return replace(s, inputs=inputs)
+
+    base = 0
+    for layout in ctx.commarea:
+        for x in _numbers(layout):
+            at, end = base + x.offset, base + x.offset + x.length
+            fit = [k for k, s in enumerate(kept) if passed(s, end)]
+            for kind, s in tries(x, fit):
+                # In every LINK: which of them gets that far is not known.
+                for k in passed(s, end):
+                    area = s.inputs[k].start[1]
+                    value = _odd(x, area[at:end], rng)[kind]
+                    s = given(s, k, area[:at] + value + area[end:])
+                out.append(s)
+        base += layout.length
+    fit = [k for k in sorted(sound) if passed(kept[k], 2)]
+    if ctx.spec.given_back and fit:  # a LINK with less than the program knows
+        for size in (0, rng.randrange(1, base)):
+            s = kept[rng.choice(fit)]
+            k = rng.choice(passed(s, 2))
+            out.append(given(s, k, s.inputs[k].start[1][:size]))
+    for file, layout in sorted(ctx.datasets.items()):
+        f = ctx.region.files[file]
+        fit = [k for k, s in enumerate(kept) if s.datasets.get(file)]
+        if layout is None or file in ctx.region.tables:
+            continue
+        for x in _numbers(layout):
+            end = x.offset + x.length
+            key = x.offset < f.keyoff + f.keylen and end > f.keyoff
+            if key or end > f.reclen:
+                continue
+            for kind, s in tries(x, fit):
+                rows = bytearray(s.datasets[file])
+                for row in range(0, len(rows), f.reclen):
+                    span = slice(row + x.offset, row + end)
+                    rows[span] = _odd(x, bytes(rows[span]), rng)[kind]
+                out.append(replace(s, datasets=s.datasets | {file: bytes(rows)}))
+    return out
+
+
 def _refailed(
     ctx: Context,
     before: list[tuple[str, int, str]],
@@ -1818,8 +1934,12 @@ def explore(
                     at = _place(ctx, (screens(logs[n]) or [None])[-1])
                     been = {at} if at else set()
             batch = [candidate() for _ in range(BATCH)]
-    # What the exploration reached, with each command failing in turn.
+    # What the exploration reached, with each command failing in turn, and
+    # each number as something that is none.
+    program = scanned.program(ctx.spec.name)
+    assert program is not None
     tries = failed(ctx, kept, logs, rng)
+    tries += odd(ctx, kept, ran, _uses(program, ctx.spec), rng)
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         done = pool.map(
             lambda a: traced_run(b, ctx, files, a[1], work / f"fail{a[0]}"),
@@ -2555,6 +2675,11 @@ afterwards.
   commarea another program filled can hold anything: compare its numbers
   as `x_stored().whole()`, and compute with `x_stored().operand()`,
   which read such bytes as cobc does.
+- Reading a signed DISPLAY item as a number rewrites its last byte if that is
+  no sign of cobc's. In a commarea or a record others see it: after a
+  comparison or a COMPUTE do `Stored::read`, after a MOVE to an item that is
+  not DISPLAY `Stored::moved`, and put the item back with `set_x_stored`.
+- STRING INTO a number's item copies bytes; it is no numeric MOVE.
 - `cobol_record::functions` has NUMVAL, NUMVAL-C, their TEST functions,
   INTEGER-OF-DATE and DATE-OF-INTEGER as cobc computes them.
 - A MOVE of text to a PIC 9 item is `runtime::digits(text, len)`; of a

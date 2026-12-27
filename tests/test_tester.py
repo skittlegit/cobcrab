@@ -9,7 +9,17 @@ from pathlib import Path
 
 import pytest
 
-from cobcrab import cics, cobc, estate, online, program, scaffold, tester, trial
+from cobcrab import (
+    cics,
+    cobc,
+    estate,
+    online,
+    program,
+    scaffold,
+    tester,
+    trial,
+    trial_cics,
+)
 
 
 def _have_cobc() -> bool:
@@ -92,3 +102,18 @@ def test_a_port_that_drops_a_failing_return_is_caught(tmp_path: Path):
         said.append(tester.check(kept, b, binary, tmp_path / f"run{n}"))
     assert said[0] == (True, "equal on 1 sessions written from the COBOL")
     assert said[1][0] is False and "INVREQ not handled" in said[1][1]
+
+
+@pytest.mark.skipif(
+    not (scaffold.ESTATES["cbsa"].root / "src").is_dir(), reason="CBSA missing"
+)
+@pytest.mark.parametrize("name", ["CREACC", "CRECUST"])
+def test_a_reader_starts_with_the_linked_programs_and_no_trouble(name: str):
+    """Without them every LINK fails, and a reader sees no path past one."""
+
+    scanned = estate.load(scaffold.ESTATES["cbsa"].root)
+    g = trial_cics.start(scanned, program.of(scanned, name))
+    lines = g["session"].splitlines()
+    ran = {x.split()[1] for x in lines if x.startswith("program ")}
+    assert ran == {name, *cics.links(scanned, name)} and len(ran) > 1
+    assert not [x for x in lines if x.split()[0] in ("db2", "fault", "abend", "child")]

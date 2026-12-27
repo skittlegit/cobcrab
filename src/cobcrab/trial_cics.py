@@ -158,18 +158,20 @@ def furnish(session: str, root: Path, home: Path) -> str:
 
 
 def start(scanned: estate.Estate, spec: program.ProgramSpec) -> dict[str, Any]:
-    """A session of the program with every file it uses and nothing failing."""
+    """A session of the program, and of those it LINKs to, with every file it
+    uses and nothing failing."""
 
     ctx = online.context(scanned, spec)
     rng = random.Random(0)
     for _ in range(10_000):
         s = online.random_session(ctx, rng, "ebcdic")
         whole = set(s.datasets) == set(ctx.datasets) and all(s.datasets.values())
-        if whole and not s.faults and len(s.inputs) > 1:
+        if whole and not s.faults and not s.db2 and len(s.inputs) > 1:
             break
     else:
         raise ValueError(f"{spec.name}: no session with every file")
-    return online.golden("start", ctx, [spec.name], s, cics.Outcome([], {}, 0, b""))
+    programs = [spec.name, *cics.links(scanned, spec.name)]
+    return online.golden("start", ctx, programs, s, cics.Outcome([], {}, 0, b""))
 
 
 # --------------------------------------------------------------------------

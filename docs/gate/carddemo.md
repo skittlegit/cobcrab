@@ -21,28 +21,28 @@ was checked on it, what a person decided, and what nobody checked.
 | CBCUS01C | ready | yes, on 28 runs and the estate's data | none |  |  |
 | CBTRN02C | ready | yes, on 846 runs and the estate's data | over-limit-consent | broken on 2 of 789 inputs; with the fix, on 0 of 789 | fix, approved by Deepak Aeleni, 2026-12-22 |
 | CBTRN03C | ready | yes, on 45 runs | none |  |  |
-| COACTUPC | ready | yes, on 450 runs | none |  |  |
-| COACTVWC | ready | yes, on 218 runs | none |  |  |
-| COADM01C | ready | yes, on 158 runs | none |  |  |
-| COBIL00C | ready | yes, on 237 runs | none |  |  |
+| COACTUPC | ready | yes, on 541 runs | none |  |  |
+| COACTVWC | ready | yes, on 250 runs | none |  |  |
+| COADM01C | ready | yes, on 162 runs | none |  |  |
+| COBIL00C | ready | yes, on 259 runs | none |  |  |
 | COBSWAIT | ready | yes, on 25 runs and the estate's data | none |  |  |
 | COBTUPDT | ready | yes, on 61 runs | none |  |  |
-| COCRDLIC | ready | yes, on 324 runs | none |  |  |
-| COCRDSLC | ready | yes, on 235 runs | none |  |  |
-| COCRDUPC | ready | yes, on 313 runs | none |  |  |
-| COMEN01C | ready | yes, on 126 runs | none |  |  |
-| COPAUS2C | ready | yes, on 13 runs | none |  |  |
-| CORPT00C | ready | yes, on 191 runs | none |  |  |
-| COSGN00C | ready | yes, on 137 runs | none |  |  |
-| COTRN00C | ready | yes, on 223 runs | none |  |  |
-| COTRN01C | ready | yes, on 159 runs | none |  |  |
-| COTRN02C | ready | yes, on 291 runs | none |  |  |
-| COTRTLIC | ready | yes, on 420 runs | none |  |  |
-| COTRTUPC | ready | yes, on 329 runs | none |  |  |
-| COUSR00C | ready | yes, on 252 runs | none |  |  |
-| COUSR01C | ready | yes, on 133 runs | none |  |  |
-| COUSR02C | ready | yes, on 161 runs | none |  |  |
-| COUSR03C | ready | yes, on 162 runs | none |  |  |
+| COCRDLIC | ready | yes, on 356 runs | none |  |  |
+| COCRDSLC | ready | yes, on 249 runs | none |  |  |
+| COCRDUPC | ready | yes, on 333 runs | none |  |  |
+| COMEN01C | ready | yes, on 130 runs | none |  |  |
+| COPAUS2C | ready | yes, on 19 runs | none |  |  |
+| CORPT00C | ready | yes, on 195 runs | none |  |  |
+| COSGN00C | ready | yes, on 141 runs | none |  |  |
+| COTRN00C | ready | yes, on 240 runs | none |  |  |
+| COTRN01C | ready | yes, on 170 runs | none |  |  |
+| COTRN02C | ready | yes, on 308 runs | none |  |  |
+| COTRTLIC | ready | yes, on 432 runs | none |  |  |
+| COTRTUPC | ready | yes, on 333 runs | none |  |  |
+| COUSR00C | ready | yes, on 264 runs | none |  |  |
+| COUSR01C | ready | yes, on 137 runs | none |  |  |
+| COUSR02C | ready | yes, on 166 runs | none |  |  |
+| COUSR03C | ready | yes, on 167 runs | none |  |  |
 | CSUTLDTC | ready | yes, on 16 runs | none |  |  |
 
 *Same* means the same output, exit code and files, byte for byte, as the
@@ -94,7 +94,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (ACCTFILE 50 records) |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 17/17 paragraphs, 144/190 statements |
-| budget | yes | CPU 0.020 s against cobc's 0.044 s (0.46x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.035 s against cobc's 0.064 s (0.54x, budget 1.5x); peak 3.2 MiB against 6.3 (budget 64); 34 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT02C
 
@@ -106,7 +106,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (CARDFILE 50 records) |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 48/63 statements |
-| budget | yes | CPU 0.016 s against cobc's 0.030 s (0.54x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.026 s against cobc's 0.047 s (0.55x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 28 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT03C
 
@@ -118,7 +118,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (XREFFILE 50 records) |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.015 s against cobc's 0.029 s (0.50x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.027 s against cobc's 0.051 s (0.53x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C
 
@@ -131,7 +131,7 @@ checked against the COBOL with the same fix.
 | rule inputs | yes | equal on 1404 inputs of rule interest-base |
 | rule | decide | interest-base: 577 of 1404 runs break every reading; rule-0011: outstanding=1000.00, payments=0, refunds=250.00, reversals=99.99, rate_pct=1.25 gives interest=8.14 (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 23(6)) |
 | coverage | yes | 23/23 paragraphs, 238/294 statements |
-| budget | yes | CPU 0.055 s against cobc's 0.115 s (0.48x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.056 s against cobc's 0.115 s (0.49x, budget 1.5x); peak 3.3 MiB against 6.6 (budget 64); 42 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBACT04C, with the approved fix
 
@@ -145,7 +145,7 @@ checked against the COBOL with the same fix.
 | rule inputs | yes | equal on 1404 inputs of rule interest-base |
 | rule | yes | interest-base: 0 of 1404 runs break every reading (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 23(6)) |
 | coverage | yes | 24/24 paragraphs, 255/314 statements |
-| budget | yes | CPU 0.045 s against cobc's 0.105 s (0.43x, budget 1.5x); peak 3.4 MiB against 6.6 (budget 64); 43 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.057 s against cobc's 0.120 s (0.48x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 43 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBCUS01C
 
@@ -157,7 +157,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (CUSTFILE 50 records) |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 6/6 paragraphs, 49/64 statements |
-| budget | yes | CPU 0.016 s against cobc's 0.045 s (0.36x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.071 s against cobc's 0.158 s (0.45x, budget 1.5x); peak 3.1 MiB against 6.3 (budget 64); 29 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C
 
@@ -170,7 +170,7 @@ checked against the COBOL with the same fix.
 | rule inputs | yes | equal on 789 inputs of rule over-limit-consent |
 | rule | decide | over-limit-consent: 2 of 789 runs break every reading; rule-0785: projected_balance=1000000001.00, credit_limit=5000, consent=False gives posted=True (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5)) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.050 s against cobc's 0.174 s (0.29x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.100 s against cobc's 0.218 s (0.46x, budget 1.5x); peak 3.3 MiB against 6.6 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN02C, with the approved fix
 
@@ -184,7 +184,7 @@ checked against the COBOL with the same fix.
 | rule inputs | yes | equal on 789 inputs of rule over-limit-consent |
 | rule | yes | over-limit-consent: 0 of 789 runs break every reading (RBI (Commercial Banks - Credit Cards and Debit Cards) Directions, 2025, para 12(5)) |
 | coverage | yes | 27/27 paragraphs, 267/339 statements |
-| budget | yes | CPU 0.053 s against cobc's 0.175 s (0.30x, budget 1.5x); peak 3.4 MiB against 6.4 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.096 s against cobc's 0.213 s (0.45x, budget 1.5x); peak 3.4 MiB against 6.5 (budget 64); 58 runs, GnuCOBOL 3.2 on x86 |
 
 ## CBTRN03C
 
@@ -196,7 +196,7 @@ checked against the COBOL with the same fix.
 | shadow | n/a | TRANFILE: SORT (jcl/TRANREPT.jcl:37) of AWS.M2.CARDDEMO.TRANSACT.BKUP <- REPRO (proc/REPROC.prc:21 via jcl/TRANBKP.jcl) of AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS <- REPRO (jcl/TRANFILE.jcl:67) of AWS.M2.CARDDEMO.DALYTRAN.PS.INIT <- data file data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT; CARDXREF: REPRO (jcl/XREFFILE.jcl:57) of AWS.M2.CARDDEMO.CARDXREF.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.CARDXREF.PS; TRANTYPE: REPRO (jcl/TRANTYPE.jcl:54) of AWS.M2.CARDDEMO.TRANTYPE.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANTYPE.PS; TRANCATG: REPRO (jcl/TRANCATG.jcl:54) of AWS.M2.CARDDEMO.TRANCATG.PS <- data file data/EBCDIC/AWS.M2.CARDDEMO.TRANCATG.PS; DATEPARM: no data file for AWS.M2.CARDDEMO.DATEPARM |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 27/27 paragraphs, 257/314 statements |
-| budget | yes | CPU 0.033 s against cobc's 0.075 s (0.44x, budget 1.5x); peak 3.4 MiB against 6.4 (budget 64); 45 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.066 s against cobc's 0.127 s (0.52x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 45 runs, GnuCOBOL 3.2 on x86 |
 
 ## COACTUPC
 
@@ -204,11 +204,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 344 new sessions |
+| held out | yes | equal on 435 new sessions |
 | second reader | yes | equal on 106 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 95/95 paragraphs, 1160/1227 statements |
-| budget | yes | CPU 0.553 s against cobc's 0.988 s (0.56x, budget 1.5x); peak 4.0 MiB against 7.5 (budget 64); 344 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 1.545 s against cobc's 2.133 s (0.72x, budget 1.5x); peak 4.0 MiB against 7.4 (budget 64); 435 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COACTVWC
 
@@ -216,11 +216,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 115 new sessions |
+| held out | yes | equal on 147 new sessions |
 | second reader | yes | equal on 103 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 32/32 paragraphs, 261/269 statements |
-| budget | yes | CPU 0.179 s against cobc's 0.351 s (0.51x, budget 1.5x); peak 3.6 MiB against 7.2 (budget 64); 115 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.507 s against cobc's 0.822 s (0.62x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 147 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COADM01C
 
@@ -228,11 +228,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 45 new sessions |
+| held out | yes | equal on 49 new sessions |
 | second reader | yes | equal on 113 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 8/8 paragraphs, 71/80 statements |
-| budget | yes | CPU 0.033 s against cobc's 0.080 s (0.41x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 45 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.079 s against cobc's 0.157 s (0.50x, budget 1.5x); peak 3.2 MiB against 6.7 (budget 64); 49 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COBIL00C
 
@@ -240,11 +240,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 103 new sessions |
+| held out | yes | equal on 125 new sessions |
 | second reader | yes | equal on 134 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/16 paragraphs, 180/190 statements |
-| budget | yes | CPU 0.071 s against cobc's 0.187 s (0.38x, budget 1.5x); peak 3.4 MiB against 7.2 (budget 64); 103 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.345 s against cobc's 0.588 s (0.59x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 125 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COBSWAIT
 
@@ -256,7 +256,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (SYSIN 1 line(s)) |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 1/1 paragraphs, 4/4 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.029 s (0.35x, budget 1.5x); peak 2.9 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.029 s against cobc's 0.062 s (0.47x, budget 1.5x); peak 2.8 MiB against 5.0 (budget 64); 26 runs, GnuCOBOL 3.2 on x86 |
 
 ## COBTUPDT
 
@@ -268,7 +268,7 @@ checked against the COBOL with the same fix.
 | shadow | n/a | INPFILE: no data file for INPFILE; TRANSACTION_TYPE: no data set in app-transaction-type-db2/jcl/MNTTRDB2.jcl:21; TRANSACTION_TYPE_CATEGORY: no data set in app-transaction-type-db2/jcl/MNTTRDB2.jcl:21 |
 | rule inputs | n/a | not checked: no rule is bound to this program |
 | coverage | yes | 9/9 paragraphs, 57/58 statements |
-| budget | yes | CPU 0.036 s against cobc's 0.083 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.5 (budget 64); 61 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.119 s against cobc's 0.216 s (0.55x, budget 1.5x); peak 3.1 MiB against 6.6 (budget 64); 61 runs, GnuCOBOL 3.2 on x86 |
 
 ## COCRDLIC
 
@@ -276,11 +276,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 209 new sessions |
+| held out | yes | equal on 241 new sessions |
 | second reader | yes | equal on 115 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 36/36 paragraphs, 480/493 statements |
-| budget | yes | CPU 0.237 s against cobc's 0.420 s (0.56x, budget 1.5x); peak 3.9 MiB against 7.4 (budget 64); 209 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.635 s against cobc's 0.999 s (0.64x, budget 1.5x); peak 3.8 MiB against 7.4 (budget 64); 241 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COCRDSLC
 
@@ -288,11 +288,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 129 new sessions |
+| held out | yes | equal on 143 new sessions |
 | second reader | yes | equal on 106 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 30/30 paragraphs, 238/244 statements |
-| budget | yes | CPU 0.089 s against cobc's 0.183 s (0.48x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 129 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.311 s against cobc's 0.588 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COCRDUPC
 
@@ -300,11 +300,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 187 new sessions |
+| held out | yes | equal on 207 new sessions |
 | second reader | yes | equal on 126 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 45/45 paragraphs, 467/486 statements |
-| budget | yes | CPU 0.158 s against cobc's 0.371 s (0.43x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 187 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.403 s against cobc's 0.734 s (0.55x, budget 1.5x); peak 3.5 MiB against 6.9 (budget 64); 207 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COMEN01C
 
@@ -312,11 +312,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 31 new sessions |
+| held out | yes | equal on 35 new sessions |
 | second reader | yes | equal on 95 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 7/7 paragraphs, 72/91 statements |
-| budget | yes | CPU 0.033 s against cobc's 0.075 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 31 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.066 s against cobc's 0.129 s (0.51x, budget 1.5x); peak 3.2 MiB against 6.8 (budget 64); 35 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COPAUS2C
 
@@ -324,11 +324,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 13 new sessions |
+| held out | yes | equal on 19 new sessions |
 | second reader | n/a | no second reader has written sessions for this program |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 2/2 paragraphs, 56/56 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.028 s (0.35x, budget 1.5x); peak 3.4 MiB against 7.1 (budget 64); 13 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.031 s against cobc's 0.066 s (0.48x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 19 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CORPT00C
 
@@ -336,11 +336,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 90 new sessions |
+| held out | yes | equal on 94 new sessions |
 | second reader | yes | equal on 101 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 10/10 paragraphs, 202/220 statements |
-| budget | yes | CPU 0.071 s against cobc's 0.135 s (0.53x, budget 1.5x); peak 3.7 MiB against 7.0 (budget 64); 90 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.186 s against cobc's 0.336 s (0.55x, budget 1.5x); peak 3.6 MiB against 7.0 (budget 64); 94 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COSGN00C
 
@@ -348,11 +348,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 39 new sessions |
+| held out | yes | equal on 43 new sessions |
 | second reader | yes | equal on 98 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 6/6 paragraphs, 71/71 statements |
-| budget | yes | CPU 0.027 s against cobc's 0.054 s (0.50x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 39 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.068 s against cobc's 0.140 s (0.48x, budget 1.5x); peak 3.2 MiB against 6.8 (budget 64); 43 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COTRN00C
 
@@ -360,11 +360,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 126 new sessions |
+| held out | yes | equal on 143 new sessions |
 | second reader | yes | equal on 97 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/16 paragraphs, 287/294 statements |
-| budget | yes | CPU 0.131 s against cobc's 0.272 s (0.48x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 126 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.296 s against cobc's 0.513 s (0.58x, budget 1.5x); peak 3.5 MiB against 7.1 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COTRN01C
 
@@ -372,11 +372,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 46 new sessions |
+| held out | yes | equal on 57 new sessions |
 | second reader | yes | equal on 113 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 9/9 paragraphs, 94/95 statements |
-| budget | yes | CPU 0.035 s against cobc's 0.081 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 46 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.144 s against cobc's 0.254 s (0.57x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 57 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COTRN02C
 
@@ -384,11 +384,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 159 new sessions |
+| held out | yes | equal on 176 new sessions |
 | second reader | yes | equal on 132 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/18 paragraphs, 288/300 statements |
-| budget | yes | CPU 0.192 s against cobc's 0.404 s (0.47x, budget 1.5x); peak 3.5 MiB against 7.1 (budget 64); 159 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.505 s against cobc's 0.943 s (0.54x, budget 1.5x); peak 3.4 MiB against 7.1 (budget 64); 176 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COTRTLIC
 
@@ -396,11 +396,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 296 new sessions |
+| held out | yes | equal on 308 new sessions |
 | second reader | yes | equal on 124 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 59/59 paragraphs, 621/627 statements |
-| budget | yes | CPU 0.301 s against cobc's 0.457 s (0.66x, budget 1.5x); peak 4.0 MiB against 7.6 (budget 64); 296 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 1.922 s against cobc's 2.433 s (0.79x, budget 1.5x); peak 4.0 MiB against 7.6 (budget 64); 308 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COTRTUPC
 
@@ -408,11 +408,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 221 new sessions |
+| held out | yes | equal on 225 new sessions |
 | second reader | yes | equal on 108 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 63/63 paragraphs, 418/434 statements |
-| budget | yes | CPU 0.161 s against cobc's 0.287 s (0.56x, budget 1.5x); peak 3.8 MiB against 7.3 (budget 64); 221 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.614 s against cobc's 1.054 s (0.58x, budget 1.5x); peak 3.7 MiB against 7.4 (budget 64); 225 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COUSR00C
 
@@ -420,11 +420,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 158 new sessions |
+| held out | yes | equal on 170 new sessions |
 | second reader | yes | equal on 94 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/16 paragraphs, 285/288 statements |
-| budget | yes | CPU 0.102 s against cobc's 0.171 s (0.60x, budget 1.5x); peak 3.5 MiB against 7.4 (budget 64); 158 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.370 s against cobc's 0.684 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.1 (budget 64); 170 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COUSR01C
 
@@ -432,11 +432,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 48 new sessions |
+| held out | yes | equal on 52 new sessions |
 | second reader | yes | equal on 85 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 9/9 paragraphs, 93/94 statements |
-| budget | yes | CPU 0.036 s against cobc's 0.109 s (0.33x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 48 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.098 s against cobc's 0.193 s (0.51x, budget 1.5x); peak 3.2 MiB against 6.7 (budget 64); 52 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COUSR02C
 
@@ -444,11 +444,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 81 new sessions |
+| held out | yes | equal on 86 new sessions |
 | second reader | yes | equal on 80 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 11/11 paragraphs, 143/148 statements |
-| budget | yes | CPU 0.053 s against cobc's 0.150 s (0.35x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 81 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.107 s against cobc's 0.243 s (0.44x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## COUSR03C
 
@@ -456,11 +456,11 @@ checked against the COBOL with the same fix.
 | --- | --- | --- |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 61 new sessions |
+| held out | yes | equal on 66 new sessions |
 | second reader | yes | equal on 101 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 11/11 paragraphs, 110/115 statements |
-| budget | yes | CPU 0.032 s against cobc's 0.065 s (0.49x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 61 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.199 s against cobc's 0.459 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.7 (budget 64); 66 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CSUTLDTC
 
@@ -472,4 +472,4 @@ checked against the COBOL with the same fix.
 | second reader | n/a | no second reader has written sessions for this program |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 3/3 paragraphs, 22/27 statements |
-| budget | yes | CPU 0.007 s against cobc's 0.024 s (0.29x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 16 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.022 s against cobc's 0.040 s (0.56x, budget 1.5x); peak 3.2 MiB against 6.6 (budget 64); 16 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

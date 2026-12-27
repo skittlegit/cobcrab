@@ -222,7 +222,11 @@ impl Program<'_> {
         self.s.dfhcommarea.set_comm_fscode(&sortcode);
         self.s.dfhcommarea.set_comm_tscode(&sortcode);
         self.s.desired_acc_key.set_desired_sort_code(&sortcode);
-        if self.s.dfhcommarea.comm_amt_stored().operand() <= 0 {
+        let mut amount = self.s.dfhcommarea.comm_amt_stored();
+        let nothing = amount.operand() <= 0;
+        amount.read();
+        self.s.dfhcommarea.set_comm_amt_stored(&amount);
+        if nothing {
             self.failed(b"4");
             return self.get_me_out_of_here();
         }
