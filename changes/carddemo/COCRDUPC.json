@@ -5,5 +5,9 @@
   "why": "Saving any change to a card replaces its CVV with blanks. The screen has no CVV field, and the program writes the blank it kept for one. The patch writes back the CVV of the record it has just read for update. It does not bring back a CVV already lost.",
   "patch": "COCRDUPC.patch.json",
   "patch_sha256": "fc73f921b6701118e14d5c5792d1938359b77a08d0784d7fdeca3fd8d010744f",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-27",
+    "patch_sha256": "fc73f921b6701118e14d5c5792d1938359b77a08d0784d7fdeca3fd8d010744f"
+  }
 }

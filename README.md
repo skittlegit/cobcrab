@@ -248,7 +248,7 @@ transaction and user screens. So is the date subprogram they share. Each port:
   into both.
 
 A port keeps the original's defects. The card update wipes the card's CVV each
-time it saves (a fix is written and waits for approval,
+time it saves (an approved fix is kept beside the port,
 [X15](docs/tasks/X15.md)), and the bill payment goes through even when the card is not
 found. The account update moves the account's group id into its zip code and
 wipes the group id. [X7](docs/tasks/X7.md) and [X8](docs/tasks/X8.md) list

@@ -85,7 +85,7 @@ wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.rules check carddemo CBTR
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.changes show changes/carddemo/CBTRN02C.json
 python -m cobcrab.regulations            # H4: a document to a pack of rules; the Claude steps need `claude` on the PATH, so run them from Windows
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.guide next carddemo CBTRN02C --check   # its state and next step, after the gate
-wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.report carddemo   # rewrites docs/gate/carddemo.md, about 40 minutes; then rerun cobcrab.web
+wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.report carddemo   # rewrites docs/gate/carddemo.md, about 15 minutes alone, with TMPDIR on a disk (/tmp fills up); then rerun cobcrab.web
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.bench carddemo    # rewrites docs/bench/carddemo.md, about 3 minutes
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.web              # rewrites web/index.html, builds web/cobol_wasm.wasm
 wsl -d Ubuntu -- bash scripts/wsl.sh python -m cobcrab.scaffold goldens carddemo COSGN00C --out rust/cosgn00c   # online: sessions on the CICS model
