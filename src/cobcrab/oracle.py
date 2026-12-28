@@ -18,6 +18,9 @@ The behaviour oracle for every scaffold, as R4 built it for CBACT04C:
 - a program with EXEC SQL is compiled from its translation (``sql``) with
   the model of Db2 linked in; its tables are files of their rows in key
   order, read when it starts and written when it ends;
+- a program with DL/I runs under a generated main program that gives it its
+  PCBs (``ims``), with the model of IMS linked in; each segment type is such
+  a file too;
 - afterwards every indexed file it writes is unloaded in key order to
   ``<DD>.OUT``, so outputs compare as plain bytes.
 
@@ -34,7 +37,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import cobc, sql
+from . import cobc, ims, sql
 from .program import ROUTINES, FileSpec, ProgramSpec
 
 NOW = "2022/07/19 01:02:03.00"  # the fraction makes cobc's hundredths 00
@@ -369,11 +372,11 @@ def build(
     )
     sources = [(root / spec.path).resolve()]
     model: list[Path] = []
-    if spec.sql:
+    if spec.translated:
         from . import cics
 
         dirs = [(root / d).resolve() for d in spec.include_dirs]
-        sources = [sql.source_files(spec.sql, spec.name, dirs, work)]
+        sources = [sql.source_files(spec.translated, spec.name, dirs, work)]
         includes = ("-I", str(work / "copy"), *sql.FLAGS)
         includes += ("-lpthread", "-ldl", "-lm")
         model = [cics.staticlib()]
@@ -384,12 +387,17 @@ def build(
         stub = work / f"{call}.cbl"
         stub.write_text(stub_source(call), encoding="ascii", newline="\n")
         sources.append(stub)
-    linking = ("-fstatic-call",) if spec.calls or spec.sql else ()
+    linking = ("-fstatic-call",) if spec.calls or spec.translated else ()
     if spec.takes_parm:
         driver = work / "PARMDRV.cbl"
         driver.write_text(driver_source(spec.name), encoding="ascii", newline="\n")
         sources.insert(0, driver)
         linking = ("-fstatic-call",)
+    if spec.ims:
+        driver = work / "DLIDRV.cbl"
+        text = ims.driver_source(spec.name, spec.ims)
+        driver.write_text(text, encoding="ascii", newline="\n")
+        sources.insert(0, driver)
     program = compile_executable(
         work,
         name or spec.name.lower(),
@@ -411,8 +419,16 @@ def build(
     )
 
 
-def _write_tables(prepared: sql.Prepared, where: Path) -> None:
-    """What the model of Db2 reads the statements and tables from."""
+def write_tables(spec: ProgramSpec, where: Path) -> None:
+    """What the models of Db2 and IMS read the program's statements from."""
+
+    if spec.sql:
+        _sql_tables(spec.sql, where)
+    if spec.ims:
+        ims.write_tables(spec.ims, where)
+
+
+def _sql_tables(prepared: sql.Prepared, where: Path) -> None:
 
     text = "".join(line + "\n" for line in prepared.table)
     (where / "SQL.TAB").write_text(text, encoding="latin-1", newline="\n")
@@ -470,8 +486,7 @@ def run(
             raise RuntimeError(f"load failed: {done.stdout!r}")
         for dd in indexed & set(files):
             (run_dir / f"{dd}.IMG").unlink()
-    if b.spec.sql:
-        _write_tables(b.spec.sql, run_dir)
+    write_tables(b.spec, run_dir)
     command = [str(b.program)] + ([parm or ""] if b.spec.takes_parm else [])
     ran = subprocess.run(
         command,

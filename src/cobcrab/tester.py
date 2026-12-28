@@ -43,12 +43,14 @@ will find the ones that do not. You will not see a port.
 - Your folder: `{box}`. `LIBRARY.md` there says where the library is, a model of
   CICS that the original and the ports run on.
 - **A session** is a folder with `SESSION` (the region, the time, and what the
-  terminal sends, task by task) and the records of the files and Db2 tables
-  (`<NAME>.IMG`). The format is at the top of
-  `{rust}/cobol-cics/src/session.rs`, that of the Db2 lines at `Db::parse` in
-  `{rust}/cobol-sql/src/lib.rs`. `{box}/start/` is
-  one for this program: keep its lines about the region (transactions, maps,
-  programs, paths) and change the rest: the time, the files, the inputs, faults.
+  terminal sends, task by task) and the records of the files, Db2 tables and IMS
+  segments (`<NAME>.IMG`). The format is at the top of
+  `{rust}/cobol-cics/src/session.rs`, MQ's queues and messages with it, that of
+  the Db2 lines at `Db::parse` in `{rust}/cobol-sql/src/lib.rs`, and that of the
+  IMS database at `Database::new` and `load` in `{rust}/cobol-ims/src/lib.rs`.
+  `{box}/start/` is one for this program: keep its lines about the
+  region (transactions, maps, programs, paths) and change the rest: the time, the
+  files, the inputs, faults.
 - The tool `original` runs the original on one of your sessions and shows what it
   logged. The original decides what is right, so you need no expected results.
 

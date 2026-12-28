@@ -1,0 +1,15 @@
+[package]
+name = "codate01"
+version = "0.1.0"
+description = "AWS CardDemo's CODATE01 date and time inquiry over MQ in Rust, ported on its cobcrab scaffold and run on the CICS and MQ models"
+edition.workspace = true
+# A translation of CardDemo's CODATE01.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+
+[dev-dependencies]
+serde_json = "1"

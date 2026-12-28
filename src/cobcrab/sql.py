@@ -36,7 +36,6 @@ from .copybook import Item, Layout
 SQL = Path(__file__).resolve().parents[2] / "sql"  # SQLCA
 MAX_HOSTS = 32  # SQLCALL's host variables
 DUMMY = "SYSIBM.SYSDUMMY1"  # a table of one row, Db2's own
-KINDS = (["CICS"], ["CICS", "SQL"])  # what the CICS model runs
 # How cobc takes what is translated: columns 8 to 250, DCLGEN members too.
 FLAGS = ("-fformat=variable", "-ext", "dcl")
 
@@ -617,10 +616,12 @@ def source_files(p: Prepared, name: str, dirs: list[Path], work: Path) -> Path:
 
 
 def copybook_files(p: Prepared, copies: Path) -> None:
-    """The copybooks translated, and SQLCA, into the directory a build
+    """The copybooks translated, SQLCA and DLZDIB, into the directory a build
     COPYs from."""
 
     for name, text in p.copybooks.items():
         (copies / name).write_text(text, encoding="latin-1", newline="\n")
-    for f in SQL.glob("*.cpy"):
+    from . import ims
+
+    for f in [*SQL.glob("*.cpy"), *ims.IMS.glob("*.cpy")]:
         (copies / f.name).write_text(f.read_text(encoding="ascii"), encoding="ascii")

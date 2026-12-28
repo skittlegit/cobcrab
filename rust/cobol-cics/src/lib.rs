@@ -43,7 +43,8 @@
 //!   and starts the next task with fresh storage; a session can start one
 //!   alone, on the bytes of its commarea (`returned`);
 //! - SYNCPOINT ROLLBACK, an abended task and a -911 back out what was done to
-//!   Db2 tables and to files defined with RECOVERY (`recoverable`), and
+//!   Db2 tables, the IMS database (`psb`) and to files defined with
+//!   RECOVERY (`recoverable`), and
 //!   nothing done to the others. A deferred SEND is logged where it was
 //!   issued, whatever comes after;
 //! - DELAY takes no time: the clock of a session stands still. A task's
@@ -65,6 +66,9 @@
 //!   generator of their own, and cobc's starts from an address in memory;
 //! - a COMP-1 or COMP-2 item moved to a fixed-point one is rounded, as IBM's
 //!   compiler does and cobc does not (`Decimal::from_float`);
+//! - a task can be begun with data and no terminal, as START and MQ's trigger
+//!   monitor begin one (`begin`): RETRIEVE gives the data once, then ENDDATA;
+//! - MQ's calls, on the queues of the session, are in [`mq`];
 //! - a session can make the nth command of a kind fail (`fault`): it does
 //!   nothing and gives that condition.
 //!
@@ -76,10 +80,14 @@ use cobol_decimal::Random;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+pub mod dli;
 pub mod ffi;
 pub mod le;
+pub mod mq;
+pub mod psb;
 pub mod session;
 
+pub use cobol_ims::{Ssa, Status};
 pub use cobol_sql::{hosts, row, Host, Into, Sqlca, Type};
 pub use session::{Dataset, Input, Map, MapField, Path, Session};
 
@@ -100,6 +108,7 @@ pub mod resp {
     pub const LENGERR: i32 = 22;
     pub const PGMIDERR: i32 = 27;
     pub const TRANSIDERR: i32 = 28;
+    pub const ENDDATA: i32 = 29;
     pub const MAPFAIL: i32 = 36;
     pub const SYSIDERR: i32 = 53;
     pub const CONTAINERERR: i32 = 110;
@@ -120,6 +129,7 @@ pub mod resp {
             LENGERR,
             PGMIDERR,
             TRANSIDERR,
+            ENDDATA,
             SYSIDERR,
             CONTAINERERR,
             CHANNELERR,
@@ -160,6 +170,7 @@ pub mod resp {
             SYSIDERR => "SYSIDERR".into(),
             TERMIDERR => "TERMIDERR".into(),
             TRANSIDERR => "TRANSIDERR".into(),
+            ENDDATA => "ENDDATA".into(),
             CONTAINERERR => "CONTAINERERR".into(),
             NOTFINISHED => "NOTFINISHED".into(),
             CHANNELERR => "CHANNELERR".into(),
@@ -482,6 +493,9 @@ pub struct Cics {
     pending: Option<(Vec<u8>, Vec<u8>)>,
     /// The pending transaction starts without an input.
     immediate: bool,
+    /// What the task was begun with, until RETRIEVE takes it.
+    data: Option<Vec<u8>>,
+    mq: mq::Manager,
     /// The channels of the program running.
     channels: Channels,
     /// The children of the task, and how long it has delayed itself.
@@ -512,6 +526,10 @@ pub struct Cics {
     /// The region's Db2 tables (`cobol_sql`). A unit of work ends with the
     /// task that began it: RETURN commits, an abend rolls back.
     db: cobol_sql::Db,
+    /// Its IMS database, if it has one (`psb`).
+    dli: Option<psb::Dli>,
+    /// ASKTIMEs so far (`formattime_yy`).
+    asked: usize,
     /// HANDLE ABEND LABEL is in force in the program running.
     abend_exit: bool,
     /// XCTLs in the task so far.
@@ -545,8 +563,11 @@ impl Cics {
         let mut committed = files.clone();
         committed.retain(|name, _| session.recoverable.contains(name));
         let db = session.database().expect("Session::parse has read it");
+        let dli = session.dli.open().expect("Session::parse has read it");
         Cics {
             db,
+            dli,
+            asked: 0,
             log: Vec::new(),
             displayed: Vec::new(),
             eib: Eib([0; Eib::LEN]),
@@ -559,6 +580,8 @@ impl Cics {
             ending: None,
             pending: None,
             immediate: false,
+            data: None,
+            mq: mq::Manager::new(&session.queues),
             channels: Channels::new(),
             children: Vec::new(),
             elapsed: 0,
@@ -586,7 +609,8 @@ impl Cics {
     }
 
     /// The files as they stand, each data set's records in key order, and
-    /// the Db2 tables, each one's rows in key order.
+    /// the Db2 tables, each one's rows in key order; and the IMS database's
+    /// segments, by type.
     pub fn datasets(&self) -> Vec<(String, Vec<u8>)> {
         let files = self
             .files
@@ -594,7 +618,8 @@ impl Cics {
             .map(|(name, records)| (name.clone(), records.values().flatten().copied().collect()));
         let tables = self.db.tables();
         let tables = tables.filter_map(|t| Some((t.short().to_string(), t.image()?)));
-        files.chain(tables).collect()
+        let segments = self.dli.iter().flat_map(psb::Dli::images);
+        files.chain(tables).chain(segments).collect()
     }
 
     fn event(&mut self, line: String) {
@@ -622,6 +647,14 @@ impl Cics {
         if self.done {
             return None;
         }
+        let next = self.goes_on();
+        if next.is_none() {
+            self.log.extend(self.mq.left());
+        }
+        next
+    }
+
+    fn goes_on(&mut self) -> Option<(String, Vec<u8>)> {
         self.abend_exit = false;
         self.db.start();
         match &self.ending {
@@ -731,10 +764,18 @@ impl Cics {
             channel.insert(container.clone(), data.clone());
         }
         self.children.clear();
+        self.mq.close_all();
         self.elapsed = 0;
         self.upper = self.uctranst == cvda::UCTRAN;
         self.program.clone_from(&program);
         self.start_eib(&transid);
+        self.data.clone_from(&input.data);
+        if let Some(data) = &self.data {
+            let line = format!("task {} {tran} {program} data={}", self.task, show(data));
+            self.event(line);
+            self.input = Some(input);
+            return Some((program, commarea));
+        }
         put(&mut self.eib.0[Eib::TRMID..Eib::TRMID + 4], TERMINAL, b' ');
         self.eib.0[Eib::AID] = aid(&input.aid).unwrap_or(b'\'');
         self.set_calen(commarea.len());
@@ -1279,8 +1320,8 @@ impl Cics {
         self.displayed.push(b'\n');
     }
 
-    /// SYNCPOINT, with or without ROLLBACK, for the Db2 tables and the
-    /// recoverable files.
+    /// SYNCPOINT, with or without ROLLBACK, for the Db2 tables, the IMS
+    /// database, MQ's messages and the recoverable files.
     #[must_use = "without RESP the original abends on a condition: see `unhandled`"]
     pub fn syncpoint(&mut self, rollback: bool) -> i32 {
         let line = if rollback {
@@ -1303,6 +1344,10 @@ impl Cics {
 
     fn commit(&mut self) {
         self.db.commit();
+        if let Some(dli) = &mut self.dli {
+            dli.end(true);
+        }
+        self.mq.commit();
         for (name, records) in &mut self.committed {
             records.clone_from(&self.files[name]);
         }
@@ -1311,14 +1356,35 @@ impl Cics {
 
     fn back_out(&mut self) {
         self.db.rollback();
-        self.files_back();
+        self.others_back();
     }
 
-    fn files_back(&mut self) {
+    /// What is not Db2's.
+    fn others_back(&mut self) {
+        self.mq.back_out();
+        if let Some(dli) = &mut self.dli {
+            dli.end(false);
+        }
         for (name, records) in &self.committed {
             self.files.insert(name.clone(), records.clone());
         }
         self.locks.clear();
+    }
+
+    /// RETRIEVE: what the task was begun with, and its length; the data goes
+    /// into the area as far as that goes, and what is past a shorter one's end
+    /// stays.
+    pub fn retrieve(&mut self, into: &mut [u8]) -> (i32, usize) {
+        let line = format!("RETRIEVE area={}", into.len());
+        if let Some(resp) = self.fault("RETRIEVE") {
+            return (self.answer(line, resp), 0);
+        }
+        let Some(data) = self.data.take().filter(|d| !d.is_empty()) else {
+            return (self.answer(line, resp::ENDDATA), 0);
+        };
+        let line = format!("{line} length={}", data.len());
+        let resp = Self::deliver(&data, into);
+        (self.answer(line, resp), data.len())
     }
 
     /// The condition a session gives this command, the nth of its kind, if
@@ -1860,7 +1926,7 @@ impl Cics {
         if self.db.sqlca.code() == -911 {
             // Db2 rolled back, and its attachment to CICS has CICS do so
             // (DROLLBACK(YES), the default).
-            self.files_back();
+            self.others_back();
         }
         self.db.sqlca.code()
     }
@@ -1908,6 +1974,7 @@ impl Cics {
     pub fn asktime(&mut self, abstime: &mut [u8]) -> i32 {
         let value = packed(self.session.abstime(), abstime.len());
         abstime.copy_from_slice(&value);
+        self.asked += 1;
         self.answer("ASKTIME".into(), resp::NORMAL)
     }
 
@@ -1918,6 +1985,21 @@ impl Cics {
         let value = format!("{mo:02}{sep}{d:02}{sep}{:02}", y % 100);
         put(into, value.as_bytes(), b' ');
         self.answer("FORMATTIME".into(), resp::NORMAL)
+    }
+
+    /// FORMATTIME MMDDYYYY (with DATESEP) and TIME (with TIMESEP).
+    pub fn formattime_mmddyyyy(
+        &mut self,
+        date: Option<(&mut [u8], Option<u8>)>,
+        time: Option<(&mut [u8], Option<u8>)>,
+    ) -> i32 {
+        let (y, mo, d, ..) = self.session.now;
+        if let Some((into, sep)) = date {
+            let sep = sep.map_or(String::new(), |c| (c as char).to_string());
+            let value = format!("{mo:02}{sep}{d:02}{sep}{y:04}");
+            put(into, value.as_bytes(), b' ');
+        }
+        self.formattime(None, time)
     }
 
     /// FORMATTIME DDMMYYYY (with DATESEP) and TIME (with TIMESEP).
@@ -1933,6 +2015,30 @@ impl Cics {
             put(into, value.as_bytes(), b' ');
         }
         self.formattime(None, time)
+    }
+
+    /// FORMATTIME YYDDD or YYMMDD, TIME and MILLISECONDS (a fullword), without
+    /// separators. The session's clock stands still but for the milliseconds:
+    /// they are the ASKTIMEs of the region so far, so that two records with the
+    /// time as their key are two.
+    pub fn formattime_yy(
+        &mut self,
+        date: (&str, &mut [u8]),
+        time: Option<&mut [u8]>,
+        milliseconds: Option<&mut [u8]>,
+    ) -> i32 {
+        let (y, mo, d, ..) = self.session.now;
+        let value = match date.0 {
+            "YYDDD" => format!("{:05}", self.session.eib_date_time().0 % 100_000),
+            "YYMMDD" => format!("{:02}{mo:02}{d:02}", y % 100),
+            other => panic!("FORMATTIME {other} is not in the model"),
+        };
+        put(date.1, value.as_bytes(), b' ');
+        if let Some(into) = milliseconds {
+            let value = (self.asked % 1000) as u32;
+            into.copy_from_slice(&value.to_be_bytes());
+        }
+        self.formattime(None, time.map(|into| (into, None)))
     }
 
     /// FORMATTIME of the session's time: YYYYMMDD (with DATESEP) and TIME

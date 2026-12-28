@@ -22,13 +22,25 @@
 //! start COADM01C ENTER 4343...       a program started with a commarea (hex; - for none)
 //! type USERID 41444D494E303031      a field typed for that input, in hex
 //! container CIPCREDCHANN CIPA 4355  a container of a child task's channel, for that input
+//! begin CDRD 544D2020...            a task begun without a terminal, with this data (hex; -
+//!                                   for none): START's, or MQ's trigger message, an MQTM
+//! queue CARD.DEMO.ERROR             a local queue of the region's queue manager
+//! message CARD.DEMO.IN 1 41 - 52 494E51   a message on it when the session starts, those
+//!                                   put first first: MsgType, then in hex (- for none)
+//!                                   MsgId, CorrelId, ReplyToQ and the data
+//! fault MQGET 1 2016                the first MQGET fails with a reason, by its number
 //! ```
 //!
 //! The lines `cobol_sql::Db::parse` takes (`table`, `column`, `foreign`,
 //! `db2`) define the region's Db2 tables.
 //!
+//! Lines that begin with `dli` define its IMS database: `dli psb PSBPAUTB`, `dli
+//! image PAUTSUM0 PAUTSUM0.IMG`, and what `cobol_ims::Database::new` reads. `fault
+//! DLI.GU 2 BA` makes the second GU fail with a status.
+//!
 //! A data set's image is its records, end to end.
 
+use crate::mq::Message;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Default)]
@@ -83,6 +95,8 @@ pub struct Input {
     /// The containers it is given, as a parent task gives its child: the
     /// channel, the name and the data of each.
     pub containers: Vec<(String, String, Vec<u8>)>,
+    /// A task begun without a terminal, with this data (`begin`).
+    pub data: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -111,9 +125,13 @@ pub struct Session {
     pub paths: BTreeMap<String, Path>,
     pub maps: BTreeMap<String, Map>,
     pub inputs: Vec<Input>,
+    /// The queue manager's local queues, by name.
+    pub queues: BTreeMap<String, Vec<Message>>,
     /// The database's definition and its tables' images, by their names.
     pub db: String,
     pub images: BTreeMap<String, Vec<u8>>,
+    /// The region's IMS database.
+    pub dli: crate::psb::Definition,
 }
 
 fn unhex(text: &str) -> Result<Vec<u8>, String> {
@@ -199,7 +217,16 @@ impl Session {
                 }
                 ["uctran"] => s.uctran = true,
                 ["fault", command, n, condition] => {
-                    let resp = crate::resp::of(condition).ok_or_else(bad)?;
+                    let resp = if let ("DLI", &[a, b]) = (
+                        command.split('.').next().unwrap_or_default(),
+                        condition.as_bytes(),
+                    ) {
+                        i32::from(u16::from_be_bytes([a, b]))
+                    } else if command.starts_with("MQ") {
+                        condition.parse().map_err(|_| bad())?
+                    } else {
+                        crate::resp::of(condition).ok_or_else(bad)?
+                    };
                     s.faults.insert((command.to_string(), num(n)?), resp);
                 }
                 ["map", name, len] => {
@@ -239,6 +266,26 @@ impl Session {
                     )),
                     ..Input::default()
                 }),
+                ["begin", transid, data] => s.inputs.push(Input {
+                    transid: Some(transid.as_bytes().to_vec()),
+                    aid: "ENTER".into(),
+                    data: Some(unhex(data.trim_start_matches('-'))?),
+                    ..Input::default()
+                }),
+                ["queue", name] => {
+                    s.queues.entry(name.to_string()).or_default();
+                }
+                ["message", queue, kind, msg_id, correl_id, reply_to, data] => {
+                    let hex = |word: &str| unhex(word.trim_start_matches('-'));
+                    let message = Message::new(
+                        kind.parse().map_err(|_| bad())?,
+                        &hex(msg_id)?,
+                        &hex(correl_id)?,
+                        &hex(reply_to)?,
+                        &hex(data)?,
+                    );
+                    s.queues.get_mut(*queue).ok_or_else(bad)?.push(message);
+                }
                 ["container", channel, name, data] => {
                     let input = s.inputs.last_mut().ok_or_else(bad)?;
                     let (channel, name) = (channel.to_string(), name.to_string());
@@ -257,10 +304,19 @@ impl Session {
                     s.db += line;
                     s.db.push('\n');
                 }
+                ["dli", "psb", name] => s.dli.psb = name.to_string(),
+                ["dli", "image", segment, file] => {
+                    s.dli.images.insert(segment.to_string(), image(file)?);
+                }
+                ["dli", ..] => {
+                    s.dli.lines += line.trim_start().trim_start_matches("dli ");
+                    s.dli.lines.push('\n');
+                }
                 _ => return Err(bad()),
             }
         }
         s.database()?;
+        s.dli.open()?;
         Ok(s)
     }
 

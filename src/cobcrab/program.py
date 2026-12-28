@@ -23,11 +23,11 @@ under cobc; a scaffold is still generated, with the blockers in its brief.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 
-from . import assess, estate, sql
+from . import assess, estate, ims, mq, sql
 from .copybook import Field, Layout, Unsupported, parse_entries
 from .estate import Program, Token
 
@@ -35,8 +35,8 @@ from .estate import Program, Token
 STUBBED_CALLS = {"CEE3ABD", "CEEGMT", "CEEDATM"}
 
 # What the CICS model provides: Language Environment services
-# (``cobol_cics::le``) and Db2's message routine.
-SERVICES = {"CEEDAYS", "CEELOCT", "DSNTIAC"}
+# (``cobol_cics::le``), Db2's message routine and MQ's calls.
+SERVICES = {"CEEDAYS", "CEELOCT", "DSNTIAC", *mq.CALLS}
 
 # COBOL models of the estate's assembler routines, one per file: the
 # oracle links them in, and each logs its calls (``oracle.CALL_LOG``).
@@ -105,8 +105,11 @@ class FileSpec:
     views: list[str] = field(default_factory=list)  # READ INTO / WRITE FROM
     # RECORD IS VARYING IN SIZE FROM min TO max DEPENDING ON item
     varying: tuple[int, int, str] | None = None
-    # A Db2 table (organization "table"): its rows' layout.
+    # A Db2 table (organization "table") or an IMS segment type
+    # ("segment"): its rows' layout.
     layout: Layout | None = None
+    # How far into its record the views' own first byte is.
+    shift: int = 0
 
 
 @dataclass
@@ -193,6 +196,8 @@ class ProgramSpec:
     sysin: list[str] = field(default_factory=list)  # items ACCEPTed from SYSIN
     # The literals the program compares each of them with.
     sysin_literals: dict[str, list[str]] = field(default_factory=dict)
+    # What a JCL step gives it there, for an item of several fields.
+    sysin_cards: list[str] = field(default_factory=list)
     # A CICS program, or a subprogram only CICS programs CALL: it runs on
     # the CICS model (``cics``), in sessions.
     online: bool = False
@@ -202,6 +207,8 @@ class ProgramSpec:
     links: list[str] = field(default_factory=list)
     # Its EXEC SQL, translated, and its Db2 tables as files are described.
     sql: sql.Prepared | None = None
+    # Its region, PCBs and database, its EXEC DLI translated.
+    ims: ims.Prepared | None = None
     tables: list[FileSpec] = field(default_factory=list)
     # An online program that only a LINK runs, the estate's or one from
     # outside it: what it leaves in DFHCOMMAREA is what that gets.
@@ -236,7 +243,13 @@ class ProgramSpec:
     def takes_parm(self) -> bool:
         """Run by JCL with a PARM: one USING item, a halfword length first."""
 
-        return len(self.using) == 1 and not self.callers
+        return len(self.using) == 1 and not self.callers and not self.ims
+
+    @property
+    def translated(self) -> sql.Prepared | ims.Prepared | None:
+        """Its source as cobc gets it, if that is not the estate's own."""
+
+        return self.sql or self.ims
 
     def file(self, select: str) -> FileSpec | None:
         return next((f for f in self.files if f.select == select), None)
@@ -471,6 +484,8 @@ def _tabs(program: Program) -> list[str]:
     rels = [program.source.rel] + [c.resolved for c in program.copies if c.resolved]
     found = []
     for rel in dict.fromkeys(rels):
+        if not (root / rel).is_file():
+            continue  # a copybook of the model, no file of the estate
         text = (root / rel).read_text(encoding="latin-1")
         for n, line in enumerate(text.splitlines(), 1):
             if "\t" in line and len(line.expandtabs(8).rstrip()) > 72:
@@ -742,16 +757,19 @@ def _holders(records: list[Record], files: list[FileSpec]) -> dict[str, list[_Ho
             if r.layout is None:
                 continue
             if (r.section == "FILE" and r.fd == f.select) or (
-                r.name in f.views and r.layout.length <= (f.record_len or 0)
+                r.name in f.views and r.layout.length <= (f.record_len or 0) - f.shift
             ):
                 holds.setdefault(r.name, f)
     out: dict[str, list[_Holder]] = {}
     for r in records:
         if r.layout is None:
             continue
+        f = holds.get(r.name)
+        shift = f.shift if f else 0
         for x in r.layout.fields():
             if not x.subscripts:
-                out.setdefault(x.base, []).append((r.name, holds.get(r.name), x))
+                x = replace(x, offset=x.offset + shift) if shift else x
+                out.setdefault(x.base, []).append((r.name, f, x))
     return out
 
 
@@ -1057,31 +1075,40 @@ def spec(
     prepared: sql.Prepared | str | None = None,
     linked_to: bool = False,
     links: dict[str, list[str]] | None = None,
+    dli: ims.Prepared | str | None = None,
+    cards: list[str] | None = None,
 ) -> ProgramSpec:
     """``parm``: the PARM a JCL step passes, and where that step is.
     ``called_online``: CICS programs CALL it, and no other. ``linked``: the
     estate's subprograms it CALLs, with what blocks each. ``prepared``: its
     EXEC SQL, or why the model of Db2 does not take it. ``linked_to``: only
     a LINK runs it, the estate's or one from outside it. ``links``: the
-    estate's programs it LINKs to, with what blocks each."""
+    estate's programs it LINKs to, with what blocks each. ``dli``: what its
+    DL/I runs on, or why the model of IMS does not take it. ``cards``: the
+    in-stream SYSIN of its JCL step."""
 
     callers, linked, links = callers or [], linked or {}, links or {}
     records, blockers, local = _records(program)
-    # A program whose only subsystem is CICS runs on the CICS model (X1),
+    # A program whose subsystems the CICS model has runs on it (X1),
     # and so does a subprogram that uses none and that only those CALL (X8).
     called_online = called_online and not program.kinds and bool(program.using)
-    online = program.kinds in sql.KINDS or called_online
+    online = program.online or called_online
     if online and not called_online:
         area = next((r for r in records if r.name == "DFHCOMMAREA" and r.layout), None)
         linked_to = linked_to and area is not None
         records = [
             r for r in records if r.section != "LINKAGE" or (linked_to and r is area)
         ]
-        text = cics_text(program, prepared)
+        text = cics_text(program, prepared or dli)
         blockers = _cics_blockers(program, text) + blockers
     blockers = [
-        _SUBSYSTEMS[k] for k in program.kinds if k in _SUBSYSTEMS and not online
+        _SUBSYSTEMS[k]
+        for k in program.kinds
+        if k in _SUBSYSTEMS and not online and not (k == "DLI" and dli)
     ] + blockers
+    if isinstance(dli, str):
+        blockers = [f"DL/I the model does not take: {dli}"] + blockers
+        dli = None
     if isinstance(prepared, str):
         blockers = [f"EXEC SQL the model does not take: {prepared}"] + blockers
         prepared = None
@@ -1093,6 +1120,9 @@ def spec(
     tables = [_table_file(t) for t in prepared.tables] if prepared else []
     files, file_blockers = _files(program, records)
     blockers += file_blockers
+    if dli and not online:
+        _unloads(files, dli)
+        files += _segment_files(dli)
     procedure = estate._split_divisions(program.tokens).get("PROCEDURE", [])
     procedure_line = procedure[0].line - 1 if procedure else 0
     for t in program.tokens:
@@ -1106,6 +1136,8 @@ def spec(
             blockers.append(f"dynamic CALL ({call.file}:{call.line})")
     models = modelled_calls()
     known = models | (SERVICES if online else STUBBED_CALLS)
+    if dli:  # the model's, not a stub of the oracle's
+        calls = [c for c in calls if c != "CBLTDLI"]
     for target in calls:
         if online and target in linked:
             blockers += [f"CALL {target}: {why}" for why in linked[target]]
@@ -1125,7 +1157,7 @@ def spec(
             f"a subprogram (USING {', '.join(using)}), called by {', '.join(callers)}:"
             " port it with its caller"
         )
-    elif len(using) > 1:
+    elif len(using) > 1 and not dli:
         blockers.append(f"PROCEDURE DIVISION USING {len(using)} items: a subprogram")
     hazards = [
         (h.kind, h.detail, h.where) for h in assess.next_sentence_hazards(program)
@@ -1178,7 +1210,9 @@ def spec(
         online=online,
         linked=[c for c in calls if online and c in linked],
         links=list(links) if online else [],
+        sysin_cards=cards or [],
         sql=prepared,
+        ims=dli,
         tables=tables,
         given_back=online and not called_online and linked_to,
     )
@@ -1205,12 +1239,78 @@ def _table_file(t: sql.Table) -> FileSpec:
     )
 
 
-def cics_text(program: Program, prepared: sql.Prepared | str | None) -> str:
-    """What the CICS translator gets: the source without its EXEC SQL."""
+def _segment_files(prepared: ims.Prepared) -> list[FileSpec]:
+    """The database as the oracle's scenarios see it: a keyed file per
+    segment type; and the data set of each GSAM PCB."""
+
+    root, child = prepared.segments
+    walked = any(call in {"GN", "GHN"} for call, _ in prepared.calls)
+    keys = [
+        (root, "sequential" if walked else "random", root.start, root.key_len, 0),
+        (child, "dynamic", 0, root.key_len + child.key_len, root.key_len),
+    ]
+    if child.start:
+        raise ims.ImsError(f"the key of {child.name} is not at its start")
+    files = [
+        FileSpec(
+            select=s.name,
+            dd=s.name,
+            organization="segment",
+            access=access,
+            opens={"I-O" if prepared.updates else "INPUT"},
+            record=None,
+            record_len=shift + s.length,
+            status=None,
+            key=Key(s.key, start, length, f"X({length})"),
+            alternates=[],
+            file=prepared.where,
+            line=1,
+            views=[prepared.records[s.name]],
+            layout=prepared.layouts[s.name],
+            shift=shift,
+        )
+        for s, access, start, length, shift in keys
+    ]
+    files += [
+        FileSpec(
+            select=p.dbd.name,
+            dd=p.dbd.gsam[0],
+            organization="gsam",
+            access="sequential",
+            opens={"OUTPUT"},
+            record=None,
+            record_len=p.dbd.gsam[1],
+            status=None,
+            key=None,
+            alternates=[],
+            file=p.dbd.file,
+            line=1,
+        )
+        for p in prepared.pcbs
+        if p.dbd and p.dbd.gsam
+    ]
+    return files
+
+
+def _unloads(files: list[FileSpec], prepared: ims.Prepared) -> None:
+    """The files it loads the database from: their records are segments,
+    which an FD of ``PIC X`` does not say."""
+
+    layouts = {layout.length: layout for layout in prepared.layouts.values()}
+    for f in files:
+        if f.organization == "sequential" and "INPUT" in f.opens:
+            f.layout = layouts.get(f.record_len or 0)
+
+
+def cics_text(
+    program: Program, prepared: sql.Prepared | ims.Prepared | str | None
+) -> str:
+    """What the CICS translator gets: the source without its EXEC SQL or
+    EXEC DLI."""
 
     from . import cics
 
-    if isinstance(prepared, sql.Prepared):
+    if isinstance(prepared, sql.Prepared | ims.Prepared):
         return prepared.source
     return cics.strip_columns(program.source.text)
 
@@ -1256,6 +1356,21 @@ def parm_of(scanned: estate.Estate, name: str) -> tuple[str, str] | None:
     return None
 
 
+def _cards(scanned: estate.Estate, p: Program) -> list[str]:
+    """What the first JCL step that runs it has in-stream for the SYSIN it
+    ACCEPTs, where that is an item of several fields."""
+
+    asked = _sysin(estate._split_divisions(p.tokens).get("PROCEDURE", []))
+    groups = {r.name for r in _records(p)[0] if r.layout and r.layout.root.children}
+    if not asked or not set(asked) <= groups:
+        return []
+    for job in scanned.jobs:
+        for step in job.steps:
+            if p.name in assess.programs_run(step) and "SYSIN" in step.dds:
+                return step.dds["SYSIN"].instream
+    return []
+
+
 def of(scanned: estate.Estate, name: str, alone: bool = False) -> ProgramSpec:
     """``alone``: what its LINKs run is left out."""
 
@@ -1265,7 +1380,7 @@ def of(scanned: estate.Estate, name: str, alone: bool = False) -> ProgramSpec:
     if found is None:
         raise KeyError(f"no program {name} under {scanned.root}")
     callers = callers_of(scanned, name)
-    kinds = [p.kinds for p in scanned.programs if p.name in callers]
+    online = [p.online for p in scanned.programs if p.name in callers]
     linked = {}
     for target in {c.target for c in found.calls if c.via == "call" and c.target}:
         callee = scanned.program(target)
@@ -1277,11 +1392,17 @@ def of(scanned: estate.Estate, name: str, alone: bool = False) -> ProgramSpec:
             prepared = sql.prepare(scanned, found)
         except sql.SqlError as error:
             prepared = str(error)
+    dli: ims.Prepared | str | None = None
+    if ims.uses(found):
+        try:
+            dli = ims.prepare(scanned, found)
+        except (ims.ImsError, cics.TranslationError) as error:
+            dli = str(error)
     return spec(
         found,
         callers,
         parm_of(scanned, name),
-        bool(kinds) and all(k in sql.KINDS for k in kinds),
+        bool(online) and all(online),
         linked,
         prepared,
         not any(
@@ -1293,6 +1414,8 @@ def of(scanned: estate.Estate, name: str, alone: bool = False) -> ProgramSpec:
         {}
         if alone
         else {q: of(scanned, q, True).blockers for q in cics.links(scanned, name)},
+        dli,
+        _cards(scanned, found),
     )
 
 

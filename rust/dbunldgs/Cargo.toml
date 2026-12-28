@@ -1,0 +1,15 @@
+[package]
+name = "dbunldgs"
+version = "0.1.0"
+description = "AWS CardDemo's DBUNLDGS, the unload of the pending authorizations database to GSAM, in Rust, ported on its cobcrab scaffold and run on the IMS model"
+edition.workspace = true
+# A translation of CardDemo's DBUNLDGS.CBL, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-ims = { path = "../cobol-ims" }
+
+[dev-dependencies]
+serde_json = "1"

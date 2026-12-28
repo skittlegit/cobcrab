@@ -266,14 +266,33 @@ statement becomes a CALL on the same source lines, and the port runs the same
 statement on the same model. The tables come from the estate's `CREATE TABLE`
 members. Now and then a session has a table locked or stopped, or Db2 down.
 
-CardDemo's four programs that use Db2, and neither IMS nor MQ, are ported this
-way and pass the gate: the transaction type list and update screens, the batch
-job that loads transaction types, and the fraud flag of an authorization. The
-model covers the SQL those four use, and a program with other SQL is reported
+Four of CardDemo's programs are ported this way and pass the gate: the
+transaction type list and update screens, the batch job that loads transaction
+types, and the fraud flag of an authorization. The model covers the SQL those
+four use, and a program with other SQL is reported
 as blocked. **It is written from IBM's documentation and was never compared
 with Db2**: a green gate says the port does what the original does on the
 model, not that the model is right. [X9](docs/tasks/X9.md) lists its choices,
 and the defects found in the originals.
+
+## Programs with MQ and IMS
+
+The same again for MQ's calls (`rust/cobol-cics/src/mq.rs`) and for DL/I
+(`rust/cobol-ims`), in batch and under CICS. `cobcrab.ims` reads the database
+and the program's view of it from the estate's DBDs and PSBs. The nine CardDemo
+programs that use them are ported and pass the gate: two that answer requests
+from a queue ([X17](docs/tasks/X17.md)), four batch jobs on the IMS database of
+pending authorizations ([X18](docs/tasks/X18.md)), its two screens
+([X19](docs/tasks/X19.md)), and the authorization itself, on CICS, MQ and IMS
+together ([X20](docs/tasks/X20.md)). **Both models are written from IBM's
+documentation and were never compared with MQ or IMS.**
+
+The originals have serious defects, which the ports keep. The job that purges
+expired authorizations never ends once it takes a checkpoint, if IMS does what
+its manuals say, and an unknown card can be approved on another account.
+
+With these, 39 of CardDemo's 44 programs are ready. One is cut, and four do not
+run under GnuCOBOL.
 
 ## A second estate: IBM's CBSA
 

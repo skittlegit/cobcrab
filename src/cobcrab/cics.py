@@ -48,7 +48,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import bms, copybook, estate, oracle, program, sql
+from . import bms, copybook, estate, ims, mq, oracle, program, sql
 
 ROOT = Path(__file__).resolve().parents[2]
 CICS = ROOT / "cics"  # DFHEIBLK, DFHAID, DFHBMSCA
@@ -75,6 +75,7 @@ RESP = {
     "LENGERR": 22,
     "PGMIDERR": 27,
     "TRANSIDERR": 28,
+    "ENDDATA": 29,
     "MAPFAIL": 36,
     "SYSIDERR": 53,
     "CONTAINERERR": 110,
@@ -245,6 +246,23 @@ class Translation:
     commands: list[Command]
 
 
+def _one_period(lines: list[str]) -> list[str]:
+    """Without the periods alone on a line after a sentence that has ended:
+    they end nothing, and cobc leaves the lines up to them out of its count,
+    so its trace would name wrong lines from there on."""
+
+    ended = False
+    out = []
+    for line in lines:
+        code = "" if _is_comment(line) else line[7:].strip()
+        if code == "." and ended:
+            line = line.replace(".", " ")
+        elif code:
+            ended = code.endswith(".")
+        out.append(line)
+    return out
+
+
 def translate(
     program: str, text: str, commarea: bool = False, linked: bool = False
 ) -> Translation:
@@ -252,7 +270,7 @@ def translate(
     ``commarea``: a copybook declares its DFHCOMMAREA. ``linked``: others
     LINK to it, so an abend in it may go to an exit of theirs."""
 
-    lines = text.splitlines()
+    lines = _one_period(text.splitlines())
     table: list[str] = []
     commands: list[Command] = []
     handled: dict[str, str] = {}  # condition -> label
@@ -466,6 +484,7 @@ class Region:
     paths: dict[str, PathDef] = field(default_factory=dict)
     programs: list[str] = field(default_factory=list)  # every one defined
     tables: dict[str, sql.Table] = field(default_factory=dict)  # Db2's, by image
+    ims: ims.Prepared | None = None  # the IMS database its programs use
     # The terminal translates what is typed to upper case: so an estate has
     # it that switches it off (SET TERMINAL UCTRANST).
     uctran: bool = False
@@ -583,7 +602,8 @@ def region(scanned: estate.Estate) -> Region:
     programs = sorted({e.name for e in scanned.csd if e.kind == "PROGRAM"})
     maps: dict[str, MapDef] = {}
     for f in scanned.library.files.values():
-        if f.made or "cpy-bms" in f.rel.lower().split("/"):
+        made = f.made and not f.rel.startswith("cics/")
+        if made or "cpy-bms" in f.rel.lower().split("/"):
             maps.update(map_defs(f.text, f.rel))
     for f in scanned.mapsets:
         with contextlib.suppress(bms.BmsError):  # one of another assembler's
@@ -751,13 +771,18 @@ def links(scanned: estate.Estate, name: str) -> list[str]:
 
 def _translated(
     scanned: estate.Estate, p: estate.Program, copies: Path, copied: dict[str, str]
-) -> tuple[Translation, list[str]]:
-    """The program translated, and its lines of ``SQL.TAB``; its copybooks
-    into ``copies``, columns past 72 blanked: the translated source is
-    compiled in variable format. Raises TranslationError and SqlError."""
+) -> tuple[Translation, dict[str, list[str]]]:
+    """The program translated, and its lines of ``SQL.TAB`` and ``DLI.TAB``;
+    its copybooks into ``copies``, columns past 72 blanked: the translated
+    source is compiled in variable format. Raises TranslationError, SqlError
+    and ImsError."""
 
     prepared = sql.prepare(scanned, p) if sql.uses(p) else None
-    text = prepared.source if prepared else strip_columns(p.source.text)
+    dli = ims.prepare(scanned, p) if ims.uses(p) else None
+    if prepared and dli:
+        raise ims.ImsError(f"{p.rel}: EXEC DLI and EXEC SQL in one program")
+    text = (prepared or dli).source if prepared or dli else ""
+    text = text or strip_columns(p.source.text)
     done = Translation(text, [], [])
     if any(e.kind == "CICS" for e in p.execs):
         done = translate(p.name, text, commarea(p), linked_to(scanned, p))
@@ -771,7 +796,8 @@ def _translated(
         (copies / name).write_text(strip_columns(source.text), encoding="latin-1")
     if prepared:
         sql.copybook_files(prepared, copies)
-    return done, prepared.table if prepared else []
+    tables = {"SQL.TAB": prepared.table if prepared else []}
+    return done, tables | {"DLI.TAB": dli.table if dli else []}
 
 
 def translated_source(
@@ -779,11 +805,11 @@ def translated_source(
 ) -> tuple[Path, Path]:
     """The program translated, and its copybooks, under ``work``, for cobc
     with ``sql.FLAGS`` and ``-I <copybooks>``: (source, copybook directory).
-    Raises TranslationError and SqlError."""
+    Raises TranslationError, SqlError and ImsError."""
 
     copies = work / "copy"
     copies.mkdir(parents=True, exist_ok=True)
-    for f in CICS.iterdir():
+    for f in [*CICS.iterdir(), *ims.IMS.iterdir()]:
         shutil.copyfile(f, copies / f.name)
     t, _ = _translated(scanned, p, copies, {})
     source = work / f"{p.name}.cbl"
@@ -801,7 +827,7 @@ class Build:
     def tables(self, run_dir: Path) -> None:
         """Put what the model reads the commands from in a run's directory."""
 
-        for name in ("CICS.TAB", "SQL.TAB"):
+        for name in ("CICS.TAB", "SQL.TAB", "DLI.TAB"):
             if (self.table.parent / name).exists():
                 shutil.copyfile(self.table.parent / name, run_dir / name)
 
@@ -822,13 +848,13 @@ def build(
     work = work.resolve()
     copies = work / "copy"
     copies.mkdir(parents=True, exist_ok=True)
-    for f in CICS.iterdir():
+    for f in [*CICS.iterdir(), *ims.IMS.iterdir()]:
         shutil.copyfile(f, copies / f.name)
     copied: dict[str, str] = {}
     sources: list[Path] = []
     translations: dict[str, Translation] = {}
     table: list[str] = []
-    statements: list[str] = []
+    statements: dict[str, list[str]] = {}
     seen: set[str] = set()
     queue = list(programs)
     while queue:
@@ -840,7 +866,8 @@ def build(
         if p is None:
             raise ValueError(f"{name} is not in the estate")
         t, found = _translated(scanned, p, copies, copied)
-        statements += found
+        for tab, lines in found.items():
+            statements.setdefault(tab, []).extend(lines)
         if t.commands:
             translations[name] = t
             table += t.table
@@ -871,9 +898,9 @@ def build(
         main_source(programs, linked, linkage, given_back), encoding="ascii"
     )
     (work / "CICS.TAB").write_text("\n".join(table) + "\n", encoding="latin-1")
-    if statements:
-        text = "\n".join(statements) + "\n"
-        (work / "SQL.TAB").write_text(text, encoding="latin-1")
+    for tab, lines in statements.items():
+        if lines:
+            (work / tab).write_text("\n".join(lines) + "\n", encoding="latin-1")
     flags = (
         "-std=ibm",
         *oracle.SIGN_FLAGS[sign],
@@ -907,12 +934,16 @@ class Input:
     start: tuple[str, bytes] | None = None
     # The containers a parent task gives its child: (channel, name, data).
     containers: list[tuple[str, str, bytes]] = field(default_factory=list)
+    # The transaction is begun without a terminal, with this data, as START or
+    # MQ's trigger monitor does.
+    data: bytes | None = None
 
 
 @dataclass
 class Session:
-    # CICS FILE name or Db2 table -> records, end to end; a file left out is
-    # not in the region, a table left out is stopped.
+    # CICS FILE name, Db2 table or IMS segment type -> records, end to end; a
+    # file left out is not in the region, a table left out is stopped, and
+    # without a segment type the database is not there.
     datasets: dict[str, bytes]
     inputs: list[Input]
     now: tuple[int, int, int, int, int, int] = (2022, 7, 19, 1, 2, 3)
@@ -927,6 +958,8 @@ class Session:
     # "ABEND" and the code its program abends with), or ("CHILD", which task
     # RUN TRANSID starts, "LATE", "SECERROR" or the code it abends with).
     faults: list[tuple[str, int, str]] = field(default_factory=list)
+    # The queue manager's local queues, with the messages on each.
+    queues: dict[str, list[mq.Message]] = field(default_factory=dict)
 
 
 def session_text(reg: Region, programs: list[str], s: Session) -> str:
@@ -940,7 +973,8 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
     if s.others:
         lines += [f"elsewhere {p}" for p in reg.programs if p not in programs]
     lines += [f"transaction {t} {p}" for t, p in sorted(reg.transactions.items())]
-    for name in sorted(s.datasets.keys() - reg.tables.keys()):
+    segments = {x.name for x in reg.ims.segments} if reg.ims else set()
+    for name in sorted(s.datasets.keys() - reg.tables.keys() - segments):
         f = reg.files[name]
         lines.append(f"dataset {name} {f.reclen} {f.keyoff} {f.keylen} {name}.IMG")
         lines += [f"recoverable {name}"] if f.recoverable else []
@@ -949,6 +983,8 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
     for name, t in sorted(reg.tables.items()):
         image = f"{name}.IMG" if name in s.datasets else "-"
         lines += t.definition(image).splitlines()
+    if reg.ims:
+        lines += ims.session_lines(reg.ims, segments & s.datasets.keys())
     if s.db2:
         lines.append(f"db2 {s.db2}")
     for command, n, how in s.faults:
@@ -964,8 +1000,12 @@ def session_text(reg: Region, programs: list[str], s: Session) -> str:
             f"field {m.name} {f.name} {f.l} {f.f} {f.i} {f.length} {f.justify}".strip()
             for f in m.fields
         ]
+    for queue, messages in sorted(s.queues.items()):
+        lines += [f"queue {queue}", *(m.line(queue) for m in messages)]
     for i in s.inputs:
-        if i.start:
+        if i.data is not None:
+            lines.append(f"begin {i.transid} {i.data.hex().upper() or '-'}")
+        elif i.start:
             program, commarea = i.start
             lines.append(f"start {program} {i.aid} {commarea.hex().upper() or '-'}")
         else:

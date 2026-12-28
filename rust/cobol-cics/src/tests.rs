@@ -585,3 +585,248 @@ fn a_map_is_typed_into_as_its_fields_and_the_terminal_are() {
         ]
     );
 }
+
+// ----------------------------------------------------------------------
+// MQ (mq.rs)
+// ----------------------------------------------------------------------
+
+fn od(queue: &str) -> [u8; mq::OD_LEN] {
+    let mut od = [b' '; mq::OD_LEN];
+    od[..12].copy_from_slice(b"OD  \0\0\0\x01\0\0\0\x01");
+    od[12..12 + queue.len()].copy_from_slice(queue.as_bytes());
+    od
+}
+
+fn md(kind: u8) -> [u8; mq::MD_LEN] {
+    let mut md = [0; mq::MD_LEN];
+    md[..8].copy_from_slice(b"MD  \0\0\0\x01");
+    md[15] = kind;
+    md[100..196].fill(b' ');
+    md
+}
+
+fn options<const N: usize>(id: &[u8; 4], value: i32) -> [u8; N] {
+    let mut out = [0; N];
+    out[..4].copy_from_slice(id);
+    out[7] = 1;
+    out[8..12].copy_from_slice(&value.to_be_bytes());
+    out
+}
+
+fn result(comp_code: i32, reason: i32) -> mq::Result {
+    mq::Result { comp_code, reason }
+}
+
+fn echoes(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let mut tm = [b'?'; 60];
+    assert_eq!(cics.retrieve(&mut tm), (resp::NORMAL, 56));
+    assert_eq!(&tm[54..], b"  ????"); // what is past its end stays
+    assert_eq!(cics.retrieve(&mut tm).0, resp::ENDDATA);
+    let (mut input, mut output) = (0, 0);
+    assert_eq!(cics.mqopen(1, &od("IN.Q"), 2, &mut input), result(2, 2018));
+    assert_eq!(cics.mqopen(0, &od("NO.Q"), 2, &mut input), result(2, 2085));
+    assert_eq!(input, -1);
+    assert_eq!(
+        cics.mqopen(0, &od("IN.Q"), 2 + 16 + 8192, &mut input),
+        result(0, 0)
+    );
+    assert_eq!(cics.mqopen(0, &od("OUT.Q"), 16, &mut output), result(0, 0));
+    let mut buffer = *b"........";
+    let mut length = 0;
+    let mut get = |cics: &mut Cics, options_: i32, hobj: i32| {
+        let mut gmo = options::<{ mq::GMO_LEN }>(b"GMO ", options_);
+        let mut got = md(8);
+        let r = cics.mqget(0, hobj, &mut got, &mut gmo, &mut buffer, &mut length);
+        (r, got, buffer, length)
+    };
+    assert_eq!(get(cics, 2, output).0, result(2, 2037));
+    // Longer than the buffer: it stays, whatever is asked, until truncation
+    // is accepted.
+    let (r, _, buffer, length) = get(cics, 2, input);
+    assert_eq!((r, &buffer, length), (result(1, 2080), b"LONGMESS", 11));
+    let (r, ..) = get(cics, 2 + 64, input);
+    assert_eq!(r, result(1, 2079));
+    // The next is shorter: what the buffer held past its end stays.
+    let (r, mut request, buffer, length) = get(cics, 2, input);
+    assert_eq!((r, &buffer, length), (result(0, 0), b"ABNGMESS", 2));
+    assert_eq!(&request[100..107], b"OUT.Q  ");
+    assert_eq!(get(cics, 1, input).0, result(2, 2033));
+    let mut pmo = options::<{ mq::PMO_LEN }>(b"PMO ", 2 + 32);
+    assert_eq!(
+        cics.mqput(0, input, &mut request, &mut pmo, b"X"),
+        result(0, 0)
+    );
+    // Not there for anyone before the syncpoint.
+    assert_eq!(get(cics, 4, input).0, result(2, 2033));
+    assert_eq!(cics.syncpoint(false), resp::NORMAL);
+    let (r, got, ..) = get(cics, 2, input);
+    assert_eq!((r, &got[48..72]), (result(0, 0), &request[48..72]));
+    assert_eq!(cics.syncpoint(true), resp::NORMAL);
+    let (r, got, ..) = get(cics, 4, input);
+    assert_eq!((r, got[99]), (result(0, 0), 1)); // backed out once
+    let mut pmo = options::<{ mq::PMO_LEN }>(b"PMO ", 4);
+    let blank = &mut md(1); // a request that names no queue for its answer
+    assert_eq!(
+        cics.mqput(0, output, blank, &mut pmo, b"X"),
+        result(2, 2027)
+    );
+    assert_eq!(
+        cics.mqput1(0, &od("OUT.Q"), &mut md(2), &mut pmo, b"Y  "),
+        result(0, 0)
+    );
+    assert_eq!(cics.mqclose(0, &mut output, 0), result(2, 2009)); // the session's fault
+    assert_eq!(cics.mqclose(0, &mut output, 0), result(0, 0));
+    assert_eq!(cics.mqclose(0, &mut output, 0), result(2, 2019));
+    cics.return_(None, b"")?;
+    Ok(())
+}
+
+#[test]
+fn a_task_answers_the_messages_it_was_begun_for() {
+    let tm = [&b"TM  \0\0\0\x01IN.Q"[..], &[b' '; 44]].concat();
+    let hex: String = tm.iter().map(|b| format!("{b:02X}")).collect();
+    let long = "4C4F4E474D455353414745";
+    let cics = run(
+        session(&format!(
+            "queue IN.Q\nqueue OUT.Q\nmessage IN.Q 8 - - - {}\n\
+             message IN.Q 1 41 42 4F55542E51 4142\nfault MQCLOSE 1 2009\nbegin T001 {hex}\n",
+            &long[..22]
+        )),
+        &|n| (n == "ONE").then_some(echoes as Program),
+    );
+    let log = rec(&cics);
+    assert!(
+        log[0].starts_with("task 1 T001 ONE data=\"TM  \\x00"),
+        "{}",
+        log[0]
+    );
+    let left: Vec<_> = log.iter().filter(|l| l.starts_with("left on")).collect();
+    assert_eq!(left.len(), 1);
+    assert!(left[0].ends_with("data=\"Y\" length=3"), "{}", left[0]);
+}
+
+const SHOP: &str = "\
+dli psb SHOP
+dli segment BUYER 4 NO 0 2
+dli segment ORDER 3 NO 0 1
+dli pcb db SHOPDB AP
+dli image BUYER B
+dli image ORDER O
+recoverable F
+";
+
+/// A session on `SHOP`'s database: buyers A1 and B2, B2 with orders 1 and 2.
+fn shop(extra: &str) -> Session {
+    let text = format!(
+        "now 2022 07 19 01 02 03\nprogram ONE\ntransaction T001 ONE\n\
+         dataset F 4 0 1 F\n{SHOP}{extra}input T001 ENTER\n"
+    );
+    let image = |file: &str| {
+        Ok(match file {
+            "B" => b"A1anB2bo".to_vec(),
+            "O" => b"B21cuB22te".to_vec(),
+            _ => b"1one".to_vec(),
+        })
+    };
+    Session::parse(&text, &image).unwrap()
+}
+
+fn of(cics: &Cics, name: &str) -> String {
+    let found = cics.datasets().into_iter().find(|(n, _)| n == name);
+    String::from_utf8(found.unwrap().1).unwrap()
+}
+
+fn buys(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let (buyer, order) = (Ssa::of("BUYER", b"B2"), Ssa::all("ORDER"));
+    let mut area = [0; 4];
+    assert_eq!(cics.term(), *b"TG");
+    assert_eq!(cics.schd(b"OTHER"), *b"TA");
+    assert_eq!(cics.schd(b"SHOP    "), *b"  ");
+    assert_eq!(cics.schd(b"SHOP"), *b"TC");
+    assert_eq!(
+        cics.dli("GU", 1, std::slice::from_ref(&buyer), &mut area)?,
+        *b"  "
+    );
+    assert_eq!(&area, b"B2bo");
+    assert_eq!(
+        cics.dli("GNP", 1, std::slice::from_ref(&order), &mut area)?,
+        *b"  "
+    );
+    assert_eq!(
+        cics.dli(
+            "REPL",
+            1,
+            std::slice::from_ref(&order),
+            &mut b"1CU".to_vec()
+        )?,
+        *b"  "
+    );
+    assert_eq!(cics.write(b"F", b"2", b"2two"), resp::NORMAL);
+    // TERM ends the unit of work, for the file too, and the PSB.
+    assert_eq!(cics.term(), *b"  ");
+    assert_eq!(cics.write(b"F", b"3", b"3thr"), resp::NORMAL);
+    assert_eq!(cics.schd(b"SHOP"), *b"  ");
+    let path = [buyer.clone(), order.clone()];
+    assert_eq!(cics.dli("ISRT", 1, &path, &mut b"3mi".to_vec())?, *b"  ");
+    assert_eq!(cics.syncpoint(true), resp::NORMAL);
+    assert_eq!(cics.schd(b"SHOP"), *b"  "); // the rollback took the PSB
+    assert_eq!(cics.dli("GU", 1, &[buyer], &mut area)?, *b"BA");
+    cics.dli("GNP", 1, &[order], &mut area)?;
+    unreachable!("no GU, no parentage: GP, which no program gets");
+}
+
+#[test]
+fn dli_shares_the_tasks_unit_of_work() {
+    let cics = run(shop("fault DLI.GU 2 BA\n"), &|_| Some(buys as Program));
+    let log = rec(&cics);
+    assert!(log.contains(&"DLI.GU BUYER key=\"B2\" status=ok".to_string()));
+    assert!(log.contains(&"DLI.REPL ORDER from=\"1CU\" status=ok".to_string()));
+    let end = &log[log.len() - 2..];
+    assert_eq!(
+        end,
+        ["DLI.GNP ORDER status=GP", "task 1 abended: ABEND DHGP"]
+    );
+    assert_eq!(of(&cics, "ORDER"), "B21CUB22te");
+    assert_eq!(of(&cics, "F"), "1one2two");
+}
+
+fn hurries(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    cics.dli("GU", 1, &[Ssa::of("BUYER", b"B2")], &mut [0; 4])?;
+    unreachable!("no PSB");
+}
+
+#[test]
+fn a_command_needs_a_psb_and_its_database() {
+    let cics = run(shop(""), &|_| Some(hurries as Program));
+    assert_eq!(rec(&cics).last().unwrap(), "task 1 abended: ABEND DHTH");
+    fn gets(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+        cics.schd_or_abend(b"SHOP")?;
+        cics.dli("GU", 1, &[Ssa::of("BUYER", b"B2")], &mut [0; 4])?;
+        unreachable!("no database");
+    }
+    let mut without = shop("");
+    without.dli.images.clear();
+    let cics = run(without, &|_| Some(gets as Program));
+    assert_eq!(rec(&cics).last().unwrap(), "task 1 abended: ABEND DHBA");
+    let cics = run(shop("fault DLI.SCHD 1 TE\n"), &|_| Some(gets as Program));
+    assert_eq!(rec(&cics).last().unwrap(), "task 1 abended: ABEND DHTE");
+}
+
+fn stamps(cics: &mut Cics, _: &[u8]) -> Result<(), Abend> {
+    let (mut day, mut time, mut ms) = ([0; 6], [0; 6], [0; 4]);
+    for n in 1..3_u32 {
+        let _ = cics.asktime(&mut [0; 8]);
+        let _ = cics.formattime_yy(("YYDDD", &mut day), Some(&mut time), Some(&mut ms));
+        assert_eq!((&day, &time), (b"22200 ", b"010203"));
+        assert_eq!(ms, n.to_be_bytes());
+    }
+    let _ = cics.formattime_yy(("YYMMDD", &mut day), None, None);
+    assert_eq!(&day, b"220719");
+    cics.return_(None, b"")
+}
+
+#[test]
+fn milliseconds_tell_two_times_apart() {
+    let cics = run(shop(""), &|_| Some(stamps as Program));
+    assert_eq!(rec(&cics).last().unwrap(), "end of input");
+}

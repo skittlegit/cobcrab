@@ -1,0 +1,30 @@
+//! One module per record, from `cobcrab.records`.
+
+pub mod account_record;
+pub mod card_xref_record;
+pub mod customer_record;
+pub mod error_log_record;
+pub mod mqm_constants;
+pub mod mqm_get_message_options;
+pub mod mqm_md_reply;
+pub mod mqm_md_request;
+pub mod mqm_od_reply;
+pub mod mqm_od_request;
+pub mod mqm_put_message_options;
+pub mod mqm_trigger_data;
+pub mod pending_auth_details;
+pub mod pending_auth_request;
+pub mod pending_auth_response;
+pub mod pending_auth_summary;
+pub mod w01_bufflen;
+pub mod w01_datalen;
+pub mod w01_get_buffer;
+pub mod w01_hconn_request;
+pub mod w01_hobj_request;
+pub mod w02_bufflen;
+pub mod w02_datalen;
+pub mod w02_hconn_reply;
+pub mod w02_put_buffer;
+pub mod ws_ims_variables;
+pub mod ws_switches;
+pub mod ws_variables;

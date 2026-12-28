@@ -66,7 +66,7 @@ impl Spec {
         self.name == "FILLER" || self.name.starts_with("FILLER(")
     }
 
-    fn range(&self) -> std::ops::Range<usize> {
+    pub fn range(&self) -> std::ops::Range<usize> {
         self.offset..self.offset + self.len
     }
 
@@ -330,6 +330,22 @@ pub struct Stored {
 }
 
 impl Stored {
+    /// The signed DISPLAY item libcob puts a signed COMP-3 one in on the way to a
+    /// numeric-edited item, whatever its bytes are: each half byte and `0`, so
+    /// that 10 is `:`, except in the last digit, where it is 0. Only a last
+    /// half of D is a minus. Measured (`tests/edited.txt`).
+    pub fn unpacked(bytes: &[u8], from: Pic) -> Stored {
+        let pic = Pic::new(from.int_digits, from.scale, true, Usage::Display)
+            .with_sign_style(from.sign_style);
+        let halves = bytes.iter().flat_map(|b| [b >> 4, b & 0x0F]);
+        let mut halves: Vec<u8> = halves.map(|h| b'0' + h).collect();
+        let negative = halves.pop() == Some(b'0' + 0x0D);
+        let mut bytes = halves.split_off(halves.len() - pic.byte_len());
+        let last = bytes.last_mut().expect("an item has a digit");
+        *last = cobol_decimal::punch(*last, negative, pic.sign_style);
+        Stored { bytes, pic }
+    }
+
     /// What cobc's comparisons with a literal read in an unsigned whole
     /// item whatever its bytes are (a commarea another program filled can
     /// hold anything): the low half of each byte is its digit, 10 to 15
@@ -426,6 +442,16 @@ pub fn stored(record: &[u8], spec: &Spec) -> Stored {
     Stored {
         bytes: record[spec.range()].to_vec(),
         pic: zoned_pic(spec),
+    }
+}
+
+/// A signed COMP-3 item, for a MOVE to a numeric-edited one ([`Stored::unpacked`]).
+pub fn unpacked(record: &[u8], spec: &Spec) -> Stored {
+    match spec.kind {
+        Kind::Numeric(pic) if pic.usage == Usage::Comp3 && pic.signed => {
+            Stored::unpacked(&record[spec.range()], pic)
+        }
+        _ => unreachable!("{} is not a signed COMP-3 item", spec.name),
     }
 }
 

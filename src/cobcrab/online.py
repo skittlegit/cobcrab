@@ -46,7 +46,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import cics, cover, estate, oracle, sql
+from . import cics, cover, estate, ims, mq, oracle, sql
 from .copybook import Field, Layout
 from .program import (
     SERVICES,
@@ -61,6 +61,8 @@ from .program import (
 from .scenarios import Values
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from .changes import Change
 
 SESSIONS = 24  # random sessions before exploring
@@ -117,6 +119,9 @@ class Context:
     # The containers it GETs, a child task: the channel, the name, and the
     # record each is read into.
     containers: list[tuple[str, str, Layout]] = field(default_factory=list)
+    # The queues it names, and what it takes a message for.
+    queues: list[str] = field(default_factory=list)
+    messages: mq.Form | None = None
 
 
 class _Values(Values):
@@ -279,6 +284,7 @@ _FAULTS = {
     "PUT": ["CHANNELERR", "CONTAINERERR"],
     "GET": ["CHANNELERR", "CONTAINERERR", "LENGERR"],
     "FETCH": ["INVREQ"],
+    "RETRIEVE": ["ENDDATA", "IOERR", "LENGERR"],
 }
 # These fail for a reason outside the program: without RESP, the abend is all
 # that comes of it.
@@ -324,10 +330,13 @@ def _faults(
             out[name] += labels[name] * len(out[name])
     if any(c.name == "RUN" for c in commands):
         out["CHILD"] = _CHILD
+    out |= {name: how for name, how in mq.FAULTS.items() if name in spec.calls}
     if codes and spec.links:
         out["LINK"] += [f"ABEND {code}" for code in [*codes, "AICA"]]
     if spec.sql:
         out["SQL"] = _SQL_FAULTS
+    if spec.ims:
+        out |= ims.online_faults(spec.ims)
     return out
 
 
@@ -351,7 +360,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     assert program is not None
     region = cics.region(scanned)
     values = {d.name: d.value for d in program.data if d.value}
-    text = cics_text(program, spec.sql)
+    text = cics_text(program, spec.translated)
     t = cics.translate(spec.name, text, cics.commarea(program))
     datasets: dict[str, Layout | None] = {}
     maps: list[cics.MapDef] = []
@@ -404,15 +413,20 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         sorted({v for found in tested.values() for v in found}),
     )
     asked = {c.name for c in t.commands if c.has("RESP")} | set(_labels(t.commands))
+    asked |= set(mq.FAULTS)
     handled = {k: v for k, v in faults.items() if k in asked or k not in _ABEND_ONLY}
     # A Db2 table is a file of its rows, by its primary key.
     tables = {t.short: t for t in (spec.sql.tables if spec.sql else [])}
+    dli = spec.ims
+    complements = False
     # The programs it LINKs to run in its sessions, on their files and tables.
     for below in cics.links(scanned, spec.name):
         theirs = context(scanned, of(scanned, below))
         for name, layout in theirs.datasets.items():
             datasets[name] = datasets.get(name) or layout
         tables |= theirs.region.tables
+        dli = dli or theirs.region.ims
+        complements = complements or theirs.complements
         faults = theirs.faults | faults
         handled = theirs.handled | handled
     rows = {
@@ -420,6 +434,15 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         for name, t in tables.items()
     }
     datasets |= {name: t.layout for name, t in tables.items()}
+    if dli:  # a segment type is one too, the dependent's by its root's key first
+        root, child = dli.segments
+        for s, start, length in (
+            (root, root.start, root.key_len),
+            (child, 0, root.key_len + child.key_len),
+        ):
+            layout = dli.layouts[s.name]
+            rows[s.name] = cics.FileDef(s.name, s.name, layout.length, start, length)
+            datasets[s.name] = layout
     # The session names only the maps the program receives: SEND MAP
     # needs no definition, the model logs the output area as it is.
     region = cics.Region(
@@ -431,6 +454,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
         paths,
         [p for p in region.programs if scanned.program(p)],
         tables,
+        dli,
         region.uctran,
     )
     # The symbolic map declares every field; the procedure names those used.
@@ -455,7 +479,8 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
     counts = Counter(v for found in compared.values() for v in found)
     common = {v for v, n in counts.items() if n > max(3, len(compared) / 2)}
     lengths = {f"{f.name}I": f.length for m in maps for f in m.fields}
-    commarea = _commarea(program, spec, passed)
+    messages = mq.form(procedure, spec.records) if "MQGET" in spec.calls else None
+    commarea = messages.layouts if messages else _commarea(program, spec, passed)
     leaves = sorted({x.base for part in commarea for x in _leaves(part)})
     passes = compared_literals(program.tokens, spec.records, leaves, moves=2)
     return Context(
@@ -477,7 +502,7 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
             ([(name[:-1], length) for name, length in parts], values)
             for parts, values in joined(program.tokens, spec.records, lengths)
         ],
-        complements=any(re.fullmatch("9{6,}", w) for w in words),
+        complements=complements or any(re.fullmatch("9{6,}", w) for w in words),
         rows=in_rows,
         faults=faults,
         handled=handled,
@@ -490,6 +515,8 @@ def context(scanned: estate.Estate, spec: ProgramSpec) -> Context:
             }
         ),
         containers=containers,
+        queues=mq.queues(program.tokens) if set(mq.CALLS) & set(spec.calls) else [],
+        messages=messages,
     )
 
 
@@ -514,6 +541,10 @@ def _records(ctx: Context, values: Values, rng: random.Random) -> dict[str, byte
                 row = bytes(rng.choice(b"ABC0123 ") for _ in range(f.reclen))
             else:
                 row = values.record(layout, f.reclen)
+                if ctx.region.ims and name == ctx.region.ims.segments[1].name:
+                    area = bytearray(row)
+                    _stamped(ctx, area, layout, values, rng)
+                    row = bytes(area)
             key = row[f.keyoff : f.keyoff + f.keylen]
             if not f.keylen:  # a table without a key keeps every row
                 key = b"%06d" % n
@@ -524,7 +555,31 @@ def _records(ctx: Context, values: Values, rng: random.Random) -> dict[str, byte
                 row = row[: f.keyoff] + key + row[f.keyoff + f.keylen :]
             rows.setdefault(key, row)
         out[name] = b"".join(rows[k] for k in sorted(rows))
+    _under(ctx, out, rng)
     return out
+
+
+def _under(ctx: Context, datasets: dict[str, bytes], rng: random.Random) -> None:
+    """Give the dependents of an IMS database roots it has: most of them one
+    root's, for a list to have more than a page of."""
+
+    if ctx.region.ims is None:
+        return
+    root, child = ctx.region.ims.segments
+    roots, rows = datasets.get(root.name), datasets.get(child.name)
+    if not roots or not rows:
+        return
+    keys = [
+        roots[i + root.start : i + root.start + root.key_len]
+        for i in range(0, len(roots), root.length)
+    ]
+    first, n = rng.choice(keys), root.key_len + child.length
+    moved = {}
+    for i in range(0, len(rows), n):
+        key = first if rng.random() < 0.7 else rng.choice(keys)
+        row = key + rows[i + root.key_len : i + n]
+        moved.setdefault(row[: root.key_len + child.key_len], row)
+    datasets[child.name] = b"".join(moved[k] for k in sorted(moved))
 
 
 def _held(ctx: Context, datasets: dict[str, bytes]) -> list[list[bytes]]:
@@ -609,6 +664,8 @@ def _found(events: list[str]) -> int:
             r"SQL SELECT (?!COUNT).* FROM (?!SYSIBM)(\S+).* sqlcode=(-?\d+)$", e
         ):
             last[m[1]] = m[2] == "0"
+        elif m := re.match(r"DLI\.GU (\S+) .*status=(\w+)$", e):
+            last[m[1]] = m[2] == "ok"
     return len(last) if last and all(last.values()) else 0
 
 
@@ -618,7 +675,7 @@ def _just_read(events: list[str]) -> bool:
 
     last = max((n for n, e in enumerate(events) if e.startswith("task ")), default=0)
     return any(
-        e.startswith(("READ ", "SQL SELECT ")) and "SYSIBM." not in e
+        e.startswith(("READ ", "SQL SELECT ", "DLI.G")) and "SYSIBM." not in e
         for e in events[last:]
     )
 
@@ -814,21 +871,12 @@ def _dated(area: bytearray, layout: Layout, rng: random.Random) -> None:
             area[x.offset : x.offset + x.length] = b"%0*d" % (x.length, date[part])
 
 
-def _linked(
-    ctx: Context,
-    held: list[list[bytes]],
-    values: Values,
-    rng: random.Random,
-    inputs: list[cics.Input],
+def _stamped(
+    ctx: Context, area: bytearray, layout: Layout, values: Values, rng: random.Random
 ) -> None:
-    """One more LINK to the program: with a commarea of its own, mostly with
-    the dates and times one has, or with one of those before it, a field
-    changed now and then."""
+    """Mostly the dates and times a record has: YYMMDD, and HHMMSS with its
+    thousandths, as its complement where the program keeps it so."""
 
-    before = [i.start[1] for i in inputs if i.start]
-    fresh = _passed(ctx, held, values, rng)
-    [layout] = ctx.commarea
-    area = bytearray(fresh)
     for x in _leaves(layout):
         size = x.pic.int_digits if x.pic else x.length
         if size < 6 or rng.random() < 0.1:
@@ -846,6 +894,24 @@ def _linked(
             continue
         end = x.offset + x.length
         area[x.offset : end] = values.encode(x, int(text)) if x.pic else text.encode()
+
+
+def _linked(
+    ctx: Context,
+    held: list[list[bytes]],
+    values: Values,
+    rng: random.Random,
+    inputs: list[cics.Input],
+) -> None:
+    """One more LINK to the program: with a commarea of its own, mostly with
+    the dates and times one has, or with one of those before it, a field
+    changed now and then."""
+
+    before = [i.start[1] for i in inputs if i.start]
+    fresh = _passed(ctx, held, values, rng)
+    [layout] = ctx.commarea
+    area = bytearray(fresh)
+    _stamped(ctx, area, layout, values, rng)
     if before and rng.random() < 0.6:
         area = bytearray(rng.choice(before))
         if rng.random() < 0.6:
@@ -1054,10 +1120,12 @@ def random_session(ctx: Context, rng: random.Random, sign: str) -> cics.Session:
 
 
 def _possible(ctx: Context, s: cics.Session) -> cics.Session:
-    """The session with tables Db2 could hold."""
+    """The session with tables Db2 could hold, and a database IMS could."""
 
     if ctx.region.tables:
         s.datasets = sql.valid(list(ctx.region.tables.values()), s.datasets)
+    if ctx.region.ims:
+        s.datasets = ims.possible(ctx.region.ims, s.datasets)
     return s
 
 
@@ -1092,7 +1160,7 @@ def _command(event: str) -> str:
     bare = re.sub(r'(?:\s\w+=)?"(?:[^"\\]|\\.)*"', "", event)
     # A child task and its channel are numbered as they start.
     bare = re.sub(r"\b(CHILD|REPLY)\d+", r"\1", bare)
-    return re.sub(r"(?<![\w-])(?<!sqlcode=)-?\d[\d.]*(?!\w)", "", bare)
+    return re.sub(r"(?<![\w-])(?<!sqlcode=)(?<!reason=)-?\d[\d.]*(?!\w)", "", bare)
 
 
 def failed(
@@ -1112,7 +1180,7 @@ def failed(
             # RETURN without TRANSID does not fail.
             if command in ctx.faults and event != "RETURN":
                 given[command] += 1
-                at = (before, re.split(" resp=| sqlcode=", said)[0])
+                at = (before, re.split(" resp=| sqlcode=| compcode=| status=", said)[0])
                 if at not in where or size[k] < size[where[at][0]]:
                     where[at] = (k, command, given[command])
             before = said
@@ -1224,6 +1292,7 @@ def odd(
                     s = given(s, k, area[:at] + value + area[end:])
                 out.append(s)
         base += layout.length
+    out += _odd_messages(ctx, kept, tries, rng)
     fit = [k for k in sorted(sound) if passed(kept[k], 2)]
     if ctx.spec.given_back and fit:  # a LINK with less than the program knows
         for size in (0, rng.randrange(1, base)):
@@ -1246,6 +1315,41 @@ def odd(
                     span = slice(row + x.offset, row + end)
                     rows[span] = _odd(x, bytes(rows[span]), rng)[kind]
                 out.append(replace(s, datasets=s.datasets | {file: bytes(rows)}))
+    return out
+
+
+def _odd_messages(
+    ctx: Context,
+    kept: list[cics.Session],
+    tries: Callable[[Field, list[int]], list[tuple[int, cics.Session]]],
+    rng: random.Random,
+) -> list[cics.Session]:
+    """The same of the numbers in its messages, if they are a record, and of
+    each once more with only its first byte none (X17)."""
+
+    if ctx.messages is None or ctx.messages.parts:
+        return []
+    queue = f"{ctx.transids[0]}.REQUEST"
+    out = []
+    base = 0
+    for layout in ctx.messages.layouts:
+        for x in _numbers(layout):
+            at, end = base + x.offset, base + x.offset + x.length
+
+            def holds(s: cics.Session, end: int = end) -> bool:
+                return any(len(m.data) >= end for m in s.queues.get(queue, []))
+
+            chosen = tries(x, [k for k, s in enumerate(kept) if holds(s)])
+            for kind, s in [*chosen, *((-1, s) for _, s in chosen[:1])]:
+                found = []
+                for m in s.queues[queue]:
+                    value = m.data[at:end]
+                    if len(m.data) >= end:
+                        cut = rng.choice([b"\0", b"\xff"]) + value[1:]
+                        value = cut if kind < 0 else _odd(x, value, rng)[kind]
+                    found.append(replace(m, data=m.data[:at] + value + m.data[end:]))
+                out.append(replace(s, queues=s.queues | {queue: found}))
+        base += layout.length
     return out
 
 
@@ -1312,6 +1416,8 @@ def _random_session(ctx: Context, rng: random.Random, sign: str) -> cics.Session
             inputs.append(_child(ctx, held, values, rng))
         failing = _failures(ctx, rng) if rng.random() < 0.5 else []
         return cics.Session(datasets, inputs, faults=failing)
+    if ctx.messages:
+        return _queued(ctx, datasets, held, values, rng)
     if ctx.spec.given_back:
         for _ in range(rng.randint(1, 4)):
             _linked(ctx, held, values, rng, inputs)
@@ -1338,6 +1444,111 @@ def _random_session(ctx: Context, rng: random.Random, sign: str) -> cics.Session
     return cics.Session(datasets, inputs, others=others, db2=db2, faults=failing)
 
 
+def _message(
+    ctx: Context, held: list[list[bytes]], values: Values, rng: random.Random
+) -> mq.Message:
+    """A request: what the program takes a message for, now and then cut
+    short, longer than the program has room for, empty or some text."""
+
+    assert ctx.messages is not None
+    data = ctx.messages.message(_passed(ctx, held, values, rng)).rstrip()
+    roll = rng.random()
+    if roll < 0.05:
+        data = data[: rng.randrange(len(data) + 1)]
+    elif roll < 0.1:
+        data = data.ljust(rng.choice([500, 501, 1000, 1001, 1500]))
+    elif roll < 0.12:
+        data = rng.choice([b"", b"HELLO"])
+    reply = rng.choice([*ctx.queues, f"{ctx.transids[0]}.REPLY"])
+    kind = rng.choice([mq.REQUEST] * 4 + [mq.DATAGRAM])
+    if kind == mq.DATAGRAM and rng.random() < 0.5:
+        reply = ""
+    ids = [bytes(rng.choices(b"ABCDEF0123456789", k=24)) for _ in range(2)]
+    return mq.Message(kind, ids[0], rng.choice([b"", ids[1]]), reply, data)
+
+
+def _begun(ctx: Context, rng: random.Random) -> cics.Input:
+    """The transaction as MQ's trigger monitor begins it; now and then for a
+    queue that is not there, with nothing or half a message, or typed at a
+    terminal."""
+
+    transid = rng.choice(ctx.transids)
+    data = mq.trigger(f"{ctx.transids[0]}.REQUEST", transid)
+    roll = rng.random()
+    if roll < 0.03:
+        return cics.Input(transid)
+    if roll < 0.06:
+        data = mq.trigger("NO.SUCH.QUEUE", transid)
+    elif roll < 0.09:
+        data = rng.choice([b"", data[:56], data + b"MORE"])
+    return cics.Input(transid, data=data)
+
+
+def _queued(
+    ctx: Context,
+    datasets: dict[str, bytes],
+    held: list[list[bytes]],
+    values: Values,
+    rng: random.Random,
+) -> cics.Session:
+    """Messages on the queue the program is begun for, and one task or a few."""
+
+    queues = {name: [] for name in [*ctx.queues, f"{ctx.transids[0]}.REPLY"]}
+    if rng.random() < 0.05:
+        del queues[rng.choice(sorted(queues))]
+    count = rng.choice([0, 1, 1, 2, 3, 5])
+    queues[f"{ctx.transids[0]}.REQUEST"] = [
+        _message(ctx, held, values, rng) for _ in range(count)
+    ]
+    inputs = [_begun(ctx, rng) for _ in range(rng.choice([1, 1, 1, 2, 3]))]
+    failing = _failures(ctx, rng) if rng.random() < 0.3 else []
+    return cics.Session(
+        datasets, inputs, _now(rng), db2=_db2(ctx, rng), faults=failing, queues=queues
+    )
+
+
+def _requeued(
+    ctx: Context,
+    parent: cics.Session,
+    rng: random.Random,
+    sign: str,
+    events: list[str],
+) -> cics.Session:
+    """A copy of a session with messages with one thing changed: a record a
+    message asks for is there, a message, a task, a queue, or what fails."""
+
+    values = _Values(rng, sign, ctx.spec.literals)
+    held = _held(ctx, parent.datasets)
+    asked = _asked(ctx, events)
+    queues = {name: [*found] for name, found in parent.queues.items()}
+    requests = queues.setdefault(f"{ctx.transids[0]}.REQUEST", [])
+    roll = rng.random()
+    if asked and roll < 0.35:
+        datasets = dict(parent.datasets)
+        _supply(ctx, datasets, rng.choice(asked), values, rng)
+        return replace(parent, datasets=datasets)
+    if roll < 0.6:
+        fresh = _message(ctx, held, values, rng)
+        if requests and rng.random() < 0.6:
+            requests[rng.randrange(len(requests))] = fresh
+        elif len(requests) > 1 and rng.random() < 0.3:
+            requests.pop(rng.randrange(len(requests)))
+        else:
+            requests.append(fresh)
+        return replace(parent, queues=queues)
+    if roll < 0.75:
+        return replace(parent, faults=_refailed(ctx, parent.faults, rng, events))
+    if roll < 0.8:
+        name = rng.choice([*ctx.queues, f"{ctx.transids[0]}.REPLY"])
+        if queues.pop(name, None) is None:
+            queues[name] = []
+        return replace(parent, queues=queues)
+    if roll < 0.87:
+        inputs = [*parent.inputs, _begun(ctx, rng)]
+        return replace(parent, inputs=inputs[-3:])
+    return _change(ctx, parent, rng, sign, events)
+
+
 def mutate(
     ctx: Context,
     parent: cics.Session,
@@ -1356,6 +1567,10 @@ def mutate(
         if rng.random() < 0.5:
             return replace(s, faults=_refailed(ctx, s.faults, rng, events))
         return replace(s, inputs=fresh.inputs, datasets=fresh.datasets)
+    if ctx.messages:
+        for _ in range(rng.choice([1, 1, 2])):
+            s = _requeued(ctx, s, rng, sign, events)
+        return _possible(ctx, s)
     if ctx.spec.given_back:
         for _ in range(rng.choice([1, 1, 2])):
             s = _relinked(ctx, s, rng, sign, events)
@@ -1508,6 +1723,7 @@ _QUERY = re.compile(
     r"SQL (?:OPEN (?P<cursor>[\w-]+) FOR )?(?:SELECT|UPDATE|DELETE)\b.*?"
     r"\b(?:FROM|UPDATE) (?P<table>[\w.]+).* WHERE (?P<where>.*) sqlcode=(?P<code>\S+)"
 )
+_SEGMENT = re.compile(r'DLI\.G\w+ (\w+)(?: key="(.*?)")? status=(\w+)$')
 _EQUAL = re.compile(r'([\w.]+) = (?:"((?:[^"\\]|\\.)*)"|(-?[\d.]+))')
 
 
@@ -1523,13 +1739,22 @@ def _shown(text: str) -> bytes:
 
 def _asked(ctx: Context, events: list[str]) -> list[tuple[str, dict[str, object]]]:
     """What the original looked for in vain: a file and a key ("": all of
-    it), or a table and what its columns must equal."""
+    it, or its start), or a table and what its columns must equal."""
 
     out: list[tuple[str, dict[str, object]]] = []
     empty = {e.split()[2] for e in events if re.match(r"SQL FETCH .*=100$", e)}
+    root = b""  # the key of the IMS segment it is under
     for e in events:
         if m := _READ.match(e):
             out.append((m[1], {"": _shown(m[2])}))
+        elif m := _SEGMENT.match(e):
+            key = _shown(m[2] or "")
+            if e.startswith("DLI.GNP"):
+                key = root + key
+            elif m[3] == "ok":
+                root = key
+            if m[3] == "GE":
+                out.append((m[1], {"": key}))
         elif m := _QUERY.match(e):
             if m["cursor"] and m["cursor"] not in empty:
                 continue
@@ -1558,18 +1783,26 @@ def _supply(
     if layout is None:
         return
     table = ctx.region.tables.get(name)
+    segments = ctx.region.ims.segments if ctx.region.ims else []
+    under = bool(segments) and name == segments[1].name
+    if under and segments[0].name in datasets:
+        keys = {"": next(iter(wanted.values()))}
+        wanted = keys if keys[""] else wanted
     spans = {x.base: x for x in layout.fields()}
     data = datasets.get(name, b"")
     rows = [data[i : i + f.reclen] for i in range(0, len(data), f.reclen)]
     held = {r[f.keyoff : f.keyoff + f.keylen] for r in rows}
-    for n in range(rng.choice([1, 1, 2, 5, 25]) if table else 1):
+    for n in range(rng.choice([1, 1, 2, 5, 25]) if table or under else 1):
         row = bytearray(values.record(layout, f.reclen))
-        if n and f.keylen:  # another row: the key's end tells them apart
+        # Another row: the key's end tells them apart.
+        if n and f.keylen and not under:
             end = f.keyoff + f.keylen
             row[end - 3 : end] = f"{n:03d}".encode()
         for column, value in wanted.items():
             if not column:
-                row[f.keyoff : f.keyoff + f.keylen] = value
+                # The first has all of the key asked for, the rest its root's.
+                part = value[: segments[0].key_len] if under and n else value
+                row[f.keyoff : f.keyoff + len(part)] = part
             elif x := spans.get(column.replace("_", "-")):
                 if x.pic is not None:
                     value = values.encode(
@@ -1642,6 +1875,8 @@ def _change(
     kinds += ["echo", "echo", "echo", "passed", "passed", "others"]
     if ctx.spec.given_back:
         kinds, shown = ["field", "field", "files", "drop", "passed", "passed"], []
+    if ctx.messages:
+        kinds, shown = ["field", "field", "files"], []
     how = rng.choice(kinds)
     roll = rng.random()
     if roll < 0.15:
@@ -1762,7 +1997,14 @@ def _change(
         )
     elif how == "drop" and len(inputs) > 1:
         del inputs[rng.randint(1, len(inputs) - 1)]
-    return cics.Session(datasets, inputs, parent.now, others, db2, failing)
+    return replace(
+        parent,
+        datasets=datasets,
+        inputs=inputs,
+        others=others,
+        db2=db2,
+        faults=failing,
+    )
 
 
 def sessions(
@@ -2886,8 +3128,29 @@ original's in its build, their ports in this one's. Port them first.
   not: an abend is no condition of LINK. An exit of this program then gets
   it, as one of its own.
 """
+    if set(mq.CALLS) & set(spec.calls):
+        out += """
+## MQ
+
+MQ's calls run on a model of a queue manager (`cobol_cics::mq`, which says what
+it is written from), on the queues and messages the session has:
+`self.cics.mqopen`, `mqclose`, `mqget`, `mqput` and `mqput1`. Each logs what it
+was given and returns `comp_code` and `reason`, which the original has in its
+CompCode and Reason items.
+
+- Give them the record's own bytes, 01 level and all: `MQOD`, `MQMD`, `MQGMO`
+  and `MQPMO` are read and written where IBM has their fields.
+- The buffer is as long as BufferLength says. MQGET leaves what is past a shorter
+  message's end as it was, and so must the port.
+- A MQMD keeps what MQGET put in it until the program changes it: a reply put
+  with the same one carries the request's MsgType, Expiry and ReplyToQ.
+- `self.cics.retrieve(&mut area)` is RETRIEVE: its RESP and the data's length.
+- Some sessions make a call fail with a reason of the queue manager's.
+"""
     # DSNTIAC is Db2's: ``scaffold.sql_md`` has it.
-    services = [c for c in spec.calls if c in SERVICES and c != "DSNTIAC"]
+    services = [
+        c for c in spec.calls if c in SERVICES and c not in {"DSNTIAC", *mq.CALLS}
+    ]
     for name in services:
         out += f"""
 ## CALL '{name}'

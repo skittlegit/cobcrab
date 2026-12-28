@@ -28,6 +28,10 @@ RUNNABLE = {
     "CBTRN03C",
     "COBSWAIT",
     "COBTUPDT",  # its Db2 tables on the model (X9)
+    "CBPAUP0C",  # and these their IMS database (X18)
+    "DBUNLDGS",
+    "PAUDBLOD",
+    "PAUDBUNL",
 }
 COBC_REJECTS = {"CBEXPORT", "CBIMPORT", "CBSTM03A"}
 
@@ -177,13 +181,11 @@ def test_oracle_helpers_fit_fixed_format():
 
 @needs_corpus
 def test_online_programs_run_on_the_cics_model():
-    # X1: a CICS-only program the translator takes is not blocked by CICS;
-    # one with EXEC CICS it cannot take is.
-    spec = program.load(scaffold.CARDDEMO, "COSGN00C")
-    assert spec.online and spec.blockers == []
-    coacct = program.load(scaffold.CARDDEMO, "COACCT01")
-    assert not coacct.online
-    assert any("EXEC CICS" in b or "MQ" in b for b in coacct.blockers)
+    # X1: a program the translator takes is not blocked by CICS, nor by MQ
+    # (X17) or DL/I (X19).
+    for name in ("COSGN00C", "COACCT01", "COPAUS0C"):
+        spec = program.load(scaffold.CARDDEMO, name)
+        assert spec.online and spec.blockers == [], name
 
 
 @pytest.fixture(scope="module")
@@ -196,16 +198,20 @@ def checked(tmp_path_factory) -> tuple[Path, dict[str, scaffold.Row]]:
 def test_every_batch_program_gets_a_scaffold_that_builds(checked):
     _, rows = checked
     # Not CSUTLDTC, which only CICS programs CALL: it runs in sessions (X8).
-    assert len(rows) == 14 and "CSUTLDTC" not in rows
+    assert len(rows) == 18 and "CSUTLDTC" not in rows
     assert [n for n, r in rows.items() if not r.built] == []
     assert [m for r in rows.values() for m in r.mismatches] == []
     assert {n for n, r in rows.items() if r.probe_error} == COBC_REJECTS
     recorded = {n: r.goldens for n, r in rows.items() if r.goldens is not None}
     assert set(recorded) == RUNNABLE
     assert min(recorded.values()) >= 25
-    # COBTUPDT reads on for ever when its file does not open (X9).
+    # COBTUPDT reads on for ever when its file does not open (X9), and CBPAUP0C
+    # starts over after a checkpoint (X18).
     skipped = {n: r.skipped for n, r in rows.items() if r.skipped}
-    assert skipped == {"COBTUPDT": ["missing-INPFILE"]}
+    assert skipped == {
+        "COBTUPDT": ["missing-INPFILE"],
+        "CBPAUP0C": ["random-016", "random-017"],
+    }
     for name in RUNNABLE:
         done = rows[name].recorded
         assert done is not None and done.trace_differs == [], name

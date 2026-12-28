@@ -43,7 +43,7 @@ def test_a_session_runs_once(home: Path):
 
 def test_the_kit_has_no_port_and_no_decision(home: Path):
     crates = {p.parent.name for p in (home / "kit").rglob("Cargo.toml")}
-    runtime = {"cobol-decimal", "cobol-record", "cobol-cics", "cobol-sql"}
+    runtime = {f"cobol-{x}" for x in ("decimal", "record", "cics", "sql", "ims")}
     assert crates == {"rust", *runtime, trial_cics.GIVEN, trial_cics.EXAMPLE}
     recorded = {p.parents[1].name for p in (home / "kit").rglob("goldens.jsonl")}
     assert recorded == {"cobol-decimal"}  # of its arithmetic, not of a program

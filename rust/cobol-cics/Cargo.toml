@@ -12,4 +12,5 @@ crate-type = ["rlib", "staticlib"]
 
 [dependencies]
 cobol-decimal = { path = "../cobol-decimal" }
+cobol-ims = { path = "../cobol-ims" }
 cobol-sql = { path = "../cobol-sql" }

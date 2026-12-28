@@ -48,7 +48,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 #[derive(Clone, Debug)]
-enum Value {
+pub(crate) enum Value {
     Flag,
     Data(usize),
     Int(usize),
@@ -56,19 +56,19 @@ enum Value {
 }
 
 #[derive(Clone, Debug)]
-struct Command {
-    name: String,
-    options: Vec<(String, Value)>,
+pub(crate) struct Command {
+    pub(crate) name: String,
+    pub(crate) options: Vec<(String, Value)>,
 }
 
-struct State {
-    cics: Cics,
+pub(crate) struct State {
+    pub(crate) cics: Cics,
     table: HashMap<Vec<u8>, Command>,
 }
 
-static STATE: Mutex<Option<State>> = Mutex::new(None);
+pub(crate) static STATE: Mutex<Option<State>> = Mutex::new(None);
 
-fn parse_table(text: &str) -> HashMap<Vec<u8>, Command> {
+pub(crate) fn parse_table(text: &str) -> HashMap<Vec<u8>, Command> {
     let mut table = HashMap::new();
     for line in text.lines().filter(|l| !l.is_empty()) {
         let mut fields = line.split('\t');
@@ -110,9 +110,9 @@ fn finish(cics: &Cics) {
 }
 
 /// The arguments of one call, as the table describes them.
-struct Call<'a> {
-    command: &'a Command,
-    args: &'a [*mut u8],
+pub(crate) struct Call<'a> {
+    pub(crate) command: &'a Command,
+    pub(crate) args: &'a [*mut u8],
 }
 
 impl Call<'_> {
@@ -123,10 +123,10 @@ impl Call<'_> {
             .find(|(k, _)| k == name)
             .map(|(_, v)| v)
     }
-    fn has(&self, name: &str) -> bool {
+    pub(crate) fn has(&self, name: &str) -> bool {
         self.option(name).is_some()
     }
-    unsafe fn int(&self, n: usize) -> usize {
+    pub(crate) unsafe fn int(&self, n: usize) -> usize {
         let p = self.args[n] as *const i32;
         p.read_unaligned().max(0) as usize
     }
@@ -137,7 +137,7 @@ impl Call<'_> {
         }
     }
     /// An input value: a data item's bytes, a literal, or a number.
-    unsafe fn bytes(&self, name: &str) -> Option<Vec<u8>> {
+    pub(crate) unsafe fn bytes(&self, name: &str) -> Option<Vec<u8>> {
         match self.option(name)? {
             Value::Data(n) => {
                 let len = self.int(n + 1);
@@ -414,6 +414,15 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
             let ridfld = c.has("RIDFLD").then(|| c.sized("RIDFLD", "KEYLENGTH"));
             cics.delete(&dataset(), ridfld.as_deref())
         }
+        "RETRIEVE" => {
+            let mut into = c.area("INTO", c.length("LENGTH")).unwrap_or_default();
+            let (resp, length) = cics.retrieve(&mut into);
+            c.store("INTO", &into);
+            if matches!(resp, resp::NORMAL | resp::LENGERR) {
+                c.store("LENGTH", &(length as u16).to_be_bytes());
+            }
+            resp
+        }
         "WRITEQ" => {
             let queue = c.bytes("QUEUE").unwrap_or_default();
             cics.writeq_td(&queue, &c.sized("FROM", "LENGTH"))
@@ -446,6 +455,17 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
                 c.store("MMDDYY", &date);
                 return resp;
             }
+            if c.has("MMDDYYYY") {
+                let mut date = c.area("MMDDYYYY", None);
+                let mut time = c.area("TIME", None);
+                let resp = cics.formattime_mmddyyyy(
+                    date.as_deref_mut().map(|d| (d, sep("DATESEP"))),
+                    time.as_deref_mut().map(|t| (t, sep("TIMESEP"))),
+                );
+                c.store("MMDDYYYY", &date.unwrap_or_default());
+                c.store("TIME", &time.unwrap_or_default());
+                return resp;
+            }
             if c.has("DDMMYYYY") {
                 let mut date = c.area("DDMMYYYY", None);
                 let mut time = c.area("TIME", None);
@@ -455,6 +475,17 @@ unsafe fn dispatch(cics: &mut Cics, c: &Call) -> i32 {
                 );
                 c.store("DDMMYYYY", &date.unwrap_or_default());
                 c.store("TIME", &time.unwrap_or_default());
+                return resp;
+            }
+            if let Some(form) = ["YYDDD", "YYMMDD"].into_iter().find(|f| c.has(f)) {
+                let mut date = c.area(form, None).unwrap_or_default();
+                let mut time = c.area("TIME", None);
+                let mut ms = c.area("MILLISECONDS", None);
+                let resp =
+                    cics.formattime_yy((form, &mut date), time.as_deref_mut(), ms.as_deref_mut());
+                c.store(form, &date);
+                c.store("TIME", &time.unwrap_or_default());
+                c.store("MILLISECONDS", &ms.unwrap_or_default());
                 return resp;
             }
             let mut date = c.area("YYYYMMDD", None);
@@ -555,7 +586,7 @@ pub unsafe extern "C" fn CICSUP(eib: *mut u8, commarea: *const u8, caller: *mut 
 /// Where a program goes after an abend: 1, to its exit; 2, back to the
 /// program above, which has one or leads to one. With none, the task and
 /// the session are over.
-unsafe fn after_abend(cics: &mut Cics) -> i32 {
+pub(crate) unsafe fn after_abend(cics: &mut Cics) -> i32 {
     if cics.take_abend_exit() {
         return 1;
     }
@@ -635,6 +666,152 @@ pub unsafe extern "C" fn CEELOCT(
     std::ptr::copy_nonoverlapping(now.gregorian.as_ptr(), gregorian, 17);
     std::ptr::copy_nonoverlapping(now.feedback.as_ptr(), feedback, 12);
     0
+}
+
+/// A fullword item of the original's, big-endian as cobc keeps it.
+type Fullword = [u8; 4];
+
+unsafe fn full(from: *const Fullword) -> i32 {
+    i32::from_be_bytes(from.read_unaligned())
+}
+
+/// One of MQ's calls: the model runs it, and CompCode and Reason are set.
+unsafe fn mq_call(
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+    call: impl FnOnce(&mut Cics) -> crate::mq::Result,
+) -> i32 {
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.as_mut().expect("CICSNEXT runs first");
+    let result = call(&mut state.cics);
+    comp_code.write_unaligned(result.comp_code.to_be_bytes());
+    reason.write_unaligned(result.reason.to_be_bytes());
+    0
+}
+
+/// MQOPEN (`mq`).
+///
+/// # Safety
+///
+/// The pointers are what a program CALLs MQOPEN with, as IBM declares them,
+/// with an MQOD of version 1 or longer. So with the calls that follow.
+#[no_mangle]
+pub unsafe extern "C" fn MQOPEN(
+    hconn: *const Fullword,
+    od: *const u8,
+    options: *const Fullword,
+    hobj: *mut Fullword,
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+) -> i32 {
+    mq_call(comp_code, reason, |cics| {
+        let od = std::slice::from_raw_parts(od, crate::mq::OD_LEN);
+        let mut handle = 0;
+        let result = cics.mqopen(full(hconn), od, full(options), &mut handle);
+        hobj.write_unaligned(handle.to_be_bytes());
+        result
+    })
+}
+
+/// MQCLOSE (`mq`).
+///
+/// # Safety
+///
+/// As with MQOPEN.
+#[no_mangle]
+pub unsafe extern "C" fn MQCLOSE(
+    hconn: *const Fullword,
+    hobj: *mut Fullword,
+    options: *const Fullword,
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+) -> i32 {
+    mq_call(comp_code, reason, |cics| {
+        let mut handle = full(hobj);
+        let result = cics.mqclose(full(hconn), &mut handle, full(options));
+        hobj.write_unaligned(handle.to_be_bytes());
+        result
+    })
+}
+
+/// MQGET (`mq`).
+///
+/// # Safety
+///
+/// As with MQOPEN; the buffer is as long as the BufferLength says.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn MQGET(
+    hconn: *const Fullword,
+    hobj: *const Fullword,
+    md: *mut u8,
+    gmo: *mut u8,
+    buffer_length: *const Fullword,
+    buffer: *mut u8,
+    data_length: *mut Fullword,
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+) -> i32 {
+    mq_call(comp_code, reason, |cics| {
+        let mut length = full(data_length);
+        let into = std::slice::from_raw_parts_mut(buffer, full(buffer_length).max(0) as usize);
+        let md = std::slice::from_raw_parts_mut(md, crate::mq::MD_LEN);
+        let gmo = std::slice::from_raw_parts_mut(gmo, crate::mq::GMO_LEN);
+        let result = cics.mqget(full(hconn), full(hobj), md, gmo, into, &mut length);
+        data_length.write_unaligned(length.to_be_bytes());
+        result
+    })
+}
+
+/// MQPUT (`mq`).
+///
+/// # Safety
+///
+/// As with MQGET.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn MQPUT(
+    hconn: *const Fullword,
+    hobj: *const Fullword,
+    md: *mut u8,
+    pmo: *mut u8,
+    buffer_length: *const Fullword,
+    buffer: *const u8,
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+) -> i32 {
+    mq_call(comp_code, reason, |cics| {
+        let data = std::slice::from_raw_parts(buffer, full(buffer_length).max(0) as usize);
+        let md = std::slice::from_raw_parts_mut(md, crate::mq::MD_LEN);
+        let pmo = std::slice::from_raw_parts_mut(pmo, crate::mq::PMO_LEN);
+        cics.mqput(full(hconn), full(hobj), md, pmo, data)
+    })
+}
+
+/// MQPUT1 (`mq`).
+///
+/// # Safety
+///
+/// As with MQGET.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn MQPUT1(
+    hconn: *const Fullword,
+    od: *const u8,
+    md: *mut u8,
+    pmo: *mut u8,
+    buffer_length: *const Fullword,
+    buffer: *const u8,
+    comp_code: *mut Fullword,
+    reason: *mut Fullword,
+) -> i32 {
+    mq_call(comp_code, reason, |cics| {
+        let data = std::slice::from_raw_parts(buffer, full(buffer_length).max(0) as usize);
+        let od = std::slice::from_raw_parts(od, crate::mq::OD_LEN);
+        let md = std::slice::from_raw_parts_mut(md, crate::mq::MD_LEN);
+        let pmo = std::slice::from_raw_parts_mut(pmo, crate::mq::PMO_LEN);
+        cics.mqput1(full(hconn), od, md, pmo, data)
+    })
 }
 
 /// The message of a SQLCODE (`Cics::dsntiac`): its return code.
@@ -889,7 +1066,7 @@ pub struct CobField {
 
 #[cfg(target_os = "linux")]
 extern "C" {
-    fn dlsym(handle: *mut std::ffi::c_void, symbol: *const u8) -> *mut std::ffi::c_void;
+    pub(crate) fn dlsym(handle: *mut std::ffi::c_void, symbol: *const u8) -> *mut std::ffi::c_void;
 }
 
 /// MOVE in the original, where it is a call: libcob's, but that a COMP-1 or

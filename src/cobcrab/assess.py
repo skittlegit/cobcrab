@@ -45,8 +45,10 @@ _GAP_TEXT = {
     ),
     "sql": ("DB2 (EXEC SQL): runs on the model of Db2", False, "framework", "X9"),
     "sql-untranslated": ("EXEC SQL the model cannot take", True, "framework", None),
-    "dli": ("IMS DL/I", True, "framework", None),
-    "mq": ("MQ calls", True, "framework", None),
+    "dli": ("IMS DL/I: runs on the model of IMS", False, "framework", "X18"),
+    "dli-untranslated": ("DL/I the model cannot take", True, "framework", None),
+    "mq": ("MQ calls: run on the CICS model's queues", False, "framework", "X17"),
+    "mq-batch": ("MQ calls in a batch program", True, "framework", None),
     "compile": ("does not compile under cobc -std=ibm", True, "estate", None),
     "missing-copybook": ("copybook not in the estate", True, "estate", None),
     "missing-program": (
@@ -768,7 +770,7 @@ def _ibm_signs(d: DataResult) -> bool:
 
 
 def _compile(p: Program, e: Estate) -> Compiled:
-    if p.kinds in (["CICS"], ["CICS", "SQL"], ["SQL"]):
+    if p.online or p.kinds == ["SQL"] or (p.kinds == ["DLI"] and p.execs):
         online = _compile_online(p, e)
         if online is not None:
             return online
@@ -790,10 +792,15 @@ def _compile(p: Program, e: Estate) -> Compiled:
 
 
 def _no_sql(p: Program, e: Estate) -> str:
-    """The source without its EXEC SQL, columns past 72 blank."""
+    """The source without its EXEC SQL and EXEC DLI, columns past 72 blank."""
 
-    from . import cics, sql
+    from . import cics, ims, sql
 
+    if ims.uses(p):
+        try:
+            return ims.prepare(e, p).source
+        except (ims.ImsError, cics.TranslationError):
+            return cics.strip_columns(p.source.text)
     if not sql.uses(p):
         return cics.strip_columns(p.source.text)
     try:
@@ -810,6 +817,18 @@ def _unmodelled(p: Program, e: Estate) -> str:
     try:
         sql.prepare(e, p)
     except sql.SqlError as error:
+        return str(error)
+    return ""
+
+
+def _no_database(p: Program, e: Estate) -> str:
+    """Why the model of IMS cannot take a program."""
+
+    from . import cics, ims
+
+    try:
+        ims.prepare(e, p)
+    except (ims.ImsError, cics.TranslationError) as error:
         return str(error)
     return ""
 
@@ -836,12 +855,12 @@ def _compile_online(p: Program, e: Estate) -> Compiled | None:
     line kept where it was), in variable format. None if the translator
     cannot take it."""
 
-    from . import cics, sql  # cics needs oracle, which needs program, which needs this
+    from . import cics, ims, sql  # cics needs oracle, oracle program, and that this
 
     with tempfile.TemporaryDirectory(prefix="online_") as tmp:
         try:
             source, copies = cics.translated_source(e, p, Path(tmp))
-        except (cics.TranslationError, sql.SqlError):
+        except (cics.TranslationError, sql.SqlError, ims.ImsError):
             return None
         compiled = compile_listing(source, [copies], sql.FLAGS)
     compiled.flags = ()  # not a retry: the format every such program is built in
@@ -1002,7 +1021,7 @@ def assess(root: Path, name: str) -> Assessment:
     }
     dead_copybooks = []
     for stem, f in sorted(e.library.files.items()):
-        if stem in used_live:
+        if stem in used_live or f.ours:
             continue
         users = sorted({p.name for p in e.programs for c in p.copies if c.name == stem})
         note = f" (copied only by {', '.join(users)})" if users else ""
@@ -1064,6 +1083,8 @@ def assess(root: Path, name: str) -> Assessment:
     compiled = {r.name for r in results if r.compiled}
     copybook_fields: dict[str, list[str]] = {}
     for stem, status in sorted(named_fields.items()):
+        if stem in e.library.files and e.library.files[stem].ours:
+            continue
         # A program cobc cannot compile counts any word in it as a use.
         words = {
             t.text
@@ -1113,7 +1134,7 @@ def assess(root: Path, name: str) -> Assessment:
         name,
         cobc.version(),
         results,
-        len(e.library.files),
+        sum(1 for f in e.library.files.values() if not f.ours),
         dead_copybooks,
         copybook_fields,
         jobs,
@@ -1207,6 +1228,11 @@ def _gaps(r: ProgramResult, p: Program, c: Compiled, e: Estate) -> None:
         if key == "sql" and (why := _unmodelled(p, e)):
             r.gaps.append(Gap("sql-untranslated", why, where))
             continue
+        if key == "dli" and (why := _no_database(p, e)):
+            r.gaps.append(Gap("dli-untranslated", why, where))
+            continue
+        if key == "mq" and "CICS" not in p.kinds:
+            key = "mq-batch"
         r.gaps.append(Gap(key, _GAP_TEXT[key][0], where))
     if not c.ok:
         r.gaps.append(Gap("compile", r.compile_note))

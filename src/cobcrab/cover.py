@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import oracle
+from . import ims, oracle
 from .copybook import Field
 from .program import (
     Comparison,
@@ -157,7 +157,7 @@ def traced_run(
     text = trace.read_text(errors="replace") if trace.exists() else ""
     trace.unlink(missing_ok=True)
     names = None
-    if build.spec.sql:
+    if build.spec.translated:
         names = {Path(f).name: f for f, _ in build.spec.statements}
         names[f"{build.spec.name}.cbl"] = build.spec.path
     return outcome, paths(parse_trace(text, root, names))
@@ -342,6 +342,8 @@ class Mutator:
             ops.append(self._parm)
         if self.spec.sysin:
             ops += [self._sysin, self._sysin]
+        if self.spec.ims:
+            ops.append(self._fault)
         for _ in range(self.rng.randint(1, 4) if ops else 0):
             self.rng.choice(ops)(case)
         return self.join(case, name)
@@ -427,6 +429,14 @@ class Mutator:
         else:
             count = self.rng.randint(1, len(self.spec.sysin) + 1)
             case.tails[oracle.SYSIN] = sysin_lines(self.rng, count, self.spec)
+
+    def _fault(self, case: _Case) -> None:
+        """Another DL/I call that fails, or none."""
+
+        assert self.spec.ims is not None
+        case.tails.pop(ims.FAULTS, None)
+        if self.rng.random() < 0.7:
+            case.tails[ims.FAULTS] = ims.faults(self.rng, self.spec.ims)
 
     def _truncate(self, case: _Case) -> None:
         """A sequential input whose last record is cut short."""

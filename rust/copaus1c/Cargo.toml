@@ -1,0 +1,16 @@
+[package]
+name = "copaus1c"
+version = "0.1.0"
+description = "AWS CardDemo's COPAUS1C pending authorization detail screen in Rust, ported on its cobcrab scaffold and run on the CICS, IMS and Db2 models"
+edition.workspace = true
+# A translation of CardDemo's COPAUS1C.cbl, so it keeps CardDemo's licence.
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+cobol-record = { path = "../cobol-record" }
+cobol-cics = { path = "../cobol-cics" }
+copaus2c = { path = "../copaus2c" }
+
+[dev-dependencies]
+serde_json = "1"

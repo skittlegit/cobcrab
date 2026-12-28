@@ -124,6 +124,23 @@ impl Clock {
             }
         }
     }
+
+    /// ACCEPT ... FROM DATE: `YYMMDD`.
+    pub fn date(&self) -> [u8; 6] {
+        self.now()[2..8].try_into().expect("six bytes")
+    }
+
+    /// ACCEPT ... FROM DAY: `YYDDD`, the day of the year.
+    pub fn day(&self) -> [u8; 5] {
+        let now = self.now();
+        let number = |at: std::ops::Range<usize>| {
+            now[at].iter().fold(0, |n, b| n * 10 + i64::from(b - b'0'))
+        };
+        let (year, month, day) = (number(0..4), number(4..6), number(6..8));
+        let days = |m, d| crate::civil::to_days(year, m, d);
+        let text = format!("{:02}{:03}", year % 100, days(month, day) - days(1, 1) + 1);
+        text.as_bytes().try_into().expect("five bytes")
+    }
 }
 
 /// DISPLAY items: their bytes one after another, then a newline.
@@ -189,6 +206,87 @@ pub fn packed_operand(bytes: &[u8]) -> i64 {
     } else {
         value
     }
+}
+
+/// What `ADD addend TO target` leaves in a COMP-3 target, whatever the bytes of
+/// either are: both signed, with the same decimals and an odd number of
+/// digits in the target. libcob adds the bytes as they are, two digits at a time, and
+/// not as COMPUTE reads them: a pair whose first half byte is 10 to 15 counts
+/// 0, and one whose second is counts 255. A sign of 0 is taken for no sign, and
+/// moves the number a digit to the left. The result loses its high-order
+/// digits. Measured (`tests/packed_added.txt`).
+///
+/// Where both numbers have such a byte in the same place, libcob reads past
+/// the end of its own table, and what it stores is no function of the two
+/// numbers: here that byte is FF.
+pub fn packed_added(target: &[u8], addend: &[u8]) -> Vec<u8> {
+    const MINUS: u8 = 0x0D;
+    let size = target.len().max(addend.len()) + 2;
+    let sign = |x: &[u8]| x.last().expect("a COMP-3 item has a byte") & 0x0F;
+    let (to, from) = (sign(target), sign(addend));
+    let left = |x: &mut Vec<u8>| {
+        for i in 0..x.len() {
+            x[i] = x[i] << 4 | x.get(i + 1).map_or(0, |next| next >> 4);
+        }
+    };
+    let unsigned = to == 0 && from == 0;
+    let digits = |x: &[u8], sign: u8| {
+        let mut all = vec![0; size - x.len()];
+        all.extend_from_slice(x);
+        if sign != 0 {
+            all[size - 1] &= 0xF0;
+        } else if !unsigned {
+            left(&mut all);
+        }
+        all
+    };
+    let pair = |b: u8| match b {
+        0xA0.. => 0,
+        _ if b & 0x0F > 9 => 255,
+        _ => i32::from(b >> 4) * 10 + i32::from(b & 0x0F),
+    };
+    let byte = |n: i32| match u8::try_from(n) {
+        Ok(n) if n < 100 => ((n / 10) << 4) | (n % 10),
+        _ => 0xFF,
+    };
+    let (to_digits, from_digits) = (digits(target, to), digits(addend, from));
+    let same = to == from || (to != MINUS && from != MINUS);
+    let (large, small, minus) = if same || from_digits > to_digits {
+        (&from_digits, &to_digits, from == MINUS)
+    } else if from_digits < to_digits {
+        (&to_digits, &from_digits, from != MINUS)
+    } else {
+        let mut zero = vec![0; target.len()];
+        zero[target.len() - 1] = 0x0C;
+        return zero;
+    };
+    let mut sum = vec![0; size];
+    let mut carry = 0;
+    for i in (0..size).rev() {
+        let (a, b) = (pair(large[i]), pair(small[i]));
+        let n = carry + if same { a + b } else { a - b };
+        carry = match n {
+            200.. if same => 2,
+            100.. => 1,
+            0.. => 0,
+            _ => -1,
+        };
+        sum[i] = byte(n - 100 * carry);
+    }
+    if unsigned {
+        left(&mut sum);
+    }
+    let last = &mut sum[size - 1];
+    *last = *last & 0xF0 | if minus { MINUS } else { 0x0C };
+    sum.split_off(size - target.len())
+}
+
+/// The digits of a COMP-3 item of an odd number of them as cobc's DISPLAY, and
+/// a MOVE to an unsigned DISPLAY item of as many, give them, whatever its bytes
+/// are: each half byte and `0`, so that 10 is `:`. Measured (cobc 3.2).
+pub fn packed_digits(bytes: &[u8]) -> Vec<u8> {
+    let halves = bytes.iter().flat_map(|b| [b >> 4, b & 0x0F]);
+    halves.take(bytes.len() * 2 - 1).map(|h| b'0' + h).collect()
 }
 
 /// The LINKAGE area z/OS passes for a JCL PARM: a halfword length (big
@@ -296,6 +394,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_packed_items_digits_are_its_half_bytes() {
+        let digits = |bytes: &[u8]| String::from_utf8(packed_digits(bytes)).unwrap();
+        assert_eq!(digits(&[0x40; 6]), "40404040404");
+        assert_eq!(digits(&[0xFF; 6]), "???????????");
+        assert_eq!(digits(&[0, 0, 0, 0x0A, 0xB1, 0x2D]), "0000000:;12");
+    }
+
+    #[test]
     fn string_does_not_pad() {
         let mut target = *b"\0\0\0\0\0\0";
         string_into(&mut target, &[b"ab", b"c"]);
@@ -324,6 +430,9 @@ mod tests {
         let clock = Clock::parse("2022/07/19 01:02:03.00").unwrap();
         assert_eq!(&clock.now(), b"2022071901020300+0000");
         assert_eq!(Clock::parse("2022/07/19"), None);
+        assert_eq!((&clock.date(), &clock.day()), (b"220719", b"22200"));
+        let leap = Clock::parse("2024/12/31 00:00:00").unwrap();
+        assert_eq!(&leap.day(), b"24366");
     }
 
     #[test]

@@ -167,8 +167,9 @@ def test_committed_carddemo_report_is_current(carddemo):
 def test_carddemo_scanner_agrees_with_cobc(carddemo):
     compiled = [r for r in carddemo.programs if r.compiled]
     # 15 batch programs, the 17 online ones as the CICS model builds them, and
-    # the 4 with Db2 tables as the model of Db2 does (X9).
-    assert len(compiled) == 36
+    # the 4 with Db2 tables as the model of Db2 does (X9), and the 6 with EXEC DLI
+    # or MQ's copybooks (X17 to X20).
+    assert len(compiled) == 42
     assert [(r.name, r.checks) for r in compiled if r.checks] == []
 
 

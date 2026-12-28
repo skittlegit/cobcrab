@@ -212,7 +212,7 @@ def kit(home: Path) -> Path:
     ignore = shutil.ignore_patterns("target", "__pycache__", "kani*")
     bare = shutil.ignore_patterns("target", "tests", "*.md")
     shutil.copytree(root / "src", fresh / "src", ignore=ignore)
-    runtimes = ("cobol-decimal", "cobol-record", "cobol-cics", "cobol-sql")
+    runtimes = [f"cobol-{x}" for x in ("decimal", "record", "cics", "sql", "ims")]
     ports = (trial_cics.GIVEN, trial_cics.EXAMPLE)
     for crate in (*runtimes, *ports):
         shutil.copytree(
@@ -220,7 +220,7 @@ def kit(home: Path) -> Path:
             fresh / "rust" / crate,
             ignore=bare if crate in ports else ignore,
         )
-    for copybooks in ("cics", "sql"):
+    for copybooks in ("cics", "sql", "ims"):
         shutil.copytree(root / copybooks, fresh / copybooks)
     (fresh / "none.rs").write_text("//! Left out.\n", encoding="utf-8")
     if oracle.ROUTINES.is_relative_to(root):
@@ -320,8 +320,9 @@ def inner(session: str, home: Path) -> list[str]:
         readable.append(home / "kit" / "cics")
     hidden = []
     if arm == trial_cics.BARE:
-        interface = home / "kit" / "rust" / "cobol-cics" / "src" / "ffi.rs"
-        hidden = ["--ro-bind", str(home / "kit" / "none.rs"), str(interface)]
+        for c in ("ffi.rs", "dli.rs"):  # the C interface
+            interface = home / "kit" / "rust" / "cobol-cics" / "src" / c
+            hidden += ["--ro-bind", str(home / "kit" / "none.rs"), str(interface)]
     if arm == trial_cics.TESTER:
         for port in (trial_cics.GIVEN, trial_cics.EXAMPLE):
             hidden += ["--tmpfs", str(home / "kit" / "rust" / port)]

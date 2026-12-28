@@ -30,8 +30,13 @@ MAPSET_SUFFIXES = {".bms"}
 ASSEMBLER_SUFFIXES = {".asm"}
 CONTROL_SUFFIXES = {".ctl"}
 DDL_SUFFIXES = {".ddl"}  # Db2 table definitions
+IMS_SUFFIXES = {".dbd", ".psb"}  # IMS databases and what programs may do to them
 _NOT_DATA = {".md", ".gitkeep"}
 
+# What an online program may use besides CICS: the CICS model has it.
+ONLINE = {"CICS", "SQL", "MQ", "DLI"}
+# The copybooks of a system an estate need not hold, that cobcrab does.
+MODELS = Path(__file__).resolve().parents[2] / "cics"
 # Copybooks and programs supplied by IBM products, never part of an estate.
 SYSTEM_COPYBOOK = re.compile(r"^(DFH\w*|CMQ\w*|SQLCA|SQLDA|DSN\w*|CEEIGZCT)$")
 SYSTEM_PROGRAM = re.compile(
@@ -178,7 +183,15 @@ class SourceFile:
     path: Path
     rel: str  # relative to the estate root, with forward slashes
     text: str
-    made: bool = False  # the symbolic map of the mapset ``rel``, made (``bms``)
+    # Not a file of the estate: the symbolic map of the mapset ``rel`` (``bms``),
+    # or cobcrab's own copybook of a system it models (``cics/CMQODV.cpy``).
+    made: bool = False
+
+    @property
+    def ours(self) -> bool:
+        """Whether it is one of cobcrab's own."""
+
+        return self.path.parent == MODELS
 
     @property
     def stem(self) -> str:
@@ -512,6 +525,12 @@ class Program:
         if any(n.startswith("MQ") for n in names):
             kinds.append("MQ")
         return kinds
+
+    @property
+    def online(self) -> bool:
+        """Whether it is a CICS program the CICS model can run."""
+
+        return "CICS" in self.kinds and set(self.kinds) <= ONLINE
 
     def definition(self, name: str) -> DataDef | None:
         for d in self.data:
@@ -1414,6 +1433,7 @@ class Estate:
     # application LINKs to one that way (JCICS ``setName``).
     java: list[SourceFile] = field(default_factory=list)
     mapsets: list[SourceFile] = field(default_factory=list)  # BMS macros
+    ims: list[SourceFile] = field(default_factory=list)  # DBDs and PSBs
 
     def program(self, name: str) -> Program | None:
         return next((p for p in self.programs if p.name == name), None)
@@ -1517,6 +1537,25 @@ def _symbolic_maps(
     return out
 
 
+def _system_copybooks(
+    programs: list[SourceFile], copybooks: list[SourceFile]
+) -> list[SourceFile]:
+    """MQ's copybooks, those the programs COPY and the estate does not hold."""
+
+    asked = {
+        name.upper()
+        for f in programs
+        for name in re.findall(r"\bCOPY\s+['\"]?(CMQ\w+)", f.text, re.I)
+    }
+    out = []
+    for name in sorted(asked - {f.stem for f in copybooks}):
+        p = MODELS / f"{name}.cpy"
+        if p.is_file():
+            text = p.read_text(encoding="latin-1")
+            out.append(SourceFile(p, f"cics/{p.name}", text, made=True))
+    return out
+
+
 def load(root: Path) -> Estate:
     root = root.resolve()
     paths = _files(root)
@@ -1525,8 +1564,10 @@ def load(root: Path) -> Estate:
         return [p for p in paths if p.suffix.lower() in suffixes]
 
     copybooks = [_read(p, root) for p in suffixed(COPYBOOK_SUFFIXES)]
-    library = Library(copybooks + _symbolic_maps(paths, root, copybooks))
     program_files = [_read(p, root) for p in suffixed(PROGRAM_SUFFIXES)]
+    made = _symbolic_maps(paths, root, copybooks)
+    made += _system_copybooks(program_files, copybooks)
+    library = Library(copybooks + made)
     programs = [read_program(f, library) for f in program_files]
     procs = {}
     for p in suffixed(PROC_SUFFIXES):
@@ -1566,4 +1607,5 @@ def load(root: Path) -> Estate:
         [_read(p, root) for p in suffixed(DDL_SUFFIXES)],
         [_read(p, root) for p in suffixed({".java"})],
         [_read(p, root) for p in suffixed(MAPSET_SUFFIXES)],
+        [_read(p, root) for p in suffixed(IMS_SUFFIXES)],
     )

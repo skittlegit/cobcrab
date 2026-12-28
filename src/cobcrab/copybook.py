@@ -9,8 +9,8 @@ COMP-5/COMP-1/COMP-2, SYNC, OCCURS DEPENDING ON and RENAMES. A signed item
 with SIGN SEPARATE holds what an edited one does (``PIC S9(8) SIGN LEADING
 SEPARATE`` is ``+9(8)``), and goes with those. A POINTER is its eight bytes in
 GnuCOBOL; Enterprise COBOL's has four. (A program's own items may be COMP-1 or
-COMP-2, their bytes as cobc keeps them: z/OS has another floating point, so
-in a file they are refused. A program's own WORKING-STORAGE and
+COMP-2, or COMP-5, their bytes as cobc keeps them: z/OS has another floating
+point and byte order, so in a file they are refused. A program's own WORKING-STORAGE and
 LINKAGE may end a record with an OCCURS DEPENDING ON table,
 ``parse_entries(depending=True)``: laid out at its most, as cobc stores it.)
 
@@ -47,11 +47,10 @@ _FLOATING = {
     "COMPUTATIONAL-1": ("COMP-1", 4),
     "COMPUTATIONAL-2": ("COMP-2", 8),
 }
+_NATIVE = {"COMP-5", "COMPUTATIONAL-5"}
 _UNSUPPORTED_USAGES = {
-    "COMP-5",
     "COMP-6",
     "COMP-X",
-    "COMPUTATIONAL-5",
     "INDEX",
     "NATIONAL",
 }
@@ -68,6 +67,7 @@ _CLAUSE_WORDS = (
     | {"SIGN", "LEADING", "TRAILING", "SEPARATE", "POINTER"}
     | set(_USAGES)
     | set(_FLOATING)
+    | _NATIVE
     | _UNSUPPORTED_USAGES
     | set(_UNSUPPORTED_CLAUSES)
 )
@@ -97,7 +97,7 @@ class Item:
     edited: str | None = None  # a numeric-edited picture, laid out as text
     justified: bool = False  # JUSTIFIED RIGHT
     pointer: bool = False  # USAGE POINTER, laid out as text
-    floating: str | None = None  # COMP-1 or COMP-2, laid out as its bytes
+    floating: str | None = None  # COMP-1, -2 or -5, laid out as its bytes
     depending: str | None = None  # OCCURS DEPENDING ON this item
     offset: int = 0  # relative to the parent's start
     length: int = 0  # bytes of one occurrence
@@ -310,6 +310,9 @@ def _parse_entry(
             if usage == "POINTER":
                 clauses["pointer"] = True
                 continue
+            if usage in _NATIVE:
+                clauses["native"] = True
+                continue
             if usage in _FLOATING:
                 clauses["floating"] = usage
                 continue
@@ -322,6 +325,8 @@ def _parse_entry(
             clauses["pointer"] = True
         elif word in _FLOATING:
             clauses["floating"] = word
+        elif word in _NATIVE:
+            clauses["native"] = True
         elif word in {"SIGN", "LEADING", "TRAILING"}:
             place = take("IS").upper() if word == "SIGN" else word
             if place not in {"LEADING", "TRAILING"}:
@@ -417,6 +422,12 @@ def parse_entries(
             upper = picture.upper()
             if item.alnum is not None and not re.search(r"[XA]", upper):
                 item.edited = upper
+        if "native" in clauses:
+            if not edited_as_text or item.pic is None:
+                raise Unsupported(f"{where}: USAGE COMP-5")
+            binary = item.pic.model_copy(update={"usage": "comp"})
+            item.floating, item.alnum = "COMP-5", _byte_length(binary)
+            item.pic = None
         if "justified" in clauses:
             if item.alnum is None or item.edited:
                 raise Unsupported(f"{where}: JUSTIFIED on an item not alphanumeric")

@@ -49,6 +49,7 @@ from . import (
     copybook,
     cover,
     estate,
+    ims,
     online,
     oracle,
     program,
@@ -63,6 +64,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "rust" / "cobol-record"
 CICS_RUNTIME = ROOT / "rust" / "cobol-cics"  # the CICS model, for online programs
 SQL_RUNTIME = ROOT / "rust" / "cobol-sql"  # the model of Db2, for batch programs
+IMS_RUNTIME = ROOT / "rust" / "cobol-ims"  # the model of IMS
 CARDDEMO = ROOT / "data" / "corpora" / "carddemo" / "app"
 CARDDEMO_NOTICE = ROOT / "rust" / "cbact04c"  # its LICENSE and NOTICE
 
@@ -233,8 +235,8 @@ def probe_source(spec: ProgramSpec, root: Path, names: list[str]) -> str:
     so does one whose name another has."""
 
     lines = (
-        spec.sql.source
-        if spec.sql
+        spec.translated.source
+        if spec.translated
         else (root / spec.path).read_text(encoding="latin-1")
     ).splitlines()
     head = lines[: spec.procedure_line - 1]
@@ -277,9 +279,10 @@ def probe(
             r"(\bLINKAGE\s+SECTION\s*\.)", r"\1 COPY DFHEIBLK.", text, count=1
         )
     dirs = [(root / d).resolve() for d in spec.include_dirs]
+    dirs = [d for d in dirs if d.is_dir()]  # not of a copybook of the CICS model
     includes = tuple(arg for d in dirs for arg in ("-I", str(d)))
-    if spec.sql:
-        sql.source_files(spec.sql, spec.name, dirs, work.resolve())
+    if spec.translated:
+        sql.source_files(spec.translated, spec.name, dirs, work.resolve())
         includes = ("-I", str(work.resolve() / "copy"), *sql.FLAGS)
     made = work.resolve() / "maps"  # the copybooks a build makes of BMS maps
     for file in sorted({r.file for r in spec.records}):
@@ -515,6 +518,16 @@ def _extra_files(spec: ProgramSpec) -> list[tuple[str, str, str, str]]:
                 f'Some(dir.join("{oracle.SYSIN}"))',
             )
         )
+    if spec.ims and not spec.online:
+        extra.append(
+            (
+                "faults",
+                "The DL/I calls that are to fail, a line each (`GNP 2 AO`), if the"
+                " gate or a golden has any: no such file in a run.",
+                f'Some(assigned("{ims.FAULTS}"))',
+                f'Some(dir.join("{ims.FAULTS}"))',
+            )
+        )
     return extra
 
 
@@ -526,7 +539,7 @@ def files_rs(spec: ProgramSpec) -> str:
     makers: list[str] = []
     for f in spec.files:
         dd = _ident(f.dd)
-        if f.organization == "table":
+        if f.organization in {"table", "segment", "gsam"}:
             continue
         head = (
             f"/// `SELECT {f.select} ASSIGN TO {f.dd}` (`{f.file}:{f.line}`): "
@@ -582,6 +595,9 @@ def files_rs(spec: ProgramSpec) -> str:
     if spec.tables and not spec.online:
         uses.add("cobol_sql::Database")
         makers += _database(spec)
+    if spec.ims and not spec.online:
+        uses.add("cobol_ims::Ims")
+        makers += _region(spec)
     use_lines = sorted(f"use {u};" for u in uses)
     out = [
         f"//! The files of {spec.name}: where each DD points, and a constructor",
@@ -653,6 +669,27 @@ def _database(spec: ProgramSpec) -> list[str]:
         '        other => unreachable!("table {other}"),',
         "    };",
         '    Database::open(TABLES, &path).expect("the tables")',
+        "}",
+        "",
+    ]
+
+
+def _region(spec: ProgramSpec) -> list[str]:
+    assert spec.ims is not None
+    dds = [f.dd for f in spec.files if f.organization in {"segment", "gsam"}]
+    return [
+        f"/// The region, database and PCBs, from `{spec.ims.where}`",
+        f"/// and the PSB {spec.ims.psb}.",
+        f'pub const REGION: &str = "\\\n{spec.ims.definition}";',
+        "",
+        "/// The database: each segment type is a file, read here and written back",
+        "/// when this is dropped; so is what a GSAM PCB wrote.",
+        "pub fn ims(files: &Files) -> Ims {",
+        "    let path = |name: &str| match name {",
+        *[f'        "{dd}" => files.{_ident(dd)}.clone(),' for dd in dds],
+        "        _ => files.faults.clone().unwrap_or_default(),",
+        "    };",
+        '    Ims::open(REGION, &path).expect("the database")',
         "}",
         "",
     ]
@@ -829,18 +866,20 @@ def lib_rs(spec: ProgramSpec) -> str:
         "",
         "pub use cobol_record::runtime::{exit_code, Clock, Stop};",
         *(["use cobol_sql::Database;"] if spec.sql else []),
+        *(["use cobol_ims::Ims;"] if spec.ims else []),
         "pub use generated::files::Files;",
         "use generated::storage::Storage;",
         "use std::io::Write;",
         "",
         "/// The program: its output, clock, files"
-        + (", database" if spec.sql else "")
+        + (", database" if spec.translated else "")
         + " and storage.",
         "pub struct Program<W: Write> {",
         "    out: W,",
         "    clock: Clock,",
         "    files: Files,",
         *(["    db: Database,"] if spec.sql else []),
+        *(["    ims: Ims,"] if spec.ims else []),
         "    s: Storage,",
         "}",
         "",
@@ -851,6 +890,7 @@ def lib_rs(spec: ProgramSpec) -> str:
         "            out,",
         "            clock,",
         *(["            db: generated::files::database(&files),"] if spec.sql else []),
+        *(["            ims: generated::files::ims(&files),"] if spec.ims else []),
         "            files,",
         "            s: Storage::new(parm),",
         "        }",
@@ -1019,6 +1059,7 @@ def cargo_toml(
     cics_runtime: str | None = None,
     linked: dict[str, str] | None = None,
     sql_runtime: str | None = None,
+    ims_runtime: str | None = None,
 ) -> str:
     lines = [
         "[package]",
@@ -1035,6 +1076,7 @@ def cargo_toml(
         f'cobol-record = {{ path = "{runtime}" }}',
         *([f'cobol-cics = {{ path = "{cics_runtime}" }}'] if cics_runtime else []),
         *([f'cobol-sql = {{ path = "{sql_runtime}" }}'] if sql_runtime else []),
+        *([f'cobol-ims = {{ path = "{ims_runtime}" }}'] if ims_runtime else []),
         *[f'{name} = {{ path = "{path}" }}' for name, path in (linked or {}).items()],
         "",
         "[dev-dependencies]",
@@ -1131,6 +1173,8 @@ def brief_md(
             f"Run with a JCL PARM ({found}) passed as `{spec.using[0]}`:"
             " a halfword length, then the text."
         )
+    elif spec.ims:
+        out.append(f"Run in an IMS region, USING {', '.join(spec.using)}: see DL/I.")
     elif spec.using:
         out.append(f"Called with USING {', '.join(spec.using)}.")
     else:
@@ -1270,6 +1314,59 @@ had when the row is not there, or the statement fails.
     return out
 
 
+def ims_md(spec: ProgramSpec) -> str:
+    """What the brief adds for a program with DL/I."""
+
+    assert spec.ims is not None
+    p = spec.ims
+    if spec.online:
+        return f"""
+## DL/I
+
+The original's EXEC DLI runs on `cobol-ims`, a model of IMS, as part of the CICS
+region (`cobol_cics::psb` says how); the port runs on the same one. The PSB is
+{p.psb}, its database's segments {" and ".join(s.name for s in p.segments)}.
+
+- `SCHD PSB(..) NODHABEND` is `self.cics.schd(psb)`, `TERM` `self.cics.term()`.
+- Any other is `self.cics.dli(name, pcb, &[path], area)?`: `path` a
+  `cobol_cics::Ssa` for each SEGMENT, `Ssa::all(name)`, or `Ssa::of(name, key)`
+  with WHERE; `area` the bytes of the INTO or FROM.
+- Each returns DIBSTAT. A status IBM does not give the program is an abend, `Err`.
+- SYNCPOINT and TERM end the unit of work and the PSB. XCTL and LINK keep it.
+"""
+    out = f"""
+## DL/I
+
+The original's DL/I runs on `cobol-ims`, a model of IMS that says what of it is
+there; the port runs on the same one, `self.ims`. The JCL runs it in a
+{"BMP" if p.bmp else "batch (DLI)"} region with the PSB {p.psb}. Its PCBs, by number:
+
+| PCB | Database | PROCOPT | The program's |
+| ---: | --- | --- | --- |
+"""
+    for n, q in enumerate(p.pcbs, 1):
+        using = spec.using[n - 1] if n <= len(spec.using) else "not given"
+        name = q.dbd.name if q.dbd else "the I/O PCB"
+        out += f"| {n} | {name} | {q.procopt} | {using} |\n"
+    out += """
+- `CALL 'CBLTDLI' USING function pcb area ssa` is `self.ims.call(function, n,
+  mask, area, Some(ssa))?`, each the item's own bytes, the mask the whole
+  LINKAGE record of PCB `n`; an ISRT to a GSAM PCB has no SSA (`None`).
+  Fill each mask with `self.ims.pcb(n, mask)` before the first statement.
+- `EXEC DLI` is `self.ims.command(name, n, &[path], area)?`, `path` a
+  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE.
+  It returns DIBSTAT. CHKP has PCB 0, no path and no area.
+- `Err(code)` is an abend: `Stop::Abend(code)`. The model has backed out.
+- The database is written when `Program` is dropped, whatever RETURN-CODE is.
+"""
+    if p.table:
+        out += "\n| Command | Options |\n| --- | --- |\n"
+        for line in p.table:
+            _, name, *options = line.split("\t")
+            out += f"| {name} | {', '.join(f'`{o}`' for o in options)} |\n"
+    return out
+
+
 # --------------------------------------------------------------------------
 # generate
 # --------------------------------------------------------------------------
@@ -1351,6 +1448,8 @@ def generate(
         brief += online.brief_md(spec)
     if spec.sql:
         brief += sql_md(spec)
+    if spec.ims:
+        brief += ims_md(spec)
     _write(out / "BRIEF.md", brief)
     cics_runtime = _relative(CICS_RUNTIME, out) if spec.online else None
     owned = {
@@ -1365,6 +1464,7 @@ def generate(
                 for n in sorted({*spec.linked, *spec.links})
             },
             _relative(SQL_RUNTIME, out) if spec.sql and not spec.online else None,
+            _relative(IMS_RUNTIME, out) if spec.ims and not spec.online else None,
         ),
         out / "src" / "lib.rs": online.lib_rs(spec) if spec.online else lib_rs(spec),
         out / "src" / "main.rs": (
@@ -1495,9 +1595,10 @@ def record_goldens(
 
 
 def batch_programs(scanned: estate.Estate) -> list[str]:
-    """Programs without EXEC CICS, IMS or MQ."""
+    """Programs without EXEC CICS or MQ."""
 
-    return sorted(p.name for p in scanned.programs if p.kinds in ([], ["SQL"]))
+    kinds = ([], ["SQL"], ["DLI"])
+    return sorted(p.name for p in scanned.programs if p.kinds in kinds)
 
 
 @dataclass

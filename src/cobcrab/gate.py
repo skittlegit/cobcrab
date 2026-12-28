@@ -243,7 +243,10 @@ def shadow_data(
     if inputs and all(f.organization == "table" for f in inputs):
         # The estate makes its tables empty, and this program fills them.
         return {f.dd: b"" for f in inputs}, ["empty tables"]
-    for f in inputs:
+    if spec.ims:
+        files, found = _own_database(spec, e)
+        notes += found
+    for f in (f for f in inputs if f.organization != "segment"):
         dd = step.dds.get(f.dd)
         if dd is None or not dd.dsn:
             notes.append(f"{f.dd}: no data set in {step.file}:{step.line}")
@@ -283,6 +286,30 @@ def shadow_data(
         files[oracle.SYSIN] = "".join(f"{line}\n" for line in dd.instream).encode()
         notes.append(f"SYSIN: in-stream, {len(dd.instream)} line(s)")
     return files, notes
+
+
+def _own_database(spec: ProgramSpec, e) -> tuple[dict[str, bytes], list[str]]:
+    """The estate's own IMS database, from the unload it is loaded from; an
+    empty one for a program that loads it."""
+
+    from . import ims
+
+    assert spec.ims is not None
+    segments = [f for f in spec.files if f.organization == "segment"]
+    if not any(call in {"GN", "GHN"} for call, _ in spec.ims.calls):
+        return {f.dd: b"" for f in segments}, ["an empty database"]
+    dbd = Path(spec.ims.where).stem
+    for path in e.data_files:
+        if dbd not in path.name.upper():
+            continue
+        rows = ims.unloaded(path.read_bytes(), spec.ims.segments)
+        if rows is None:
+            continue
+        files = {
+            f.dd: from_ebcdic(rows[f.dd], f.record_len or 0, f.layout) for f in segments
+        }
+        return files, [f"{f.dd}: {path.name}" for f in segments]
+    return {}, [f"no unload of {dbd}"]
 
 
 # --------------------------------------------------------------------------
@@ -325,8 +352,7 @@ def costs(
             subprocess.run(
                 [str(build.loader)], cwd=cobc_dir, check=True, capture_output=True
             )
-        if spec.sql:
-            oracle._write_tables(spec.sql, cobc_dir)
+        oracle.write_tables(spec, cobc_dir)
         args = [case.parm] if spec.takes_parm else []
         env = port_environment(case.now, spec)
         stdin = oracle.stdin(spec, case.files)

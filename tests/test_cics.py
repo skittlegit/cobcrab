@@ -348,3 +348,16 @@ def test_a_session_names_what_fails_and_what_a_rollback_undoes():
     )
     for line in ("fault READ 2 IOERR", "db2 fault 1 -911", "abend LINK 1 AFCR"):
         assert line in text
+
+
+def test_a_period_that_ends_nothing_is_left_out():
+    # cobc leaves the lines up to such a period out of its count.
+    code = ["GOBACK.", "", ".", ".", "B.", "MOVE 1 TO X", "."]
+    head = ["       PROCEDURE DIVISION.", "      * ends here.", "           ."]
+    text = "\n".join(head + [f"           {line}" for line in code])
+    out = [line.strip() for line in cics._one_period(text.split("\n"))]
+    assert out == ["PROCEDURE DIVISION.", "* ends here.", "", "GOBACK.", "", "", ""] + [
+        "B.",
+        "MOVE 1 TO X",
+        ".",
+    ]

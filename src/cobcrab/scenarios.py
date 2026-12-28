@@ -21,7 +21,7 @@ import random
 import re
 from dataclasses import dataclass
 
-from . import oracle, sql
+from . import ims, oracle, sql
 from .copybook import Field, Item, Layout
 from .program import FileSpec, ProgramSpec
 
@@ -250,7 +250,7 @@ def _file_data(spec: ProgramSpec, f: FileSpec, values: Values, count: int) -> by
         )
         if f.key is None:
             own = row[first.offset : first.offset + first.length] if first else b""
-            if own and own in seen:
+            if own and own in seen and f.layout is None:
                 continue
             seen.add(own)
             rows[len(rows).to_bytes(4, "big")] = row
@@ -273,6 +273,8 @@ def sysin_lines(
     with a comment after), blanks, and text."""
 
     def line(n: int) -> str:
+        if spec.sysin_cards and rng.random() < 0.8:
+            return card_like(rng, spec.sysin_cards[n % len(spec.sysin_cards)])
         literals = spec.sysin_literals.get(spec.sysin[n % len(spec.sysin)])
         if literals and rng.random() < 0.5:
             return rng.choice(literals)
@@ -320,6 +322,24 @@ def parm_like(rng: random.Random, parm: str) -> str:
     return "".join(pieces)
 
 
+def card_like(rng: random.Random, card: str) -> str:
+    """A control card of several fields (``00,00001,00001,Y``) with others in
+    them, each as wide as it was: small numbers, blanks, no number, and Y or N
+    for a letter."""
+
+    def other(was: str) -> str:
+        if rng.random() < 0.4:
+            return was
+        if not was.strip().isdigit():
+            return rng.choice(["Y", "N", " ", "X"]) * len(was)
+        number = str(rng.choice([0, 1, 2, 3, 5, 30, 10 ** len(was) - 1]))
+        n = len(was)
+        blank = [" " * n, number.ljust(n), number.rjust(n), "X" * n]
+        return number.zfill(n) if rng.random() < 0.7 else rng.choice(blank)
+
+    return ",".join(other(field) for field in card.rstrip().split(","))
+
+
 def parts(parm: str) -> bool:
     """Whether a PARM has several, by its commas or blanks."""
 
@@ -327,11 +347,11 @@ def parts(parm: str) -> bool:
 
 
 def possible(spec: ProgramSpec, files: dict[str, bytes]) -> dict[str, bytes]:
-    """The inputs with tables Db2 could hold."""
+    """The inputs with tables Db2, or a database IMS, could hold."""
 
-    if spec.sql is None:
-        return files
-    return sql.valid(spec.sql.tables, files)
+    if spec.sql:
+        return sql.valid(spec.sql.tables, files)
+    return ims.possible(spec.ims, files) if spec.ims else files
 
 
 @dataclass
@@ -379,5 +399,7 @@ def scenarios(spec: ProgramSpec, sign: str, count: int = SCENARIOS, seed: int = 
         out.append(Scenario(f"missing-{missing.dd}", sysin(files), a_parm()))
     for n in range(count):
         files = sysin(fill(rng.randint(1, 8)))
+        if spec.ims and rng.random() < 0.15:
+            files[ims.FAULTS] = ims.faults(rng, spec.ims)
         out.append(Scenario(f"random-{n:03d}", files, a_parm()))
     return out

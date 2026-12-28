@@ -182,18 +182,21 @@ def test_a_pointer_is_its_eight_bytes():
     assert not by_name["A"].pointer
 
 
-def test_floating_point_only_in_a_program():
+def test_floating_point_and_native_binary_only_in_a_program():
     text = """
        01  R.
            05  A             PIC X.
            05  F             COMP-1.
            05  D             USAGE IS COMPUTATIONAL-2.
+           05  N             PIC S9(5) VALUE +4 COMP-5.
     """
     (layout,) = parse_entries(_entries(text), "X.cbl", edited_as_text=True)
     by_name = {f.name: f for f in layout.fields()}
     assert (by_name["F"].offset, by_name["F"].length) == (1, 4)
     assert (by_name["D"].offset, by_name["D"].length) == (5, 8)
-    assert [by_name[n].floating for n in "AFD"] == [None, "COMP-1", "COMP-2"]
+    assert (by_name["N"].offset, by_name["N"].length) == (13, 4)
+    kinds = [None, "COMP-1", "COMP-2", "COMP-5"]
+    assert [by_name[n].floating for n in "AFDN"] == kinds
     with pytest.raises(Unsupported, match="line 4: USAGE COMP-1"):
         parse(text, source="X.cpy")
 

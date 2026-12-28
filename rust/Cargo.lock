@@ -188,6 +188,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cbpaup0c"
+version = "0.1.0"
+dependencies = [
+ "cobol-ims",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
 name = "cbsa"
 version = "0.1.0"
 dependencies = [
@@ -208,6 +217,15 @@ dependencies = [
 name = "cbtrn03c"
 version = "0.1.0"
 dependencies = [
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "coacct01"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
  "cobol-record",
  "serde_json",
 ]
@@ -254,6 +272,7 @@ name = "cobol-cics"
 version = "0.1.0"
 dependencies = [
  "cobol-decimal",
+ "cobol-ims",
  "cobol-sql",
 ]
 
@@ -268,6 +287,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "cobol-ims"
+version = "0.1.0"
 
 [[package]]
 name = "cobol-record"
@@ -332,11 +355,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "codate01"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
 name = "comen01c"
 version = "0.1.0"
 dependencies = [
  "cobol-cics",
  "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "copaua0c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "copaus0c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "copaus1c"
+version = "0.1.0"
+dependencies = [
+ "cobol-cics",
+ "cobol-record",
+ "copaus2c",
  "serde_json",
 ]
 
@@ -555,6 +615,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dbunldgs"
+version = "0.1.0"
+dependencies = [
+ "cobol-ims",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
 name = "delacc"
 version = "0.1.0"
 dependencies = [
@@ -675,6 +744,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "paudblod"
+version = "0.1.0"
+dependencies = [
+ "cobol-ims",
+ "cobol-record",
+ "serde_json",
+]
+
+[[package]]
+name = "paudbunl"
+version = "0.1.0"
+dependencies = [
+ "cobol-ims",
+ "cobol-record",
+ "serde_json",
 ]
 
 [[package]]

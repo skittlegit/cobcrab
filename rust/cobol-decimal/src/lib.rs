@@ -1569,6 +1569,13 @@ pub fn unpunch(mut byte: u8, style: SignStyle) -> (u8, bool) {
     (byte & 0x0F, sign < 0)
 }
 
+/// The last byte of a signed DISPLAY item, `byte` with the sign over it: a
+/// byte that is no digit counts as `0`.
+pub fn punch(mut byte: u8, negative: bool, style: SignStyle) -> u8 {
+    put_sign(&mut byte, if negative { -1 } else { 1 }, style);
+    byte
+}
+
 /// What a number read from a signed DISPLAY item leaves of the item's last
 /// byte: a digit or a space as it is, any other punched again in the form
 /// cobc writes, or, if `cut`, without its sign.
