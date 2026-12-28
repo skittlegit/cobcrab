@@ -1,0 +1,142 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index a5b0d50..d7f4848 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -107,23 +107,23 @@ No PARM and no USING.
+ | A010 | src/base/cobol_src/DELACC.cbl:205-227 | `a010` |
+ | A999 | src/base/cobol_src/DELACC.cbl:229-235 | `a999` |
+ | READ-ACCOUNT-DB2 | src/base/cobol_src/DELACC.cbl:236-236 | `read_account_db2` |
+-| RAD010 | src/base/cobol_src/DELACC.cbl:237-425 | `rad010` |
+-| RAD999 | src/base/cobol_src/DELACC.cbl:427-428 | `rad999` |
+-| DEL-ACCOUNT-DB2 | src/base/cobol_src/DELACC.cbl:431-431 | `del_account_db2` |
+-| DADB010 | src/base/cobol_src/DELACC.cbl:432-448 | `dadb010` |
+-| DADB999 | src/base/cobol_src/DELACC.cbl:450-451 | `dadb999` |
+-| WRITE-PROCTRAN | src/base/cobol_src/DELACC.cbl:454-454 | `write_proctran` |
+-| WP010 | src/base/cobol_src/DELACC.cbl:455-457 | `wp010` |
+-| WP999 | src/base/cobol_src/DELACC.cbl:458-459 | `wp999` |
+-| WRITE-PROCTRAN-DB2 | src/base/cobol_src/DELACC.cbl:462-462 | `write_proctran_db2` |
+-| WPD010 | src/base/cobol_src/DELACC.cbl:463-616 | `wpd010` |
+-| WPD999 | src/base/cobol_src/DELACC.cbl:618-624 | `wpd999` |
+-| GET-ME-OUT-OF-HERE | src/base/cobol_src/DELACC.cbl:625-625 | `get_me_out_of_here` |
+-| GMOFH010 | src/base/cobol_src/DELACC.cbl:626-628 | `gmofh010` |
+-| GMOFH999 | src/base/cobol_src/DELACC.cbl:630-631 | `gmofh999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/DELACC.cbl:634-634 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/DELACC.cbl:635-646 | `ptd010` |
+-| PTD999 | src/base/cobol_src/DELACC.cbl:648-649 | `ptd999` |
++| RAD010 | src/base/cobol_src/DELACC.cbl:237-430 | `rad010` |
++| RAD999 | src/base/cobol_src/DELACC.cbl:432-433 | `rad999` |
++| DEL-ACCOUNT-DB2 | src/base/cobol_src/DELACC.cbl:436-436 | `del_account_db2` |
++| DADB010 | src/base/cobol_src/DELACC.cbl:437-453 | `dadb010` |
++| DADB999 | src/base/cobol_src/DELACC.cbl:455-456 | `dadb999` |
++| WRITE-PROCTRAN | src/base/cobol_src/DELACC.cbl:459-459 | `write_proctran` |
++| WP010 | src/base/cobol_src/DELACC.cbl:460-462 | `wp010` |
++| WP999 | src/base/cobol_src/DELACC.cbl:463-464 | `wp999` |
++| WRITE-PROCTRAN-DB2 | src/base/cobol_src/DELACC.cbl:467-467 | `write_proctran_db2` |
++| WPD010 | src/base/cobol_src/DELACC.cbl:468-621 | `wpd010` |
++| WPD999 | src/base/cobol_src/DELACC.cbl:623-629 | `wpd999` |
++| GET-ME-OUT-OF-HERE | src/base/cobol_src/DELACC.cbl:630-630 | `get_me_out_of_here` |
++| GMOFH010 | src/base/cobol_src/DELACC.cbl:631-633 | `gmofh010` |
++| GMOFH999 | src/base/cobol_src/DELACC.cbl:635-636 | `gmofh999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/DELACC.cbl:639-639 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/DELACC.cbl:640-651 | `ptd010` |
++| PTD999 | src/base/cobol_src/DELACC.cbl:653-654 | `ptd999` |
+ 
+ ## Commands
+ 
+@@ -229,12 +229,14 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+ | --- | --- | --- | --- |
+ | src/base/cobol_src/DELACC.cbl:248 | `SELECT ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE FROM ACCOUNT WHERE ACCOUNT_NUMBER = ? AND ACCOUNT_SORTCODE = ?` | HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-SORTCODE CHAR 6 | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2 |
+-| src/base/cobol_src/DELACC.cbl:438 | `DELETE FROM ACCOUNT WHERE ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?` | HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 |  |
+-| src/base/cobol_src/DELACC.cbl:521 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
++| src/base/cobol_src/DELACC.cbl:443 | `DELETE FROM ACCOUNT WHERE ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?` | HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 |  |
++| src/base/cobol_src/DELACC.cbl:526 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
+diff --git a/src/lib.rs b/src/lib.rs
+index 1ea7841..23c797a 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -12,7 +12,7 @@
+ 
+ pub mod generated;
+ 
+-use cbsa::{abend_record, processed, report, resps, signed, ACCOUNT, INSERT_PROCTRAN, PROCTRAN};
++use cbsa::{processed, report, resps, signed, ACCOUNT, INSERT_PROCTRAN, PROCTRAN};
+ use cobol_cics::{hosts, row, Host};
+ pub use cobol_cics::{Abend, Cics, Leave};
+ use cobol_record::cobol_decimal::Field;
+@@ -37,6 +37,7 @@ pub struct Program<'a> {
+ 
+ /// Run DELACC in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("DELACC");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -197,7 +198,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -218,10 +219,15 @@ impl Program<'_> {
+     ///                      DELIMITED BY SIZE,
+     ///                      ' EIBRESP=' DELIMITED BY SIZE,
+     ///                      ABND-RESPCODE DELIMITED BY SIZE,
+-    ///                      ' RESP2=' DELIMITED BY SIZE
++    ///                      ' RESP2=' DELIMITED BY SIZE,
++    ///                      ABND-RESP2CODE DELIMITED BY SIZE
+     ///                      INTO ABND-FREEFORM
+     ///               END-STRING
+     ///
++    ///               EXEC CICS LINK PROGRAM(WS-ABEND-PGM)
++    ///                         COMMAREA(ABNDINFO-REC)
++    ///               END-EXEC
++    ///
+     ///
+     ///               DISPLAY 'Issue with ACCOUNT row select. SQLCODE='
+     ///                  SQLCODE-DISPLAY ' . For Account ' HV-ACCOUNT-ACC-NO
+@@ -334,7 +340,7 @@ impl Program<'_> {
+             return Ok(());
+         }
+         if code != 0 {
+-            let text: [&[u8]; 8] = [
++            let text: [&[u8]; 9] = [
+                 b"RAD010 - Issue with ACCOUNT row select, for ",
+                 b"Account ",
+                 &asked,
+@@ -343,10 +349,9 @@ impl Program<'_> {
+                 b" EIBRESP=",
+                 &signed(0),
+                 b" RESP2=",
++                &signed(0),
+             ];
+-            // The original fills the abend record but does not LINK to ABNDPROC
+-            // with it, so this abend is not in ABNDFILE.
+-            abend_record(self.cics, b"HRAC", (0, 0), code, &text);
++            report(self.cics, b"HRAC", (0, 0), code, &text)?;
+             self.cics.display(&[
+                 b"Issue with ACCOUNT row select. SQLCODE=",
+                 &signed(code),
+@@ -594,7 +599,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

@@ -1,0 +1,21 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index d2f76c9..dfc2d26 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -25,6 +25,7 @@ pub struct Program<'a> {
+ 
+ /// Run CRDTAGY4 in a task: what the region calls.
+ pub fn run(cics: &mut Cics, _commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("CRDTAGY4");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -96,7 +97,7 @@ impl Program<'_> {
+     ///                       ':' DELIMITED BY SIZE,
+     ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                        ':' DELIMITED BY SIZE,
+-    ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                        INTO ABND-TIME
+     ///               END-STRING
+     ///

@@ -2,12 +2,12 @@
   "program": "CREACC",
   "rule": null,
   "cite": null,
-  "why": "When a new account cannot be written, the count of accounts and the next account number go up all the same. The patch undoes them.",
+  "why": "When a new account cannot be written, the count of accounts and the next account number go up all the same. The patch undoes them. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "CREACC.patch.json",
-  "patch_sha256": "da6b3ece02ddb56dd9d60cc15acfaf04c6193040f950309e21d831907c3185d6",
+  "patch_sha256": "fb34cd8e747bf9c9b0b8f8bfcf42bf59d571fd9bebd2773b74d3db3466374dfb",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "da6b3ece02ddb56dd9d60cc15acfaf04c6193040f950309e21d831907c3185d6"
+    "on": "2026-12-28",
+    "patch_sha256": "fb34cd8e747bf9c9b0b8f8bfcf42bf59d571fd9bebd2773b74d3db3466374dfb"
   }
 }

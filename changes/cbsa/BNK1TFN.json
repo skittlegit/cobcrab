@@ -2,12 +2,12 @@
   "program": "BNK1TFN",
   "rule": null,
   "cite": null,
-  "why": "An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234.",
+  "why": "An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234. It hands CICS one byte more than its commarea has. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "BNK1TFN.patch.json",
-  "patch_sha256": "098d491583c531b68f87b6ae80b5aa6531239b2c9a56807c176fda09f59af5f6",
+  "patch_sha256": "047883641c63f3376fb09695c72fe5dc12b180c688fc05594f1019c73a4f4830",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "098d491583c531b68f87b6ae80b5aa6531239b2c9a56807c176fda09f59af5f6"
+    "on": "2026-12-28",
+    "patch_sha256": "047883641c63f3376fb09695c72fe5dc12b180c688fc05594f1019c73a4f4830"
   }
 }

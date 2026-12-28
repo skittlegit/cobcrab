@@ -1,48 +1,231 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 3196a65..910d96e 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -121,36 +121,36 @@ No PARM and no USING.
+ | 3202-SHOW-ORIGINAL-VALUES-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1194-1196 | `p3202_show_original_values_exit` |
+ | 3203-SHOW-UPDATED-VALUES | app-transaction-type-db2/cbl/COTRTUPC.cbl:1197-1201 | `p3203_show_updated_values` |
+ | 3203-SHOW-UPDATED-VALUES-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1203-1205 | `p3203_show_updated_values_exit` |
+-| 3250-SETUP-INFOMSG | app-transaction-type-db2/cbl/COTRTUPC.cbl:1210-1265 | `p3250_setup_infomsg` |
+-| 3250-SETUP-INFOMSG-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1266-1268 | `p3250_setup_infomsg_exit` |
+-| 3300-SETUP-SCREEN-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1269-1363 | `p3300_setup_screen_attrs` |
+-| 3300-SETUP-SCREEN-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1364-1366 | `p3300_setup_screen_attrs_exit` |
+-| 3310-PROTECT-ALL-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1368-1372 | `p3310_protect_all_attrs` |
+-| 3310-PROTECT-ALL-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1373-1375 | `p3310_protect_all_attrs_exit` |
+-| 3320-UNPROTECT-FEW-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1377-1381 | `p3320_unprotect_few_attrs` |
+-| 3320-UNPROTECT-FEW-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1382-1384 | `p3320_unprotect_few_attrs_exit` |
+-| 3390-SETUP-INFOMSG-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1386-1392 | `p3390_setup_infomsg_attrs` |
+-| 3390-SETUP-INFOMSG-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1393-1395 | `p3390_setup_infomsg_attrs_exit` |
+-| 3391-SETUP-PFKEY-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1397-1423 | `p3391_setup_pfkey_attrs` |
+-| 3391-SETUP-PFKEY-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1424-1426 | `p3391_setup_pfkey_attrs_exit` |
+-| 3400-SEND-SCREEN | app-transaction-type-db2/cbl/COTRTUPC.cbl:1428-1441 | `p3400_send_screen` |
+-| 3400-SEND-SCREEN-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1442-1444 | `p3400_send_screen_exit` |
+-| 9000-READ-TRANTYPE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1447-1463 | `p9000_read_trantype` |
+-| 9000-READ-TRANTYPE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1466-1468 | `p9000_read_trantype_exit` |
+-| 9100-GET-TRANSACTION-TYPE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1469-1511 | `p9100_get_transaction_type` |
+-| 9100-GET-TRANSACTION-TYPE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1512-1514 | `p9100_get_transaction_type_exit` |
+-| 9500-STORE-FETCHED-DATA | app-transaction-type-db2/cbl/COTRTUPC.cbl:1517-1527 | `p9500_store_fetched_data` |
+-| 9500-STORE-FETCHED-DATA-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1528-1530 | `p9500_store_fetched_data_exit` |
+-| 9600-WRITE-PROCESSING | app-transaction-type-db2/cbl/COTRTUPC.cbl:1531-1592 | `p9600_write_processing` |
+-| 9600-WRITE-PROCESSING-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1593-1595 | `p9600_write_processing_exit` |
+-| 9700-INSERT-RECORD | app-transaction-type-db2/cbl/COTRTUPC.cbl:1596-1620 | `p9700_insert_record` |
+-| 9700-INSERT-RECORD-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1621-1623 | `p9700_insert_record_exit` |
+-| 9800-DELETE-PROCESSING | app-transaction-type-db2/cbl/COTRTUPC.cbl:1624-1663 | `p9800_delete_processing` |
+-| 9800-DELETE-PROCESSING-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1664-1672 | `p9800_delete_processing_exit` |
++| 3250-SETUP-INFOMSG | app-transaction-type-db2/cbl/COTRTUPC.cbl:1210-1266 | `p3250_setup_infomsg` |
++| 3250-SETUP-INFOMSG-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1267-1269 | `p3250_setup_infomsg_exit` |
++| 3300-SETUP-SCREEN-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1270-1364 | `p3300_setup_screen_attrs` |
++| 3300-SETUP-SCREEN-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1365-1367 | `p3300_setup_screen_attrs_exit` |
++| 3310-PROTECT-ALL-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1369-1373 | `p3310_protect_all_attrs` |
++| 3310-PROTECT-ALL-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1374-1376 | `p3310_protect_all_attrs_exit` |
++| 3320-UNPROTECT-FEW-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1378-1382 | `p3320_unprotect_few_attrs` |
++| 3320-UNPROTECT-FEW-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1383-1385 | `p3320_unprotect_few_attrs_exit` |
++| 3390-SETUP-INFOMSG-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1387-1393 | `p3390_setup_infomsg_attrs` |
++| 3390-SETUP-INFOMSG-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1394-1396 | `p3390_setup_infomsg_attrs_exit` |
++| 3391-SETUP-PFKEY-ATTRS | app-transaction-type-db2/cbl/COTRTUPC.cbl:1398-1424 | `p3391_setup_pfkey_attrs` |
++| 3391-SETUP-PFKEY-ATTRS-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1425-1427 | `p3391_setup_pfkey_attrs_exit` |
++| 3400-SEND-SCREEN | app-transaction-type-db2/cbl/COTRTUPC.cbl:1429-1442 | `p3400_send_screen` |
++| 3400-SEND-SCREEN-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1443-1445 | `p3400_send_screen_exit` |
++| 9000-READ-TRANTYPE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1448-1464 | `p9000_read_trantype` |
++| 9000-READ-TRANTYPE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1467-1469 | `p9000_read_trantype_exit` |
++| 9100-GET-TRANSACTION-TYPE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1470-1512 | `p9100_get_transaction_type` |
++| 9100-GET-TRANSACTION-TYPE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1513-1515 | `p9100_get_transaction_type_exit` |
++| 9500-STORE-FETCHED-DATA | app-transaction-type-db2/cbl/COTRTUPC.cbl:1518-1528 | `p9500_store_fetched_data` |
++| 9500-STORE-FETCHED-DATA-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1529-1531 | `p9500_store_fetched_data_exit` |
++| 9600-WRITE-PROCESSING | app-transaction-type-db2/cbl/COTRTUPC.cbl:1532-1607 | `p9600_write_processing` |
++| 9600-WRITE-PROCESSING-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1608-1610 | `p9600_write_processing_exit` |
++| 9700-INSERT-RECORD | app-transaction-type-db2/cbl/COTRTUPC.cbl:1611-1635 | `p9700_insert_record` |
++| 9700-INSERT-RECORD-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1636-1638 | `p9700_insert_record_exit` |
++| 9800-DELETE-PROCESSING | app-transaction-type-db2/cbl/COTRTUPC.cbl:1639-1679 | `p9800_delete_processing` |
++| 9800-DELETE-PROCESSING-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1680-1688 | `p9800_delete_processing_exit` |
+ | YYYY-STORE-PFKEY | cpy/CSSTRPFY.cpy:17-79 | `yyyy_store_pfkey` |
+ | YYYY-STORE-PFKEY-EXIT | cpy/CSSTRPFY.cpy:80-85 | `yyyy_store_pfkey_exit` |
+-| ABEND-ROUTINE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1675-1698 | `abend_routine` |
+-| ABEND-ROUTINE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1699-1701 | `abend_routine_exit` |
++| ABEND-ROUTINE | app-transaction-type-db2/cbl/COTRTUPC.cbl:1691-1714 | `abend_routine` |
++| ABEND-ROUTINE-EXIT | app-transaction-type-db2/cbl/COTRTUPC.cbl:1715-1717 | `abend_routine_exit` |
+ 
+ ## Commands
+ 
+@@ -239,13 +239,15 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+ | --- | --- | --- | --- |
+-| app-transaction-type-db2/cbl/COTRTUPC.cbl:1475 | `SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 | DCL-TR-TYPE CHAR 2, DCL-TR-DESCRIPTION VARCHAR 50 |
+-| app-transaction-type-db2/cbl/COTRTUPC.cbl:1544 | `UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?` | DCL-TR-DESCRIPTION VARCHAR 50, DCL-TR-TYPE CHAR 2 |  |
+-| app-transaction-type-db2/cbl/COTRTUPC.cbl:1597 | `INSERT INTO CARDDEMO.TRANSACTION_TYPE (TR_TYPE, TR_DESCRIPTION) VALUES ( ? ,?)` | DCL-TR-TYPE CHAR 2, DCL-TR-DESCRIPTION VARCHAR 50 |  |
+-| app-transaction-type-db2/cbl/COTRTUPC.cbl:1627 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 |  |
++| app-transaction-type-db2/cbl/COTRTUPC.cbl:1476 | `SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 | DCL-TR-TYPE CHAR 2, DCL-TR-DESCRIPTION VARCHAR 50 |
++| app-transaction-type-db2/cbl/COTRTUPC.cbl:1545 | `UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ? AND TR_DESCRIPTION = ?` | DCL-TR-DESCRIPTION VARCHAR 50, DCL-TR-TYPE CHAR 2, TTUP-OLD-TTYP-TYPE-DESC CHAR 50 |  |
++| app-transaction-type-db2/cbl/COTRTUPC.cbl:1612 | `INSERT INTO CARDDEMO.TRANSACTION_TYPE (TR_TYPE, TR_DESCRIPTION) VALUES ( ? ,?)` | DCL-TR-TYPE CHAR 2, DCL-TR-DESCRIPTION VARCHAR 50 |  |
++| app-transaction-type-db2/cbl/COTRTUPC.cbl:1642 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 |  |
 diff --git a/src/lib.rs b/src/lib.rs
-index b9a171d..e9692be 100644
+index b9a171d..7e18f74 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -2101,7 +2101,7 @@ impl Program<'_> {
+@@ -1537,8 +1537,9 @@ impl Program<'_> {
+     /// 121800              SET PROMPT-FOR-SEARCH-KEYS     TO TRUE
+     /// 121900         WHEN TTUP-DETAILS-NOT-FOUND
+     /// 122000              SET PROMPT-CREATE-NEW-RECORD   TO TRUE
+-    /// 122100         WHEN TTUP-SHOW-DETAILS
+-    /// 122200         WHEN TTUP-CHANGES-BACKED-OUT
++    ///                WHEN TTUP-SHOW-DETAILS
++    ///                     SET PROMPT-FOR-CHANGES         TO TRUE
++    ///                WHEN TTUP-CHANGES-BACKED-OUT
+     /// 122300         AND (TTUP-OLD-TTYP-TYPE    = LOW-VALUES
+     /// 122400         OR   TTUP-OLD-TTYP-TYPE    = SPACES)
+     /// 122500              SET  PROMPT-FOR-SEARCH-KEYS    TO TRUE
+@@ -1591,8 +1592,7 @@ impl Program<'_> {
+             match self.action() {
+                 0 | b' ' | b'K' => Some(PROMPT_KEYS),
+                 b'X' => Some(PROMPT_CREATE),
+-                // TTUP-SHOW-DETAILS shares what follows the next WHEN.
+-                b'S' => Some(PROMPT_KEYS),
++                b'S' => Some(PROMPT_CHANGES),
+                 b'B' if nothing_old => Some(PROMPT_KEYS),
+                 b'B' | b'E' => Some(PROMPT_CHANGES),
+                 b'9' => Some(PROMPT_DELETE),
+@@ -2065,11 +2065,12 @@ impl Program<'_> {
+     /// 154400     EXEC SQL
+     /// 154500          UPDATE CARDDEMO.TRANSACTION_TYPE
+     /// 154600             SET TR_DESCRIPTION = :DCL-TR-DESCRIPTION
+-    /// 154700           WHERE TR_TYPE = :DCL-TR-TYPE
+-    /// 154800     END-EXEC
+-    /// 154900
+-    /// 155000*****************************************************************
+-    /// 155100* Did Transaction Type update succeed ?  *
++    ///                  WHERE TR_TYPE = :DCL-TR-TYPE
++    ///                    AND TR_DESCRIPTION = :TTUP-OLD-TTYP-TYPE-DESC
++    ///            END-EXEC
++    ///
++    ///       *****************************************************************
++    ///       * Did Transaction Type update succeed ?  *
+     /// 155200*****************************************************************
+     /// 155300     MOVE SQLCODE                       TO WS-DISP-SQLCODE
+     /// 155400
+@@ -2077,8 +2078,14 @@ impl Program<'_> {
+     /// 155600         WHEN SQLCODE = ZERO
+     /// 155700            EXEC CICS SYNCPOINT END-EXEC
+     /// 155800         WHEN SQLCODE = +100
+-    /// 155900            PERFORM 9700-INSERT-RECORD
+-    /// 156000               THRU 9700-INSERT-RECORD-EXIT
++    ///       *           New, or else changed or deleted since it was read
++    ///                   IF TTUP-OLD-TTYP-TYPE EQUAL SPACES
++    ///                   OR TTUP-OLD-TTYP-TYPE EQUAL LOW-VALUES
++    ///                      PERFORM 9700-INSERT-RECORD
++    ///                         THRU 9700-INSERT-RECORD-EXIT
++    ///                   ELSE
++    ///                      SET DATA-WAS-CHANGED-BEFORE-UPDATE TO TRUE
++    ///                   END-IF
+     /// 156100         WHEN SQLCODE = -911
+     /// 156200            SET INPUT-ERROR                    TO TRUE
+     /// 156300            IF  WS-RETURN-MSG-OFF
+@@ -2099,12 +2106,18 @@ impl Program<'_> {
+     /// 157800     END-EVALUATE
+     /// 157900
      /// 158000     EVALUATE TRUE
-     /// 158100        WHEN COULD-NOT-LOCK-REC-FOR-UPDATE
+-    /// 158100        WHEN COULD-NOT-LOCK-REC-FOR-UPDATE
++    ///               WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
++    ///                    PERFORM 9000-READ-TRANTYPE
++    ///                       THRU 9000-READ-TRANTYPE-EXIT
++    ///                    IF FOUND-TRANTYPE-IN-TABLE
++    ///                       SET TTUP-SHOW-DETAILS           TO TRUE
++    ///                    ELSE
++    ///                       SET TTUP-DETAILS-NOT-FOUND      TO TRUE
++    ///                    END-IF
++    ///               WHEN COULD-NOT-LOCK-REC-FOR-UPDATE
      /// 158200             SET TTUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
 -    /// 158300        WHEN TABLE-UPDATE-FAILED
 +    ///               WHEN SQLCODE NOT = ZERO
      /// 158400             SET TTUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
-     /// 158500        WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
-     /// 158600             SET TTUP-SHOW-DETAILS              TO TRUE
-@@ -2119,7 +2119,7 @@ impl Program<'_> {
+-    /// 158500        WHEN DATA-WAS-CHANGED-BEFORE-UPDATE
+-    /// 158600             SET TTUP-SHOW-DETAILS              TO TRUE
+     /// 158700        WHEN OTHER
+     /// 158800           SET TTUP-CHANGES-OKAYED-AND-DONE     TO TRUE
+     /// 158900     END-EVALUATE
+@@ -2119,11 +2132,12 @@ impl Program<'_> {
          d.set_dcl_tr_description_text(trim(p.ttup_new_ttyp_type_desc()));
          // The length of the item, not of what is in it.
          d.set_dcl_tr_description_len(&literal(p.ttup_new_ttyp_type_desc().len() as i32));
 -        let code = self.cics.sql(
+-            "UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?",
 +        let mut code = self.cics.sql(
-             "UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?",
++            "UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ? AND TR_DESCRIPTION = ?",
              &[
                  Host::varchar(d.dcl_tr_description()),
-@@ -2133,7 +2133,7 @@ impl Program<'_> {
+                 Host::char(d.dcl_tr_type()),
++                Host::char(p.ttup_old_ttyp_type_desc()),
+             ],
+             &mut [],
+         );
+@@ -2133,7 +2147,11 @@ impl Program<'_> {
                  let resp = self.cics.syncpoint(false);
                  self.cics.unhandled(resp)?;
              }
 -            100 => self.p9700_insert_record()?,
-+            100 => code = self.p9700_insert_record()?,
++            100 if unset(self.s.ws_this_progcommarea.ttup_old_ttyp_type()) => {
++                code = self.p9700_insert_record()?;
++            }
++            // Changed or deleted since it was read.
++            100 => self.say(&[CHANGED]),
              -911 => {
                  self.s.ws_misc_storage.set_ws_input_flag(b"1");
                  self.message_if_off(&[NOT_LOCKED]);
-@@ -2146,11 +2146,9 @@ impl Program<'_> {
+@@ -2146,14 +2164,17 @@ impl Program<'_> {
                  );
              }
          }
 -        // The message of an update that failed has taken the place of
 -        // TABLE-UPDATE-FAILED, so the original calls that one done.
-         let action = if self.says(NOT_LOCKED) {
+-        let action = if self.says(NOT_LOCKED) {
++        let action = if self.says(CHANGED) {
++            self.p9000_read_trantype()?;
++            if self.s.ws_misc_storage.ws_trantype_master_read_flag() == b"1" {
++                b'S'
++            } else {
++                b'X'
++            }
++        } else if self.says(NOT_LOCKED) {
              b'L'
 -        } else if self.says(UPDATE_FAILED) {
 +        } else if code != 0 {
              b'F'
-         } else if self.says(CHANGED) {
-             b'S'
-@@ -2169,9 +2167,9 @@ impl Program<'_> {
+-        } else if self.says(CHANGED) {
+-            b'S'
+         } else {
+             b'C'
+         };
+@@ -2169,9 +2190,9 @@ impl Program<'_> {
      /// 159800          INSERT INTO CARDDEMO.TRANSACTION_TYPE
      /// 159900                     (TR_TYPE, TR_DESCRIPTION)
      /// 160000             VALUES ( :DCL-TR-TYPE
@@ -55,7 +238,7 @@ index b9a171d..e9692be 100644
      /// 160400     EVALUATE TRUE
      /// 160500         WHEN SQLCODE = ZERO
      /// 160600            EXEC CICS SYNCPOINT END-EXEC
-@@ -2190,7 +2188,8 @@ impl Program<'_> {
+@@ -2190,7 +2211,8 @@ impl Program<'_> {
      /// 161900     END-EVALUATE
      /// 162000     .
      /// ```
@@ -65,7 +248,7 @@ index b9a171d..e9692be 100644
          let d = &self.s.dcltransaction_type;
          let code = self.cics.sql(
              "INSERT INTO CARDDEMO.TRANSACTION_TYPE (TR_TYPE, TR_DESCRIPTION) VALUES ( ? ,?)",
-@@ -2203,9 +2202,10 @@ impl Program<'_> {
+@@ -2203,9 +2225,10 @@ impl Program<'_> {
          if code == 0 {
              let resp = self.cics.syncpoint(false);
              self.cics.unhandled(resp)?;
@@ -78,7 +261,7 @@ index b9a171d..e9692be 100644
          self.say(&[UPDATE_FAILED]);
          self.sql_message(
              &[
-@@ -2214,7 +2214,7 @@ impl Program<'_> {
+@@ -2214,7 +2237,7 @@ impl Program<'_> {
              ],
              1,
          );
@@ -87,3 +270,23 @@ index b9a171d..e9692be 100644
      }
  
      /// `9800-DELETE-PROCESSING` (`app-transaction-type-db2/cbl/COTRTUPC.cbl:1624-1663`).
+@@ -2234,8 +2257,9 @@ impl Program<'_> {
+     /// 163500         WHEN SQLCODE = ZERO
+     /// 163600            SET TTUP-DELETE-DONE              TO TRUE
+     /// 163700            EXEC CICS SYNCPOINT END-EXEC
+-    /// 163800         WHEN SQLCODE = -532
+-    /// 163900            SET RECORD-DELETE-FAILED          TO TRUE
++    ///                WHEN SQLCODE = -532
++    ///                   SET RECORD-DELETE-FAILED          TO TRUE
++    ///                   SET TTUP-DELETE-FAILED            TO TRUE
+     /// 164000              STRING
+     /// 164100              'Please delete associated child records first:'
+     /// 164200              'SQLCODE :'
+@@ -2278,6 +2302,7 @@ impl Program<'_> {
+             }
+             -532 => {
+                 self.say(&[DELETE_FAILED]);
++                self.set_action(b'6');
+                 let what = b"Please delete associated child records first:";
+                 self.sql_message(&[what, b"SQLCODE :"], 2);
+             }

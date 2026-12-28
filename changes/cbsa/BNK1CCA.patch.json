@@ -1,0 +1,59 @@
+{
+ "program": "BNK1CCA",
+ "why": "Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 259,
+   "end": 259,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 368,
+   "end": 368,
+   "before": "                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 469,
+   "end": 469,
+   "before": "                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 657,
+   "end": 657,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 733,
+   "end": 733,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 812,
+   "end": 812,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCA.cbl",
+   "line": 891,
+   "end": 891,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

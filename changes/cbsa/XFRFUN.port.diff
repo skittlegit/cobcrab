@@ -1,0 +1,409 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index a65c726..94db6a1 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -123,26 +123,26 @@ No PARM and no USING.
+ | UADF010 | src/base/cobol_src/XFRFUN.cbl:920-1035 | `uadf010` |
+ | UADF999 | src/base/cobol_src/XFRFUN.cbl:1037-1038 | `uadf999` |
+ | UPDATE-ACCOUNT-DB2-TO | src/base/cobol_src/XFRFUN.cbl:1041-1041 | `update_account_db2_to` |
+-| UADT010 | src/base/cobol_src/XFRFUN.cbl:1042-1557 | `uadt010` |
+-| UADT999 | src/base/cobol_src/XFRFUN.cbl:1559-1560 | `uadt999` |
+-| WRITE-TO-PROCTRAN | src/base/cobol_src/XFRFUN.cbl:1563-1563 | `write_to_proctran` |
+-| WTP010 | src/base/cobol_src/XFRFUN.cbl:1564-1566 | `wtp010` |
+-| WTP999 | src/base/cobol_src/XFRFUN.cbl:1567-1568 | `wtp999` |
+-| WRITE-TO-PROCTRAN-DB2 | src/base/cobol_src/XFRFUN.cbl:1571-1571 | `write_to_proctran_db2` |
+-| WTPD010 | src/base/cobol_src/XFRFUN.cbl:1572-1720 | `wtpd010` |
+-| WTPD999 | src/base/cobol_src/XFRFUN.cbl:1722-1723 | `wtpd999` |
+-| GET-ME-OUT-OF-HERE | src/base/cobol_src/XFRFUN.cbl:1726-1726 | `get_me_out_of_here` |
+-| GMOOH010 | src/base/cobol_src/XFRFUN.cbl:1727-1731 | `gmooh010` |
+-| GMOOH999 | src/base/cobol_src/XFRFUN.cbl:1733-1734 | `gmooh999` |
+-| CHECK-FOR-STORM-DRAIN-DB2 | src/base/cobol_src/XFRFUN.cbl:1737-1737 | `check_for_storm_drain_db2` |
+-| CFSDD010 | src/base/cobol_src/XFRFUN.cbl:1738-1763 | `cfsdd010` |
+-| CFSDD999 | src/base/cobol_src/XFRFUN.cbl:1765-1766 | `cfsdd999` |
+-| ABEND-HANDLING | src/base/cobol_src/XFRFUN.cbl:1769-1769 | `abend_handling` |
+-| AH010 | src/base/cobol_src/XFRFUN.cbl:1770-1903 | `ah010` |
+-| AH999 | src/base/cobol_src/XFRFUN.cbl:1905-1906 | `ah999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/XFRFUN.cbl:1909-1909 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/XFRFUN.cbl:1910-1921 | `ptd010` |
+-| PTD999 | src/base/cobol_src/XFRFUN.cbl:1923-1924 | `ptd999` |
++| UADT010 | src/base/cobol_src/XFRFUN.cbl:1042-1558 | `uadt010` |
++| UADT999 | src/base/cobol_src/XFRFUN.cbl:1560-1561 | `uadt999` |
++| WRITE-TO-PROCTRAN | src/base/cobol_src/XFRFUN.cbl:1564-1564 | `write_to_proctran` |
++| WTP010 | src/base/cobol_src/XFRFUN.cbl:1565-1567 | `wtp010` |
++| WTP999 | src/base/cobol_src/XFRFUN.cbl:1568-1569 | `wtp999` |
++| WRITE-TO-PROCTRAN-DB2 | src/base/cobol_src/XFRFUN.cbl:1572-1572 | `write_to_proctran_db2` |
++| WTPD010 | src/base/cobol_src/XFRFUN.cbl:1573-1721 | `wtpd010` |
++| WTPD999 | src/base/cobol_src/XFRFUN.cbl:1723-1724 | `wtpd999` |
++| GET-ME-OUT-OF-HERE | src/base/cobol_src/XFRFUN.cbl:1727-1727 | `get_me_out_of_here` |
++| GMOOH010 | src/base/cobol_src/XFRFUN.cbl:1728-1732 | `gmooh010` |
++| GMOOH999 | src/base/cobol_src/XFRFUN.cbl:1734-1735 | `gmooh999` |
++| CHECK-FOR-STORM-DRAIN-DB2 | src/base/cobol_src/XFRFUN.cbl:1738-1738 | `check_for_storm_drain_db2` |
++| CFSDD010 | src/base/cobol_src/XFRFUN.cbl:1739-1765 | `cfsdd010` |
++| CFSDD999 | src/base/cobol_src/XFRFUN.cbl:1767-1768 | `cfsdd999` |
++| ABEND-HANDLING | src/base/cobol_src/XFRFUN.cbl:1771-1771 | `abend_handling` |
++| AH010 | src/base/cobol_src/XFRFUN.cbl:1772-1905 | `ah010` |
++| AH999 | src/base/cobol_src/XFRFUN.cbl:1907-1908 | `ah999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/XFRFUN.cbl:1911-1911 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/XFRFUN.cbl:1912-1923 | `ptd010` |
++| PTD999 | src/base/cobol_src/XFRFUN.cbl:1925-1926 | `ptd999` |
+ 
+ ## Commands
+ 
+@@ -248,8 +248,10 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+@@ -257,5 +259,5 @@ had when the row is not there, or the statement fails.
+ | src/base/cobol_src/XFRFUN.cbl:930 | `SELECT ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE FROM ACCOUNT WHERE (ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?)` | HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2 |
+ | src/base/cobol_src/XFRFUN.cbl:992 | `UPDATE ACCOUNT SET ACCOUNT_EYECATCHER = ?, ACCOUNT_CUSTOMER_NUMBER = ?, ACCOUNT_SORTCODE = ?, ACCOUNT_NUMBER = ?, ACCOUNT_TYPE = ?, ACCOUNT_INTEREST_RATE = ?, ACCOUNT_OPENED = ?, ACCOUNT_OVERDRAFT_LIMIT = ?, ACCOUNT_LAST_STATEMENT = ?, ACCOUNT_NEXT_STATEMENT = ?, ACCOUNT_AVAILABLE_BALANCE = ?, ACCOUNT_ACTUAL_BALANCE = ? WHERE (ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?)` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 |  |
+ | src/base/cobol_src/XFRFUN.cbl:1057 | `SELECT ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE FROM ACCOUNT WHERE (ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?)` | HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2 |
+-| src/base/cobol_src/XFRFUN.cbl:1362 | `UPDATE ACCOUNT SET ACCOUNT_EYECATCHER = ?, ACCOUNT_CUSTOMER_NUMBER = ?, ACCOUNT_SORTCODE = ?, ACCOUNT_NUMBER = ?, ACCOUNT_TYPE = ?, ACCOUNT_INTEREST_RATE = ?, ACCOUNT_OPENED = ?, ACCOUNT_OVERDRAFT_LIMIT = ?, ACCOUNT_LAST_STATEMENT = ?, ACCOUNT_NEXT_STATEMENT = ?, ACCOUNT_AVAILABLE_BALANCE = ?, ACCOUNT_ACTUAL_BALANCE = ? WHERE (ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?)` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 |  |
+-| src/base/cobol_src/XFRFUN.cbl:1616 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
++| src/base/cobol_src/XFRFUN.cbl:1363 | `UPDATE ACCOUNT SET ACCOUNT_EYECATCHER = ?, ACCOUNT_CUSTOMER_NUMBER = ?, ACCOUNT_SORTCODE = ?, ACCOUNT_NUMBER = ?, ACCOUNT_TYPE = ?, ACCOUNT_INTEREST_RATE = ?, ACCOUNT_OPENED = ?, ACCOUNT_OVERDRAFT_LIMIT = ?, ACCOUNT_LAST_STATEMENT = ?, ACCOUNT_NEXT_STATEMENT = ?, ACCOUNT_AVAILABLE_BALANCE = ?, ACCOUNT_ACTUAL_BALANCE = ? WHERE (ACCOUNT_SORTCODE = ? AND ACCOUNT_NUMBER = ?)` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8 |  |
++| src/base/cobol_src/XFRFUN.cbl:1617 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index ee85dbd..28b6f1e 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -78,11 +78,6 @@ cobol_record::unit! {
+     pub struct WsEibtaskn12;
+ }
+ 
+-cobol_record::unit! {
+-    /// The unit of `WS-SQLCODE-DISP`: `WS-SQLCODE-DISP` here; 0 link(s) in all.
+-    pub struct WsSqlcodeDisp;
+-}
+-
+ impl records::sortcode::Sortcode {
+     /// `SORTCODE` as a [`Sortcode`].
+     pub fn sortcode_unit(&self) -> Result<Sortcode, RecordError> {
+@@ -324,15 +319,3 @@ impl records::ws_eibtaskn12::WsEibtaskn12 {
+         self.set_ws_eibtaskn12(&value.0)
+     }
+ }
+-
+-impl records::ws_sqlcode_disp::WsSqlcodeDisp {
+-    /// `WS-SQLCODE-DISP` as a [`WsSqlcodeDisp`].
+-    pub fn ws_sqlcode_disp_unit(&self) -> Result<WsSqlcodeDisp, RecordError> {
+-        self.ws_sqlcode_disp().map(WsSqlcodeDisp)
+-    }
+-
+-    /// `MOVE value TO WS-SQLCODE-DISP`, a value of its class.
+-    pub fn set_ws_sqlcode_disp_unit(&mut self, value: &WsSqlcodeDisp) {
+-        self.set_ws_sqlcode_disp(&value.0)
+-    }
+-}
+diff --git a/src/lib.rs b/src/lib.rs
+index 4416714..1b49f5c 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -27,9 +27,8 @@ use generated::storage::Storage;
+ /// SQLERRD(3) after SQLCODE -911: Db2's reason code, 00C90088 for a
+ /// deadlock.
+ const DEADLOCK: i32 = 13_172_872;
+-/// What the original takes for a timeout, 00C9009E. Db2's code for one is
+-/// 00C9008E (13172878), so it never sees one.
+-const TIMEOUT: i32 = 13_172_894;
++/// And 00C9008E, for a timeout.
++const TIMEOUT: i32 = 13_172_878;
+ 
+ /// How a paragraph ends: as written, or, after a deadlock, with the whole of
+ /// UPDATE-ACCOUNT-DB2 to do again.
+@@ -48,6 +47,7 @@ pub struct Program<'a> {
+ 
+ /// Run XFRFUN in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("XFRFUN");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -284,7 +284,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                     ':' DELIMITED BY SIZE,
+-    ///                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                     INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -380,7 +380,7 @@ impl Program<'_> {
+     ///                              ':' DELIMITED BY SIZE,
+     ///                              WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                              ':' DELIMITED BY SIZE,
+-    ///                              WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                              WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                              INTO ABND-TIME
+     ///                           END-STRING
+     ///
+@@ -493,7 +493,7 @@ impl Program<'_> {
+     ///                         ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                     END-STRING
+     ///
+@@ -584,7 +584,7 @@ impl Program<'_> {
+     ///                           ':' DELIMITED BY SIZE,
+     ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                           ':' DELIMITED BY SIZE,
+-    ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                           WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                           INTO ABND-TIME
+     ///                        END-STRING
+     ///
+@@ -654,7 +654,7 @@ impl Program<'_> {
+     ///                              ':' DELIMITED BY SIZE,
+     ///                               WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                               ':' DELIMITED BY SIZE,
+-    ///                               WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                               WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                               INTO ABND-TIME
+     ///                           END-STRING
+     ///
+@@ -733,7 +733,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                        ':' DELIMITED BY SIZE,
+-    ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                        INTO ABND-TIME
+     ///                     END-STRING
+     ///
+@@ -799,7 +799,7 @@ impl Program<'_> {
+     ///                           ':' DELIMITED BY SIZE,
+     ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                           ':' DELIMITED BY SIZE,
+-    ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                           WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                           INTO ABND-TIME
+     ///                        END-STRING
+     ///
+@@ -1207,7 +1207,7 @@ impl Program<'_> {
+     ///                           ':' DELIMITED BY SIZE,
+     ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                           ':' DELIMITED BY SIZE,
+-    ///                           WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                           WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                           INTO ABND-TIME
+     ///                     END-STRING
+     ///
+@@ -1304,7 +1304,7 @@ impl Program<'_> {
+     ///                                 ':' DELIMITED BY SIZE,
+     ///                                 WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                                 ':' DELIMITED BY SIZE,
+-    ///                                 WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                                 WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                                 INTO ABND-TIME
+     ///                              END-STRING
+     ///
+@@ -1353,7 +1353,9 @@ impl Program<'_> {
+     ///
+     ///                     END-IF
+     ///
+-    ///                     IF SQLERRD(3) = 13172894
++    ///                  END-IF
++    ///
++    ///                     IF SQLERRD(3) = 13172878
+     ///                        DISPLAY 'TIMEOUT DETECTED!'
+     ///                     END-IF
+     ///
+@@ -1382,7 +1384,7 @@ impl Program<'_> {
+     ///                         ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                     END-STRING
+     ///
+@@ -1392,9 +1394,9 @@ impl Program<'_> {
+     ///                     EXEC CICS ASSIGN PROGRAM(ABND-PROGRAM)
+     ///                     END-EXEC
+     ///
+-    ///                     MOVE ZEROS      TO ABND-SQLCODE
++    ///                     MOVE SQLCODE-DISPLAY TO ABND-SQLCODE
+     ///
+-    ///                     IF SQLERRD(3) = 13172894
++    ///                     IF SQLERRD(3) = 13172878
+     ///                        STRING 'UAD010-TO(3) - timeout detected '
+     ///                           DELIMITED BY SIZE,
+     ///                           ' EIBRESP=' DELIMITED BY SIZE,
+@@ -1413,7 +1415,6 @@ impl Program<'_> {
+     ///                     EXEC CICS ABEND
+     ///                        ABCODE('RUF2')
+     ///                     END-EXEC
+-    ///               END-IF
+     ///
+     ///            END-IF.
+     ///
+@@ -1463,7 +1464,7 @@ impl Program<'_> {
+     ///               PERFORM CHECK-FOR-STORM-DRAIN-DB2
+     ///
+     ///               IF SQLCODE = -911
+-    ///                  IF SQLERRD(3) = 13172872
++    ///                  IF SQLERRD(3) = 13172878
+     ///                     DISPLAY 'DEADLOCK DETECTED!'
+     ///                     ADD 1 TO DB2-DEADLOCK-RETRY
+     ///
+@@ -1501,7 +1502,7 @@ impl Program<'_> {
+     ///                              ':' DELIMITED BY SIZE,
+     ///                              WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                              ':' DELIMITED BY SIZE,
+-    ///                              WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                              WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                              INTO ABND-TIME
+     ///                           END-STRING
+     ///
+@@ -1582,19 +1583,19 @@ impl Program<'_> {
+     ///                         ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///               END-STRING
+     ///
+     ///               MOVE WS-U-TIME   TO ABND-UTIME-KEY
+-    ///               MOVE 'RUF2'      TO ABND-CODE
++    ///               MOVE 'RUF3'      TO ABND-CODE
+     ///
+     ///               EXEC CICS ASSIGN PROGRAM(ABND-PROGRAM)
+     ///               END-EXEC
+     ///
+-    ///               MOVE ZEROS      TO ABND-SQLCODE
++    ///               MOVE SQLCODE-DISPLAY TO ABND-SQLCODE
+     ///
+-    ///               IF SQLERRD(3) = 13172872
++    ///               IF SQLERRD(3) = 13172878
+     ///                  STRING 'UAD010-TO(5) - timeout detected '
+     ///                        DELIMITED BY SIZE,
+     ///                        ' EIBRESP=' DELIMITED BY SIZE,
+@@ -1663,8 +1664,6 @@ impl Program<'_> {
+                 b" SQLERRD(3) IS ",
+                 binary(reason).as_bytes(),
+             ]);
+-            // Any other code goes on, abending or not, to an UPDATE of the
+-            // account with blanks; its dates are none, so it fails.
+             if code == -911 {
+                 let then = self.deadlocked(
+                     b"UAD010-TO(2) - Error on SYNCPOINT ROLLBACK after updating TO account",
+@@ -1673,21 +1672,21 @@ impl Program<'_> {
+                 if then == Then::StartAgain {
+                     return Ok(then);
+                 }
+-                let (resp, resp2) = resps(self.cics);
+-                let mut text = Vec::new();
+-                if reason == TIMEOUT {
+-                    self.cics.display(&[b"TIMEOUT DETECTED!"]);
+-                    text = [
+-                        b"UAD010-TO(3) - timeout detected  EIBRESP=".as_slice(),
+-                        &signed(resp),
+-                        b"RESP2=",
+-                        &signed(resp2),
+-                    ]
+-                    .concat();
+-                }
+-                report(self.cics, b"RUF2", (resp, resp2), 0, &[&text])?;
+-                return Err(self.cics.abend(b"RUF2").into());
+             }
++            let (resp, resp2) = resps(self.cics);
++            let mut text = Vec::new();
++            if reason == TIMEOUT {
++                self.cics.display(&[b"TIMEOUT DETECTED!"]);
++                text = [
++                    b"UAD010-TO(3) - timeout detected  EIBRESP=".as_slice(),
++                    &signed(resp),
++                    b"RESP2=",
++                    &signed(resp2),
++                ]
++                .concat();
++            }
++            report(self.cics, b"RUF2", (resp, resp2), code, &[&text])?;
++            return Err(self.cics.abend(b"RUF2").into());
+         }
+         let amount = self.s.dfhcommarea.comm_amt_stored().decimal();
+         let code = self.update(&amount);
+@@ -1711,14 +1710,13 @@ impl Program<'_> {
+                 if then == Then::StartAgain {
+                     return Ok(then);
+                 }
+-                // The original calls this one a timeout.
+-                if reason == DEADLOCK {
++                if reason == TIMEOUT {
+                     self.cics.display(&[b"TIMEOUT DETECTED!"]);
+                 }
+             }
+             let (resp, resp2) = resps(self.cics);
+             let mut text = Vec::new();
+-            if reason == DEADLOCK {
++            if reason == TIMEOUT {
+                 text = [
+                     b"UAD010-TO(5) - timeout detected  EIBRESP=".as_slice(),
+                     &signed(resp),
+@@ -1727,7 +1725,7 @@ impl Program<'_> {
+                 ]
+                 .concat();
+             }
+-            report(self.cics, b"RUF2", (resp, resp2), 0, &[&text])?;
++            report(self.cics, b"RUF3", (resp, resp2), code, &[&text])?;
+             return Err(self.cics.abend(b"RUF3").into());
+         }
+         let [available, actual] = self.balances();
+@@ -1872,7 +1870,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1882,7 +1880,7 @@ impl Program<'_> {
+     ///               EXEC CICS ASSIGN PROGRAM(ABND-PROGRAM)
+     ///               END-EXEC
+     ///
+-    ///               MOVE WS-SQLCODE-DISP TO ABND-SQLCODE
++    ///               MOVE SQLCODE TO ABND-SQLCODE
+     ///
+     ///               STRING 'WTPD010 - Unable to WRITE to PROCTRAN DB2 '
+     ///                     DELIMITED BY SIZE,
+@@ -1959,8 +1957,7 @@ impl Program<'_> {
+             b" RESP2=",
+             &signed(resp2),
+         ];
+-        // WS-SQLCODE-DISP has no sign.
+-        report(self.cics, b"WPCD", (resp, resp2), code.abs(), &text)?;
++        report(self.cics, b"WPCD", (resp, resp2), code, &text)?;
+         self.cics.display(&[
+             b"UNABLE TO WRITE TO PROCTRAN DB2 DATASTORE SQLCODE=",
+             binary(code).as_bytes(),
+@@ -2016,7 +2013,8 @@ impl Program<'_> {
+     ///       *
+     ///            EVALUATE SQLCODE
+     ///
+-    ///               WHEN 923
++    ///               WHEN -923
++    ///                  MOVE SQLCODE TO SQLCODE-DISPLAY
+     ///                  MOVE 'DB2 Connection lost ' TO STORM-DRAIN-CONDITION
+     ///
+     ///               WHEN OTHER
+@@ -2132,7 +2130,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                     END-STRING
+     ///

@@ -1,0 +1,108 @@
+{
+ "program": "BNK1DCS",
+ "why": "Only nine letters of the title were compared, so any word that begins with Professor would do; ten are now. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 138,
+   "end": 138,
+   "before": "       01 WS-UNSTR-TITLE               PIC X(9)  VALUE ' '.",
+   "after": "       01 WS-UNSTR-TITLE               PIC X(10) VALUE ' '."
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 360,
+   "end": 360,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 558,
+   "end": 558,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 633,
+   "end": 633,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 867,
+   "end": 867,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1003,
+   "end": 1003,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1189,
+   "end": 1189,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1446,
+   "end": 1446,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1524,
+   "end": 1524,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1603,
+   "end": 1603,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1705,
+   "end": 1705,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1789,
+   "end": 1789,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1DCS.cbl",
+   "line": 1870,
+   "end": 1870,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "never": [
+  {
+   "why": "It takes a word that only begins with Professor for a title.",
+   "after": "typed.* CUSTNAM=\"Professor[^ \"\\\\]",
+   "then": "^LINK program=UPDCUST"
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

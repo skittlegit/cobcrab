@@ -1,0 +1,52 @@
+{
+ "program": "CORPT00C",
+ "why": "What was typed for a month, a day or a year was made a number before the program looked whether it is one, so its own checks could never fail and letters became zeros or whatever digits were among them. Only a number is converted now, and the checks see the rest.",
+ "edits": [
+  {
+   "file": "CORPT00C.cbl",
+   "line": 305,
+   "end": 307,
+   "before": "                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (SDTMMI OF CORPT0AI)\n                   MOVE WS-NUM-99      TO SDTMMI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(SDTMMI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (SDTMMI OF CORPT0AI)\n                       MOVE WS-NUM-99 TO SDTMMI OF CORPT0AI\n                   END-IF"
+  },
+  {
+   "file": "CORPT00C.cbl",
+   "line": 309,
+   "end": 311,
+   "before": "                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (SDTDDI OF CORPT0AI)\n                   MOVE WS-NUM-99      TO SDTDDI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(SDTDDI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (SDTDDI OF CORPT0AI)\n                       MOVE WS-NUM-99 TO SDTDDI OF CORPT0AI\n                   END-IF"
+  },
+  {
+   "file": "CORPT00C.cbl",
+   "line": 313,
+   "end": 315,
+   "before": "                   COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C\n                                           (SDTYYYYI OF CORPT0AI)\n                   MOVE WS-NUM-9999      TO SDTYYYYI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(SDTYYYYI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C\n                                         (SDTYYYYI OF CORPT0AI)\n                       MOVE WS-NUM-9999 TO SDTYYYYI OF CORPT0AI\n                   END-IF"
+  },
+  {
+   "file": "CORPT00C.cbl",
+   "line": 317,
+   "end": 319,
+   "before": "                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (EDTMMI OF CORPT0AI)\n                   MOVE WS-NUM-99      TO EDTMMI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(EDTMMI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (EDTMMI OF CORPT0AI)\n                       MOVE WS-NUM-99 TO EDTMMI OF CORPT0AI\n                   END-IF"
+  },
+  {
+   "file": "CORPT00C.cbl",
+   "line": 321,
+   "end": 323,
+   "before": "                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (EDTDDI OF CORPT0AI)\n                   MOVE WS-NUM-99      TO EDTDDI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(EDTDDI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C\n                                         (EDTDDI OF CORPT0AI)\n                       MOVE WS-NUM-99 TO EDTDDI OF CORPT0AI\n                   END-IF"
+  },
+  {
+   "file": "CORPT00C.cbl",
+   "line": 325,
+   "end": 327,
+   "before": "                   COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C\n                                           (EDTYYYYI OF CORPT0AI)\n                   MOVE WS-NUM-9999      TO EDTYYYYI OF CORPT0AI",
+   "after": "                   IF FUNCTION TEST-NUMVAL-C(EDTYYYYI OF CORPT0AI) = 0\n                       COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C\n                                         (EDTYYYYI OF CORPT0AI)\n                       MOVE WS-NUM-9999 TO EDTYYYYI OF CORPT0AI\n                   END-IF"
+  }
+ ],
+ "check": {
+  "file": "CORPT00C.check.py",
+  "sha256": "de5f7e3f74e55fd9303cea5d7988bcb06f7832724a28734ec3e5546304724aee"
+ }
+}

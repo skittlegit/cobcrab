@@ -1,0 +1,108 @@
+{
+ "program": "BNKMENU",
+ "why": "Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "BNKMENU.cbl",
+   "line": 204,
+   "end": 204,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 316,
+   "end": 316,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 420,
+   "end": 420,
+   "before": "                       WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                       WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 492,
+   "end": 492,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 565,
+   "end": 565,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 638,
+   "end": 638,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 711,
+   "end": 711,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 784,
+   "end": 784,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 857,
+   "end": 857,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 931,
+   "end": 931,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 1014,
+   "end": 1014,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 1090,
+   "end": 1090,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 1168,
+   "end": 1168,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNKMENU.cbl",
+   "line": 1247,
+   "end": 1247,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

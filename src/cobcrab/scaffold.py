@@ -1292,8 +1292,10 @@ had when the row is not there, or the statement fails.
   modelled, and none is needed: every statement sets it.
 - A program that ends its task commits, one that abends rolls back, and
   SYNCPOINT does as it says; `self.cics` does all three.
-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
-  item the original passes as the length on, whatever the item's own size.
+- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
+  item the original passes as the length on, whatever the item's own size, and the
+  halfword the message area starts with. It gives the return code; if that is 0,
+  `self.cics.dsntiac_text()` is what the area then has.
 """
     else:
         out += """- The SQLCA is `self.db.db.sqlca`: `code()`, `errm()` (the 72 bytes of

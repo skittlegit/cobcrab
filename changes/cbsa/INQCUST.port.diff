@@ -1,0 +1,85 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 3ef3a97..95e13d3 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -118,17 +118,17 @@ No PARM and no USING.
+ | AH010 | src/base/cobol_src/INQCUST.cbl:441-558 | `ah010` |
+ | AH999 | src/base/cobol_src/INQCUST.cbl:560-561 | `ah999` |
+ | GET-LAST-CUSTOMER-VSAM | src/base/cobol_src/INQCUST.cbl:564-564 | `get_last_customer_vsam` |
+-| GLCV010 | src/base/cobol_src/INQCUST.cbl:565-669 | `glcv010` |
+-| GLCVE999 | src/base/cobol_src/INQCUST.cbl:671-672 | `glcve999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/INQCUST.cbl:675-675 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/INQCUST.cbl:676-687 | `ptd010` |
+-| PTD999 | src/base/cobol_src/INQCUST.cbl:689-694 | `ptd999` |
+-| GENERATE-RANDOM-CUSTOMER | src/base/cobol_src/INQCUST.cbl:695-695 | `generate_random_customer` |
+-| GRC010 | src/base/cobol_src/INQCUST.cbl:696-699 | `grc010` |
+-| GRC999 | src/base/cobol_src/INQCUST.cbl:700-704 | `grc999` |
+-| GENERATE-RANDOM-CUSTOMER-AGAIN | src/base/cobol_src/INQCUST.cbl:705-705 | `generate_random_customer_again` |
+-| GRCA10 | src/base/cobol_src/INQCUST.cbl:706-709 | `grca10` |
+-| GRCA99 | src/base/cobol_src/INQCUST.cbl:710-711 | `grca99` |
++| GLCV010 | src/base/cobol_src/INQCUST.cbl:565-671 | `glcv010` |
++| GLCVE999 | src/base/cobol_src/INQCUST.cbl:673-674 | `glcve999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/INQCUST.cbl:677-677 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/INQCUST.cbl:678-689 | `ptd010` |
++| PTD999 | src/base/cobol_src/INQCUST.cbl:691-696 | `ptd999` |
++| GENERATE-RANDOM-CUSTOMER | src/base/cobol_src/INQCUST.cbl:697-697 | `generate_random_customer` |
++| GRC010 | src/base/cobol_src/INQCUST.cbl:698-701 | `grc010` |
++| GRC999 | src/base/cobol_src/INQCUST.cbl:702-706 | `grc999` |
++| GENERATE-RANDOM-CUSTOMER-AGAIN | src/base/cobol_src/INQCUST.cbl:707-707 | `generate_random_customer_again` |
++| GRCA10 | src/base/cobol_src/INQCUST.cbl:708-711 | `grca10` |
++| GRCA99 | src/base/cobol_src/INQCUST.cbl:712-713 | `grca99` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index fa8fd89..04e3c6b 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -35,6 +35,7 @@ pub struct Program<'a> {
+ 
+ /// Run INQCUST in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("INQCUST");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -403,7 +404,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -612,7 +613,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -809,6 +810,8 @@ impl Program<'_> {
+     ///
+     ///               END-PERFORM
+     ///
++    ///            END-IF.
++    ///
+     ///            IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)
+     ///               MOVE 'N' TO INQCUST-INQ-SUCCESS
+     ///               MOVE '9' TO INQCUST-INQ-FAIL-CD
+@@ -837,11 +840,9 @@ impl Program<'_> {
+             self.failed(b"9");
+             return Ok(());
+         }
+-        // A period is missing after the retries here: a code other than SYSIDERR
+-        // from the first ENDBR counts as success.
+         let first = self.cics.endbr(FILE);
+         let resp = self.again(first, |p| p.cics.endbr(FILE))?;
+-        if first == resp::SYSIDERR && resp != resp::NORMAL {
++        if resp != resp::NORMAL {
+             self.failed(b"9");
+             return Ok(());
+         }

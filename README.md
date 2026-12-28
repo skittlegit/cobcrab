@@ -199,7 +199,9 @@ equal byte for byte. The same fix without a record fails the gate. A
 defect that breaks no rule can be fixed the same way
 ([X15](docs/tasks/X15.md)). Fixes for 14 more programs are approved, 13 of them
 for such defects ([X16](docs/tasks/X16.md)). Ten more programs have approved fixes since,
-and one of the 14 a second fix ([X21](docs/tasks/X21.md)).
+and one of the 14 a second fix ([X21](docs/tasks/X21.md)). The smaller
+bugs have approved fixes too, in 32 programs, 11 of which had one already
+([X22](docs/tasks/X22.md)).
 [docs/tasks/H2.md](docs/tasks/H2.md) has the details,
 [docs/plan.md](docs/plan.md) what comes next. "No finding" means the rules
 checked were kept; it does not mean compliant.

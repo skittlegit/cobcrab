@@ -1,7 +1,35 @@
 {
  "program": "COTRTUPC",
- "why": "9600-WRITE-PROCESSING decided what happened by the message, and the text of the SQL error had taken the place of the one it looked for, so a failed UPDATE or INSERT counted as done. It now looks at SQLCODE. A failed INSERT shows its own SQLCODE, not that of the UPDATE before it.",
+ "why": "9600-WRITE-PROCESSING decided what happened by the message, and the text of the SQL error had taken the place of the one it looked for, so a failed UPDATE or INSERT counted as done. It now looks at SQLCODE. A failed INSERT shows its own SQLCODE, not that of the UPDATE before it. A type that Db2 will not delete, because categories refer to it, left the delete half way; it has failed now, as with any other error. The line over a type just read asked for a type to be typed; it now says that the details can be changed. Nothing looked whether someone else had changed or deleted the type since it was read, though there is a message for it: the UPDATE now asks for the description that was read, and if that is gone the program says so and shows what is there now.",
  "edits": [
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1221,
+   "end": 1222,
+   "before": "122100         WHEN TTUP-SHOW-DETAILS                                   12210000\n122200         WHEN TTUP-CHANGES-BACKED-OUT                             12220000",
+   "after": "               WHEN TTUP-SHOW-DETAILS\n                    SET PROMPT-FOR-CHANGES         TO TRUE\n               WHEN TTUP-CHANGES-BACKED-OUT"
+  },
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1547,
+   "end": 1551,
+   "before": "154700           WHERE TR_TYPE = :DCL-TR-TYPE                           15470000\n154800     END-EXEC                                                     15480000\n154900                                                                  15490000\n155000***************************************************************** 15500000\n155100* Did Transaction Type update succeed ?  *                        15510000",
+   "after": "                 WHERE TR_TYPE = :DCL-TR-TYPE\n                   AND TR_DESCRIPTION = :TTUP-OLD-TTYP-TYPE-DESC\n           END-EXEC\n\n      *****************************************************************\n      * Did Transaction Type update succeed ?  *"
+  },
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1559,
+   "end": 1560,
+   "before": "155900            PERFORM 9700-INSERT-RECORD                            15590000\n156000               THRU 9700-INSERT-RECORD-EXIT                       15600000",
+   "after": "      *           New, or else changed or deleted since it was read\n                  IF TTUP-OLD-TTYP-TYPE EQUAL SPACES\n                  OR TTUP-OLD-TTYP-TYPE EQUAL LOW-VALUES\n                     PERFORM 9700-INSERT-RECORD\n                        THRU 9700-INSERT-RECORD-EXIT\n                  ELSE\n                     SET DATA-WAS-CHANGED-BEFORE-UPDATE TO TRUE\n                  END-IF"
+  },
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1581,
+   "end": 1581,
+   "before": "158100        WHEN COULD-NOT-LOCK-REC-FOR-UPDATE                        15810000",
+   "after": "              WHEN DATA-WAS-CHANGED-BEFORE-UPDATE\n                   PERFORM 9000-READ-TRANTYPE\n                      THRU 9000-READ-TRANTYPE-EXIT\n                   IF FOUND-TRANTYPE-IN-TABLE\n                      SET TTUP-SHOW-DETAILS           TO TRUE\n                   ELSE\n                      SET TTUP-DETAILS-NOT-FOUND      TO TRUE\n                   END-IF\n              WHEN COULD-NOT-LOCK-REC-FOR-UPDATE"
+  },
   {
    "file": "COTRTUPC.cbl",
    "line": 1583,
@@ -11,10 +39,24 @@
   },
   {
    "file": "COTRTUPC.cbl",
+   "line": 1585,
+   "end": 1586,
+   "before": "158500        WHEN DATA-WAS-CHANGED-BEFORE-UPDATE                       15850000\n158600             SET TTUP-SHOW-DETAILS              TO TRUE           15860000",
+   "after": ""
+  },
+  {
+   "file": "COTRTUPC.cbl",
    "line": 1601,
    "end": 1603,
    "before": "160100                     ,:DCL-TR-DESCRIPTION)                        16010000\n160200     END-EXEC                                                     16020000\n160300                                                                  16030000",
    "after": "                           ,:DCL-TR-DESCRIPTION)\n           END-EXEC\n           MOVE SQLCODE                       TO WS-DISP-SQLCODE"
+  },
+  {
+   "file": "COTRTUPC.cbl",
+   "line": 1638,
+   "end": 1639,
+   "before": "163800         WHEN SQLCODE = -532                                      16380000\n163900            SET RECORD-DELETE-FAILED          TO TRUE             16390000",
+   "after": "               WHEN SQLCODE = -532\n                  SET RECORD-DELETE-FAILED          TO TRUE\n                  SET TTUP-DELETE-FAILED            TO TRUE"
   }
  ],
  "never": [
@@ -22,6 +64,15 @@
    "why": "It takes a change for saved that Db2 refused.",
    "after": "^SQL (UPDATE|INSERT) .*sqlcode=-",
    "then": "^(SEND MAP .*Changes committed|RETURN .*commarea=\"(?:\\\\x..|[^\"\\\\]){160}C)"
+  },
+  {
+   "why": "A delete that Db2 refused is left half way.",
+   "after": "^SQL DELETE .*sqlcode=-532",
+   "then": "^RETURN .*commarea=\"(?:\\\\x..|[^\"\\\\]){160}8"
   }
- ]
+ ],
+ "check": {
+  "file": "COTRTUPC.check.py",
+  "sha256": "0ec31f5b9a0a3bbe1c547bf27efd4c5cad8758785751ead8c5ae1cc204bc8ea4"
+ }
 }

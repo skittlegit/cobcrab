@@ -1,0 +1,13 @@
+{
+  "program": "INQCUST",
+  "rule": null,
+  "cite": null,
+  "why": "When CICS cannot end the browse for the last customer, the program answers that all went well. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "INQCUST.patch.json",
+  "patch_sha256": "7e93d87d1923418f4f2ffe92304d06105405f876d26c9eda1e3fc14b619d50ad",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "7e93d87d1923418f4f2ffe92304d06105405f876d26c9eda1e3fc14b619d50ad"
+  }
+}

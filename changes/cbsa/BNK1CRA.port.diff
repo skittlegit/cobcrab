@@ -20,10 +20,81 @@ index 69b7a0f..3e0a744 100644
  ## Commands
  
 diff --git a/src/lib.rs b/src/lib.rs
-index 2a1ed38..6e145ce 100644
+index 2a1ed38..e88ca21 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -1207,7 +1207,6 @@ impl Program<'_> {
+@@ -40,6 +40,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1CRA in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1CRA");
+     let mut program = Program {
+         cics,
+         commarea: commarea.to_vec(),
+@@ -207,7 +208,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -377,7 +378,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -563,7 +564,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -762,7 +763,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -837,7 +838,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -913,7 +914,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1005,7 +1006,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1207,7 +1208,6 @@ impl Program<'_> {
      ///                     WS-NUM-COUNT-TOTAL FOR ALL '7'
      ///                     WS-NUM-COUNT-TOTAL FOR ALL '8'
      ///                     WS-NUM-COUNT-TOTAL FOR ALL '9'
@@ -31,7 +102,7 @@ index 2a1ed38..6e145ce 100644
      ///
      ///                  IF WS-NUM-COUNT-TOTAL > 2
      ///       *
-@@ -1242,11 +1241,20 @@ impl Program<'_> {
+@@ -1242,11 +1242,20 @@ impl Program<'_> {
      ///            MOVE SPACES TO MESSAGEO.
      ///            MOVE 'Y' TO VALID-DATA-SW.
      /// ```
@@ -53,7 +124,7 @@ index 2a1ed38..6e145ce 100644
                  self.amount = amount;
                  self.message(b" ");
                  self.s.switches.set_valid_data_sw(b"Y");
-@@ -1257,7 +1265,7 @@ impl Program<'_> {
+@@ -1257,7 +1266,7 @@ impl Program<'_> {
              Err(Refused::Spaces) => b"Please supply a numeric amount without embedded",
              Err(Refused::Characters | Refused::Negative) => b"Please supply a numeric amount.",
              Err(Refused::Points) => b"Use one decimal point for amount only.",

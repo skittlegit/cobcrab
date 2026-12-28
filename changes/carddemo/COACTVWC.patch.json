@@ -1,0 +1,27 @@
+{
+ "program": "COACTVWC",
+ "why": "After an account that is not in the master file the customer was read too, because the tests looked at messages that nothing sets. They now look at the flags the reads set.",
+ "edits": [
+  {
+   "file": "COACTVWC.cbl",
+   "line": 704,
+   "end": 704,
+   "before": "           IF DID-NOT-FIND-ACCT-IN-ACCTDAT                                      ",
+   "after": "           IF FLG-ACCTFILTER-NOT-OK"
+  },
+  {
+   "file": "COACTVWC.cbl",
+   "line": 713,
+   "end": 713,
+   "before": "           IF DID-NOT-FIND-CUST-IN-CUSTDAT                                      ",
+   "after": "           IF FLG-CUSTFILTER-NOT-OK"
+  }
+ ],
+ "never": [
+  {
+   "why": "It reads a customer although it could not read the account.",
+   "after": "^READ dataset=ACCTDAT .*resp=(?!NORMAL)",
+   "then": "^READ dataset=CUSTDAT"
+  }
+ ]
+}

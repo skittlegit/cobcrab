@@ -1,8 +1,65 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 1512578..1b07d3d 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -114,14 +114,14 @@ No PARM and no USING.
+ | GMOOH010 | src/base/cobol_src/DBCRFUN.cbl:659-662 | `gmooh010` |
+ | GMOOH999 | src/base/cobol_src/DBCRFUN.cbl:664-665 | `gmooh999` |
+ | CHECK-FOR-STORM-DRAIN-DB2 | src/base/cobol_src/DBCRFUN.cbl:668-668 | `check_for_storm_drain_db2` |
+-| CFSDD010 | src/base/cobol_src/DBCRFUN.cbl:669-692 | `cfsdd010` |
+-| CFSDD999 | src/base/cobol_src/DBCRFUN.cbl:694-700 | `cfsdd999` |
+-| ABEND-HANDLING | src/base/cobol_src/DBCRFUN.cbl:701-701 | `abend_handling` |
+-| AH010 | src/base/cobol_src/DBCRFUN.cbl:702-840 | `ah010` |
+-| AH999 | src/base/cobol_src/DBCRFUN.cbl:842-843 | `ah999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/DBCRFUN.cbl:846-846 | `populate_time_date` |
+-| PTD10 | src/base/cobol_src/DBCRFUN.cbl:847-858 | `ptd10` |
+-| PTD999 | src/base/cobol_src/DBCRFUN.cbl:860-861 | `ptd999` |
++| CFSDD010 | src/base/cobol_src/DBCRFUN.cbl:669-693 | `cfsdd010` |
++| CFSDD999 | src/base/cobol_src/DBCRFUN.cbl:695-701 | `cfsdd999` |
++| ABEND-HANDLING | src/base/cobol_src/DBCRFUN.cbl:702-702 | `abend_handling` |
++| AH010 | src/base/cobol_src/DBCRFUN.cbl:703-841 | `ah010` |
++| AH999 | src/base/cobol_src/DBCRFUN.cbl:843-844 | `ah999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/DBCRFUN.cbl:847-847 | `populate_time_date` |
++| PTD10 | src/base/cobol_src/DBCRFUN.cbl:848-859 | `ptd10` |
++| PTD999 | src/base/cobol_src/DBCRFUN.cbl:861-862 | `ptd999` |
+ 
+ ## Commands
+ 
+@@ -227,8 +227,10 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
 diff --git a/src/lib.rs b/src/lib.rs
-index 58a4698..def4358 100644
+index 58a4698..f01b8e0 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -625,7 +625,7 @@ impl Program<'_> {
+@@ -34,6 +34,7 @@ pub struct Program<'a> {
+ 
+ /// Run DBCRFUN in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("DBCRFUN");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -583,7 +584,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -625,7 +626,7 @@ impl Program<'_> {
      ///               END-IF
      ///
      ///               MOVE 'N' TO COMM-SUCCESS
@@ -11,7 +68,7 @@ index 58a4698..def4358 100644
      ///       *
      ///       *       Check if SQLCODE indicates that Storm Drain processing
      ///       *       is applicable in a workload if activated
-@@ -706,9 +706,7 @@ impl Program<'_> {
+@@ -706,9 +707,7 @@ impl Program<'_> {
              ]);
              return Err(self.cics.abend_cancel(b"HROL").into());
          }
@@ -22,3 +79,22 @@ index 58a4698..def4358 100644
          self.check_for_storm_drain_db2()
      }
  
+@@ -754,7 +753,8 @@ impl Program<'_> {
+     ///
+     ///            EVALUATE SQLCODE
+     ///
+-    ///               WHEN 923
++    ///               WHEN -923
++    ///                  MOVE SQLCODE TO SQLCODE-DISPLAY
+     ///                  MOVE 'DB2 Connection lost ' TO STORM-DRAIN-CONDITION
+     ///
+     ///               WHEN OTHER
+@@ -871,7 +871,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                     END-STRING
+     ///

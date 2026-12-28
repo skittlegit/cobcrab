@@ -1,0 +1,13 @@
+{
+  "program": "BANKDATA",
+  "rule": null,
+  "cite": null,
+  "why": "One of the fifty surnames for made-up customers is written over by another, so it never comes up.",
+  "patch": "BANKDATA.patch.json",
+  "patch_sha256": "a26c58d6eca5709d8191215767fba50a231f56cc1cd10bba2a5d8321974c286a",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "a26c58d6eca5709d8191215767fba50a231f56cc1cd10bba2a5d8321974c286a"
+  }
+}

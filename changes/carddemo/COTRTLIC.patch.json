@@ -1,0 +1,44 @@
+{
+ "program": "COTRTLIC",
+ "why": "DSNTIAC, which makes the text of a Db2 error, reads the length of a line as a fullword and was passed a halfword. The item is a fullword now, and the length of the area for the text, which the program had cleared, is set. F10 deleted or updated the type in the field that came back from the screen, which is empty if the terminal did not send it; it now takes the type of the row that the list showed.",
+ "edits": [
+  {
+   "file": "COTRTLIC.cbl",
+   "line": 1839,
+   "end": 1840,
+   "before": "184300     MOVE WS-ROW-TR-CODE-IN (I-SELECTED)\n184400                             TO DCL-TR-TYPE",
+   "after": "           MOVE WS-CA-ROW-TR-CODE-OUT (I-SELECTED)\n                                   TO DCL-TR-TYPE"
+  },
+  {
+   "file": "COTRTLIC.cbl",
+   "line": 1898,
+   "end": 1898,
+   "before": "190200     MOVE WS-ROW-TR-CODE-IN (I-SELECTED)      TO  DCL-TR-TYPE",
+   "after": "           MOVE WS-CA-ROW-TR-CODE-OUT (I-SELECTED)\n                                                TO  DCL-TR-TYPE"
+  },
+  {
+   "file": "CSDB2RPY.cpy",
+   "line": 55,
+   "end": 55,
+   "before": "           MOVE +72                 TO WS-DSNTIAC-LRECL                 20580000",
+   "after": "           MOVE LENGTH OF WS-DSNTIAC-FMTD-TEXT\n                                    TO WS-DSNTIAC-MESG-LEN\n           MOVE +72                 TO WS-DSNTIAC-LRECL"
+  },
+  {
+   "file": "CSDB2RWY.cpy",
+   "line": 41,
+   "end": 41,
+   "before": "038000    05 WS-DSNTIAC-LRECL          PIC S9(4) USAGE COMP VALUE +72.  03800000",
+   "after": "          05 WS-DSNTIAC-LRECL          PIC S9(9) USAGE COMP VALUE +72."
+  }
+ ],
+ "never": [
+  {
+   "why": "It cannot show the text of an error of Db2.",
+   "then": "^CALL DSNTIAC lrecl=(?!72 )"
+  }
+ ],
+ "check": {
+  "file": "COTRTLIC.check.py",
+  "sha256": "5578565d31538ab15a1147712272b7de31e7b3945e210b6447d894d5f267f62b"
+ }
+}

@@ -1,13 +1,48 @@
 {
  "program": "CREACC",
- "why": "The program takes the next account number and counts the account before it writes it. When the INSERT failed it answered 'N' and returned, and the RETURN committed both. It now backs them out first.",
+ "why": "The program takes the next account number and counts the account before it writes it. When the INSERT failed it answered 'N' and returned, and the RETURN committed both. It now backs them out first. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
+  {
+   "file": "CREACC.cbl",
+   "line": 484,
+   "end": 484,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "CREACC.cbl",
+   "line": 562,
+   "end": 562,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "CREACC.cbl",
+   "line": 650,
+   "end": 650,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "CREACC.cbl",
+   "line": 727,
+   "end": 727,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
   {
    "file": "CREACC.cbl",
    "line": 862,
    "end": 863,
    "before": "              MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA\n              PERFORM DEQ-NAMED-COUNTER",
    "after": "              MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA\n              EXEC CICS SYNCPOINT ROLLBACK\n              END-EXEC\n              PERFORM DEQ-NAMED-COUNTER"
+  },
+  {
+   "file": "CREACC.cbl",
+   "line": 1034,
+   "end": 1034,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
   }
  ],
  "never": [
@@ -17,5 +52,9 @@
    "then": "^(RETURN|CREACC returned)",
    "unless": "^SYNCPOINT ROLLBACK"
   }
- ]
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
 }

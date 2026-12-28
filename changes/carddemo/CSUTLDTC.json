@@ -1,0 +1,13 @@
+{
+  "program": "CSUTLDTC",
+  "rule": null,
+  "cite": null,
+  "why": "The date it was asked about is cut short in its answer, with two unreadable characters in front.",
+  "patch": "CSUTLDTC.patch.json",
+  "patch_sha256": "a9f28e26e40595f5bf11194712f6640b0e77b54b83e7c66ad538cd7f4b20baea",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "a9f28e26e40595f5bf11194712f6640b0e77b54b83e7c66ad538cd7f4b20baea"
+  }
+}

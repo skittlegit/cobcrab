@@ -1,7 +1,63 @@
 {
  "program": "BNK1TFN",
- "why": "The check for more than two decimals counts the digits after the point, but AFTER '.' belongs to the count of the 9s only, in text where the point is already cut off, so it counts none. The patch takes the AFTER out.",
+ "why": "The check for more than two decimals counts the digits after the point, but AFTER '.' belongs to the count of the 9s only, in text where the point is already cut off, so it counts none. The patch takes the AFTER out. The commarea was returned with a length one byte longer than it is. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 250,
+   "end": 250,
+   "before": "               LENGTH(29)",
+   "after": "               LENGTH(LENGTH OF WS-COMMAREA)"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 281,
+   "end": 281,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 390,
+   "end": 390,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 530,
+   "end": 530,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 707,
+   "end": 707,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 782,
+   "end": 782,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 858,
+   "end": 858,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1TFN.cbl",
+   "line": 936,
+   "end": 936,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
   {
    "file": "BNK1TFN.cbl",
    "line": 1171,
@@ -16,5 +72,9 @@
    "after": "typed.* AMT=\" *\\d*\\.\\d{3,} *\"",
    "then": "^LINK program=XFRFUN"
   }
- ]
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
 }

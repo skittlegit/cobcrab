@@ -1,0 +1,72 @@
+{
+ "program": "INQACC",
+ "why": "The check for a lost connection compared SQLCODE with 923; Db2 gives -923. The query for the last account did not make the check at all; it does now. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "INQACC.cbl",
+   "line": 300,
+   "end": 300,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 380,
+   "end": 380,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 495,
+   "end": 495,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 606,
+   "end": 606,
+   "before": "              WHEN 923",
+   "after": "              WHEN -923"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 714,
+   "end": 714,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 789,
+   "end": 789,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 875,
+   "end": 875,
+   "before": "              MOVE SQLCODE TO SQLCODE-DISPLAY",
+   "after": "              MOVE SQLCODE TO SQLCODE-DISPLAY\n      *\n      *       Check if SQLCODE indicates that Storm Drain processing\n      *       is applicable in a workload if activated\n      *\n              PERFORM CHECK-FOR-STORM-DRAIN-DB2"
+  },
+  {
+   "file": "INQACC.cbl",
+   "line": 902,
+   "end": 902,
+   "before": "                    WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                    WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": [
+  {
+   "file": "abend.check.py",
+   "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+  },
+  {
+   "file": "storm.check.py",
+   "sha256": "4e31c2617094964af7d51c36af0c70a7f4a5568489a0282a568bee5f1944c470"
+  }
+ ]
+}

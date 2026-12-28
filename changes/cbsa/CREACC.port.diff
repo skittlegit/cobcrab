@@ -1,5 +1,5 @@
 diff --git a/BRIEF.md b/BRIEF.md
-index d56106c..85e70e7 100644
+index d56106c..31e1c3d 100644
 --- a/BRIEF.md
 +++ b/BRIEF.md
 @@ -137,29 +137,29 @@ No PARM and no USING.
@@ -55,17 +55,74 @@ index d56106c..85e70e7 100644
  
  ## Commands
  
-@@ -276,4 +276,4 @@ had when the row is not there, or the statement fails.
+@@ -265,8 +265,10 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+@@ -276,4 +278,4 @@ had when the row is not there, or the statement fails.
  | src/base/cobol_src/CREACC.cbl:611 | `SELECT CONTROL_NAME, CONTROL_VALUE_NUM, CONTROL_VALUE_STR FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 | HV-CONTROL-NAME CHAR 32, HV-CONTROL-VALUE-NUM INTEGER, HV-CONTROL-VALUE-STR CHAR 40 |
  | src/base/cobol_src/CREACC.cbl:694 | `UPDATE CONTROL SET CONTROL_VALUE_NUM = ? WHERE (CONTROL_NAME = ?)` | HV-CONTROL-VALUE-NUM INTEGER, HV-CONTROL-NAME CHAR 32 |  |
  | src/base/cobol_src/CREACC.cbl:826 | `INSERT INTO ACCOUNT (ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORTCODE CHAR 6, HV-ACCOUNT-ACC-NO CHAR 8, HV-ACCOUNT-ACC-TYPE CHAR 8, HV-ACCOUNT-INT-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIM INTEGER, HV-ACCOUNT-LAST-STMT CHAR 10, HV-ACCOUNT-NEXT-STMT CHAR 10, HV-ACCOUNT-AVAIL-BAL DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BAL DECIMAL 12 2 |  |
 -| src/base/cobol_src/CREACC.cbl:969 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
 +| src/base/cobol_src/CREACC.cbl:971 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
 diff --git a/src/lib.rs b/src/lib.rs
-index b0c8db3..2a60c5d 100644
+index b0c8db3..b774c3a 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -821,6 +821,8 @@ impl Program<'_> {
+@@ -46,6 +46,7 @@ pub struct Program<'a> {
+ 
+ /// Run CREACC in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("CREACC");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -427,7 +428,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///              END-STRING
+     ///
+@@ -505,7 +506,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///                END-STRING
+     ///
+@@ -593,7 +594,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///              END-STRING
+     ///
+@@ -670,7 +671,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///                END-STRING
+     ///
+@@ -821,6 +822,8 @@ impl Program<'_> {
      ///               MOVE SQLCODE TO SQLCODE-DISPLAY
      ///               MOVE 'N' TO COMM-SUCCESS IN DFHCOMMAREA
      ///               MOVE '7' TO COMM-FAIL-CODE IN DFHCOMMAREA
@@ -74,7 +131,7 @@ index b0c8db3..2a60c5d 100644
      ///               PERFORM DEQ-NAMED-COUNTER
      ///               MOVE SQLCODE TO SQLCODE-DISPLAY
      ///
-@@ -914,6 +916,8 @@ impl Program<'_> {
+@@ -914,6 +917,8 @@ impl Program<'_> {
              .sql(INSERT, &hosts(h.as_bytes(), &ACCOUNT), &mut []);
          if code != 0 {
              self.failed(b"7");
@@ -83,3 +140,12 @@ index b0c8db3..2a60c5d 100644
              self.deq_named_counter()?;
              return self.get_me_out_of_here();
          }
+@@ -1069,7 +1074,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

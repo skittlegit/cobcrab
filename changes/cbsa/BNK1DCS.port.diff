@@ -1,0 +1,220 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index e0a41a0..deaef44 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -82,7 +82,7 @@ No PARM and no USING.
+ | UPDCUST-COMMAREA | src/base/cobol_src/BNK1DCS.cbl:120 | WORKING-STORAGE | 261 | `s.updcust_commarea` |
+ | WS-COMM-AREA | src/base/cobol_src/BNK1DCS.cbl:123 | WORKING-STORAGE | 266 | `s.ws_comm_area` |
+ | WS-VALIDATE-NAME | src/base/cobol_src/BNK1DCS.cbl:137 | WORKING-STORAGE | 60 | `s.ws_validate_name` |
+-| WS-UNSTR-TITLE | src/base/cobol_src/BNK1DCS.cbl:138 | WORKING-STORAGE | 9 | `s.ws_unstr_title` |
++| WS-UNSTR-TITLE | src/base/cobol_src/BNK1DCS.cbl:138 | WORKING-STORAGE | 10 | `s.ws_unstr_title` |
+ | WS-TITLE-VALID | src/base/cobol_src/BNK1DCS.cbl:139 | WORKING-STORAGE | 1 | `s.ws_title_valid` |
+ | WS-U-TIME | src/base/cobol_src/BNK1DCS.cbl:143 | WORKING-STORAGE | 8 | `s.ws_u_time` |
+ | WS-ORIG-DATE | src/base/cobol_src/BNK1DCS.cbl:144 | WORKING-STORAGE | 10 | `s.ws_orig_date` |
+diff --git a/src/generated/images/ws_unstr_title.bin b/src/generated/images/ws_unstr_title.bin
+index 7122684..f20b6c5 100644
+--- a/src/generated/images/ws_unstr_title.bin
++++ b/src/generated/images/ws_unstr_title.bin
+@@ -1 +1 @@
+-         
+\ No newline at end of file
++          
+\ No newline at end of file
+diff --git a/src/generated/records/ws_unstr_title.rs b/src/generated/records/ws_unstr_title.rs
+index f4f2a00..81faa76 100644
+--- a/src/generated/records/ws_unstr_title.rs
++++ b/src/generated/records/ws_unstr_title.rs
+@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec};
+ pub const SPECS: [Spec; 1] = [Spec {
+     name: "WS-UNSTR-TITLE",
+     offset: 0,
+-    len: 9,
++    len: 10,
+     kind: Kind::Alnum,
+     views: &[],
+     line: 138,
+@@ -18,15 +18,15 @@ pub const SPECS: [Spec; 1] = [Spec {
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-UNSTR-TITLE",
+-    len: 9,
++    len: 10,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/BNK1DCS.cbl:138`), 9 bytes.
++/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/BNK1DCS.cbl:138`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsUnstrTitle {
+-    bytes: [u8; 9],
++    bytes: [u8; 10],
+ }
+ 
+ impl Default for WsUnstrTitle {
+@@ -36,11 +36,11 @@ impl Default for WsUnstrTitle {
+ }
+ 
+ impl WsUnstrTitle {
+-    pub const LEN: usize = 9;
++    pub const LEN: usize = 10;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 9] }
++        Self { bytes: [b' '; 10] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -67,7 +67,7 @@ impl WsUnstrTitle {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-UNSTR-TITLE` PIC X(9) (`src/base/cobol_src/BNK1DCS.cbl:138`).
++    /// `WS-UNSTR-TITLE` PIC X(10) (`src/base/cobol_src/BNK1DCS.cbl:138`).
+     pub fn ws_unstr_title(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index d02333a..4d94017 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -54,7 +54,7 @@ pub struct Storage {
+     pub ws_comm_area: ws_comm_area::WsCommArea,
+     /// `01 WS-VALIDATE-NAME` (`src/base/cobol_src/BNK1DCS.cbl:137`, WORKING-STORAGE), 60 bytes.
+     pub ws_validate_name: ws_validate_name::WsValidateName,
+-    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/BNK1DCS.cbl:138`, WORKING-STORAGE), 9 bytes.
++    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/BNK1DCS.cbl:138`, WORKING-STORAGE), 10 bytes.
+     pub ws_unstr_title: ws_unstr_title::WsUnstrTitle,
+     /// `01 WS-TITLE-VALID` (`src/base/cobol_src/BNK1DCS.cbl:139`, WORKING-STORAGE), 1 bytes.
+     pub ws_title_valid: ws_title_valid::WsTitleValid,
+diff --git a/src/lib.rs b/src/lib.rs
+index 349fd5e..ed9f8f0 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -61,6 +61,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1DCS in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1DCS");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -370,7 +371,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -678,7 +679,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -753,7 +754,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -964,8 +965,7 @@ impl Program<'_> {
+         let m = &mut self.s.bnk1dci;
+         let name = m.custnami();
+         let title = name.split(|&b| b == b' ').next().unwrap_or(name);
+-        // WS-UNSTR-TITLE has room for nine: Professors will do.
+-        if !TITLES.contains(&&title[..title.len().min(9)]) {
++        if !TITLES.contains(&&title[..title.len().min(10)]) {
+             m.set_custnaml(&away);
+             self.refuse(b"Valid titles are: Mr,Mrs,Miss,Ms,Dr,Professor,Drs,Lord,Sir,Lady");
+         }
+@@ -1079,7 +1079,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1266,7 +1266,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1490,7 +1490,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1829,7 +1829,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1907,7 +1907,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1986,7 +1986,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -2111,7 +2111,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                        ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -2214,7 +2214,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -2315,7 +2315,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

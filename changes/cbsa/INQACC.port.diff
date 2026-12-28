@@ -1,0 +1,129 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index f797cc6..9ee94d5 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -118,11 +118,11 @@ No PARM and no USING.
+ | RAN010 | src/base/cobol_src/INQACC.cbl:828-831 | `ran010` |
+ | RAN999 | src/base/cobol_src/INQACC.cbl:833-834 | `ran999` |
+ | GET-LAST-ACCOUNT-DB2 | src/base/cobol_src/INQACC.cbl:837-837 | `get_last_account_db2` |
+-| GLAD010 | src/base/cobol_src/INQACC.cbl:838-981 | `glad010` |
+-| GLAD999 | src/base/cobol_src/INQACC.cbl:983-984 | `glad999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/INQACC.cbl:987-987 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/INQACC.cbl:988-999 | `ptd010` |
+-| PTD999 | src/base/cobol_src/INQACC.cbl:1001-1002 | `ptd999` |
++| GLAD010 | src/base/cobol_src/INQACC.cbl:838-986 | `glad010` |
++| GLAD999 | src/base/cobol_src/INQACC.cbl:988-989 | `glad999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/INQACC.cbl:992-992 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/INQACC.cbl:993-1004 | `ptd010` |
++| PTD999 | src/base/cobol_src/INQACC.cbl:1006-1007 | `ptd999` |
+ 
+ ## Commands
+ 
+@@ -228,8 +228,10 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+diff --git a/src/lib.rs b/src/lib.rs
+index 55f37fe..3725aa9 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -43,6 +43,7 @@ pub struct Program<'a> {
+ 
+ /// Run INQACC in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("INQACC");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -238,6 +239,11 @@ impl Program<'_> {
+     ///            IF SQLCODE NOT = 0
+     ///               MOVE SQLCODE TO SQLCODE-DISPLAY
+     ///       *
++    ///       *       Check if SQLCODE indicates that Storm Drain processing
++    ///       *       is applicable in a workload if activated
++    ///       *
++    ///               PERFORM CHECK-FOR-STORM-DRAIN-DB2
++    ///       *
+     ///       *       Preserve the RESP and RESP2, then set up the
+     ///       *       standard ABEND info before getting the applid,
+     ///       *       date/time etc. and linking to the Abend Handler
+@@ -262,7 +268,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -342,7 +348,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -510,7 +516,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -671,7 +677,7 @@ impl Program<'_> {
+     ///
+     ///            EVALUATE SQLCODE
+     ///
+-    ///               WHEN 923
++    ///               WHEN -923
+     ///                  MOVE 'DB2 Connection lost ' TO STORM-DRAIN-CONDITION
+     ///
+     ///               WHEN OTHER
+@@ -792,7 +798,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                    END-STRING
+     ///
+@@ -867,7 +873,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1046,7 +1052,7 @@ impl Program<'_> {
+     ///                    ':' DELIMITED BY SIZE,
+     ///                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                     ':' DELIMITED BY SIZE,
+-    ///                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1139,6 +1145,7 @@ impl Program<'_> {
+             .sql(LAST, &sortcode, &mut row(h.as_bytes_mut(), &ACCOUNT));
+         if code != 0 {
+             let shown = self.show_code(code);
++            self.check_for_storm_drain_db2()?;
+             let name = self.s.ncs_acc_no_stuff.ncs_acc_no_name().to_vec();
+             let text: [&[u8]; 5] = [
+                 b"GLAD010 -ACCOUNT NCS ",

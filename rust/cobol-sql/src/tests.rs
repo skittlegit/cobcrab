@@ -358,4 +358,12 @@ fn a_session_makes_the_nth_statement_fail() {
     assert_eq!(code(&mut db, change, &[]), -904);
     assert_eq!(code(&mut db, change, &[]), 0);
     assert!(Db::parse("db2 fault 1 -1", &|_| Ok(vec![])).is_err());
+    // The reason code tells a deadlock from a timeout, as SQLERRD(3).
+    let reason = |fault: &str| {
+        let mut db = log(fault);
+        assert_eq!(code(&mut db, change, &[]), -911);
+        db.sqlca.errd(3)
+    };
+    assert_eq!(reason("db2 fault 1 -911\n"), 0x00C9_0088);
+    assert_eq!(reason("db2 fault 1 -911 timeout\n"), 0x00C9_008E);
 }

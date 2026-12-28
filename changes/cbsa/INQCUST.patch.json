@@ -1,0 +1,38 @@
+{
+ "program": "INQCUST",
+ "why": "An END-IF was missing after the retries of ENDBR, so the test of what came of it was made after a SYSIDERR only, and any other error counted as a success. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "INQCUST.cbl",
+   "line": 383,
+   "end": 383,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQCUST.cbl",
+   "line": 504,
+   "end": 504,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQCUST.cbl",
+   "line": 656,
+   "end": 663,
+   "before": "                 EXEC CICS ENDBR FILE('CUSTOMER')\n                      RESP(WS-CICS-RESP)\n                      RESP2(WS-CICS-RESP2)\n                 END-EXEC\n\n              END-PERFORM\n\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)",
+   "after": "                 EXEC CICS ENDBR FILE('CUSTOMER')\n                      RESP(WS-CICS-RESP)\n                      RESP2(WS-CICS-RESP2)\n                 END-EXEC\n\n              END-PERFORM\n\n           END-IF.\n\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)"
+  }
+ ],
+ "never": [
+  {
+   "why": "It answers success after an ENDBR that failed.",
+   "after": "^ENDBR .*resp=(?!NORMAL|SYSIDERR)",
+   "then": "^READ "
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

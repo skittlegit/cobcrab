@@ -1,0 +1,75 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 7da83fa..536adae 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -41,6 +41,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1CAC in a task: what the region calls.
+ pub fn run(cics: &mut Cics, _commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1CAC");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -217,7 +218,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                        ':' DELIMITED BY SIZE,
+-    ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                        INTO ABND-TIME
+     ///                 END-STRING
+     ///
+@@ -388,7 +389,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -905,7 +906,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                        ':' DELIMITED BY SIZE,
+-    ///                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                        INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1177,7 +1178,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1253,7 +1254,7 @@ impl Program<'_> {
+     ///                         ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1331,7 +1332,7 @@ impl Program<'_> {
+     ///                         ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1429,7 +1430,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

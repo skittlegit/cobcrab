@@ -1,0 +1,174 @@
+{
+ "program": "XFRFUN",
+ "why": "On the TO account a timeout was tested for with a reason code that Db2 does not have, or with the one of a deadlock. An SQLCODE other than -911 from the SELECT did not abend, but went on to an UPDATE with blanks. The records of these abends had no SQLCODE, or one without its sign, and that of RUF3 the code RUF2. The check for a lost connection compared SQLCODE with 923; Db2 gives -923. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "XFRFUN.cbl",
+   "line": 343,
+   "end": 343,
+   "before": "                    WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                    WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 439,
+   "end": 439,
+   "before": "                             WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                             WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 552,
+   "end": 552,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 643,
+   "end": 643,
+   "before": "                          WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                          WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 713,
+   "end": 713,
+   "before": "                              WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                              WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 792,
+   "end": 792,
+   "before": "                       WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                       WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 858,
+   "end": 858,
+   "before": "                          WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                          WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1142,
+   "end": 1142,
+   "before": "                          WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                          WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1239,
+   "end": 1239,
+   "before": "                                WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                                WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1288,
+   "end": 1288,
+   "before": "                    IF SQLERRD(3) = 13172894",
+   "after": "                 END-IF\n\n                    IF SQLERRD(3) = 13172878"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1317,
+   "end": 1317,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1327,
+   "end": 1329,
+   "before": "                    MOVE ZEROS      TO ABND-SQLCODE\n\n                    IF SQLERRD(3) = 13172894",
+   "after": "                    MOVE SQLCODE-DISPLAY TO ABND-SQLCODE\n\n                    IF SQLERRD(3) = 13172878"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1345,
+   "end": 1348,
+   "before": "                    EXEC CICS ABEND\n                       ABCODE('RUF2')\n                    END-EXEC\n              END-IF",
+   "after": "                    EXEC CICS ABEND\n                       ABCODE('RUF2')\n                    END-EXEC"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1436,
+   "end": 1436,
+   "before": "                             WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                             WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1485,
+   "end": 1485,
+   "before": "                 IF SQLERRD(3) = 13172872",
+   "after": "                 IF SQLERRD(3) = 13172878"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1517,
+   "end": 1517,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1522,
+   "end": 1522,
+   "before": "              MOVE 'RUF2'      TO ABND-CODE",
+   "after": "              MOVE 'RUF3'      TO ABND-CODE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1527,
+   "end": 1529,
+   "before": "              MOVE ZEROS      TO ABND-SQLCODE\n\n              IF SQLERRD(3) = 13172872",
+   "after": "              MOVE SQLCODE-DISPLAY TO ABND-SQLCODE\n\n              IF SQLERRD(3) = 13172878"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1674,
+   "end": 1674,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1684,
+   "end": 1684,
+   "before": "              MOVE WS-SQLCODE-DISP TO ABND-SQLCODE",
+   "after": "              MOVE SQLCODE TO ABND-SQLCODE"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1746,
+   "end": 1746,
+   "before": "              WHEN 923",
+   "after": "              WHEN -923\n                 MOVE SQLCODE TO SQLCODE-DISPLAY"
+  },
+  {
+   "file": "XFRFUN.cbl",
+   "line": 1847,
+   "end": 1847,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": [
+  {
+   "file": "abend.check.py",
+   "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+  },
+  {
+   "file": "storm.check.py",
+   "sha256": "4e31c2617094964af7d51c36af0c70a7f4a5568489a0282a568bee5f1944c470"
+  },
+  {
+   "file": "XFRFUN.check.py",
+   "sha256": "151613edc64491dace2459a07ca44991f7e5407f59db6da3d596aa7f023484c0"
+  }
+ ]
+}

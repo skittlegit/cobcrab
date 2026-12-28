@@ -2,12 +2,12 @@
   "program": "COTRTUPC",
   "rule": null,
   "cite": null,
-  "why": "When Db2 refuses a change or a new transaction type, the screen still says the changes are committed to the database. The patch decides by Db2's answer, and shows the code of the statement that failed.",
+  "why": "When Db2 refuses a change or a new transaction type, the screen still says the changes are committed to the database. The patch decides by Db2's answer, and shows the code of the statement that failed. It overwrites what another user has changed in the meantime, and brings back a type another user has deleted. After a delete that Db2 refused, and over a type just read, it asks for a new type as if nothing were shown.",
   "patch": "COTRTUPC.patch.json",
-  "patch_sha256": "5697587b41a9bb9373f33338a7510f9e66ea46be920c21458a70c444974ae379",
+  "patch_sha256": "acb6f723f5285c6131b0cfda494a004428c923133f39656706dae04ba586c535",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "5697587b41a9bb9373f33338a7510f9e66ea46be920c21458a70c444974ae379"
+    "on": "2026-12-28",
+    "patch_sha256": "acb6f723f5285c6131b0cfda494a004428c923133f39656706dae04ba586c535"
   }
 }

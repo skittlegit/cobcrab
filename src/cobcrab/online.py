@@ -1035,9 +1035,10 @@ def _cursor(ctx: Context, shown: tuple[str, bytes] | None) -> cics.MapField | No
 def _protected(shown: tuple[str, bytes], f: cics.MapField) -> bool:
     """Whether the program protected a field in the screen ``shown``: no
     terminal types into one. The attribute is its 3270 character, whose
-    EBCDIC code has the bit; low-values leave the map's own attribute."""
+    EBCDIC code has the bit; low-values leave the map's own attribute, and so
+    does MAPONLY, which sends no data."""
 
-    a = shown[1][f.f]
+    a = shown[1][f.f] if shown[1] else 0
     return a != 0 and bool(chr(a).encode("cp037")[0] & 0x20)
 
 
@@ -2778,14 +2779,14 @@ def broken(g: dict, never: dict[str, str]) -> int | None:
     a group of ``after``: ``{given}`` is what ``(?P<given>...)`` matched."""
 
     after, then, unless = (never.get(k) for k in ("after", "then", "unless"))
-    typed = _typed_in(g["session"])
+    # A task the program starts itself has a number too, but no input.
+    typed = iter(_typed_in(g["session"]))
     since, found = None, {}
     for n, event in enumerate(g["events"]):
-        task = re.match(r"task (\d+) ", event)
-        if task:
+        if re.match(r"task \d+ ", event):
             since = None
-            if int(task[1]) <= len(typed):
-                event += " " + typed[int(task[1]) - 1]
+        if re.match(r"task \d+ \S+ \S+ (aid|data)=", event):
+            event += " " + next(typed, "")
         wanted = then
         for name, text in found.items():
             wanted = wanted.replace("{" + name + "}", re.escape(text or ""))
@@ -2812,7 +2813,7 @@ def fix_checks(
     patch: dict,
     was: list[dict],
     now: list[dict],
-    check: Path | None = None,
+    checks: Sequence[Path] = (),
     cut: Sequence[str] = (),
     every: bool = True,
 ):
@@ -2822,8 +2823,8 @@ def fix_checks(
     - ``keeps``: an item of a file that a REWRITE must leave as the record had it;
       ``also`` names items beside it that the fix sets right too;
     - ``never``: what no session may do (``broken``);
-    - ``check``: a Python file (its path is given here), which says so of a session
-      where a pattern cannot: ``DEFECTS``, and ``defects(session)``. What it looks
+    - ``check``: Python files (``checks``, their paths), which say so of a session
+      where a pattern cannot: ``DEFECTS``, and ``defects(session)``. What one looks
       at itself, its ``normal(event)`` and ``normal_file(name, data)`` take out;
     - ``ends``: that the original does not get to the end of some sessions, ``cut``.
       One that the patched COBOL ends shows the defect, and has nothing to be
@@ -2838,9 +2839,18 @@ def fix_checks(
     from .gate import Check
 
     keeps, nevers = patch.get("keeps"), patch.get("never", [])
-    judge = runpy.run_path(str(check)) if check else {"DEFECTS": ()}
-    normal = judge.get("normal", lambda event: event)
-    normal_file = judge.get("normal_file", lambda _, data: data)
+    judges = [runpy.run_path(str(path)) for path in checks]
+
+    def normal(event: str) -> str:
+        for judge in judges:
+            event = judge.get("normal", lambda event: event)(event)
+        return event
+
+    def normal_file(name: str, data: str) -> str:
+        for judge in judges:
+            data = judge.get("normal_file", lambda _, data: data)(name, data)
+        return data
+
     file = keeps["file"] if keeps else ""
     names = [keeps["item"], *keeps.get("also", [])] if keeps else []
     slices = []
@@ -2878,7 +2888,9 @@ def fix_checks(
 
         g = (old, new)[which][name]
         out = {x["then"]: n for x in nevers if (n := broken(g, x)) is not None}
-        return out | (judge["defects"](g) if check else {})
+        for judge in judges:
+            out |= judge["defects"](g)
+        return out
 
     def does(which: int, name: str) -> int | None:
         """How many events come before it does what it must never do."""
@@ -2921,7 +2933,7 @@ def fix_checks(
     broke = {n: does(0, n) for n, g in old.items() if lost(g) or found(0, n)}
     still = [n for n, g in new.items() if lost(g) or found(1, n)]
     shown = {x for n in old for x in found(0, n)}
-    kinds = [x["then"] for x in nevers] + list(judge["DEFECTS"])
+    kinds = [x["then"] for x in nevers] + [x for j in judges for x in j["DEFECTS"]]
     freed = {n for n in cut if n in new} if patch.get("ends") else set()
     if patch.get("ends"):
         kinds.append(patch["ends"])
@@ -3091,8 +3103,8 @@ def gate(
         cut: list[str] = []
         before = tester.judged(was, asked, work / "was" / "runs", cut)
         after = tester.judged(b, asked, work / "now")
-        judge = changes.check_path(change)
-        checks += fix_checks(ctx, change.content, before, after, judge, cut)
+        judges = changes.check_paths(change)
+        checks += fix_checks(ctx, change.content, before, after, judges, cut)
     checks.append(
         Check(
             "shadow",

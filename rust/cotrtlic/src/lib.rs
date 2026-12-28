@@ -2962,7 +2962,8 @@ impl Program<'_> {
         // DSNTIAC reads a fullword where the halfword WS-DSNTIAC-LRECL is:
         // the length is wrong, whatever follows it, and the return code 8.
         let after = m.ws_dsntiac_error();
-        let code = self.cics.dsntiac([0, 72, after[0], after[1]]);
+        let area = number(m.ws_dsntiac_mesg_len());
+        let code = self.cics.dsntiac([0, 72, after[0], after[1]], area);
         m.set_ws_dsntiac_err_cd(&literal(code));
         if code != 0 {
             m.set_ws_dsntiac_err_msg(b"DSNTIAC CD: ");

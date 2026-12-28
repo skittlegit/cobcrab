@@ -6,6 +6,9 @@
 //! say what a deadlock left in the SQLCA, and read and write the same two
 //! Db2 tables. The ports do them here.
 
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+
 use abndproc::generated::records::ws_abnd_area::WsAbndArea;
 use cobol_cics::{cvda, resp, Cics, Leave, Sqlca, Type};
 use cobol_record::cobol_decimal::{Decimal, Edited, Field, Pic, Store, Usage};
@@ -85,11 +88,26 @@ pub fn binary(number: i32) -> String {
     item.display()
 }
 
+thread_local! {
+    static PUT_RIGHT: RefCell<BTreeSet<String>> = const { RefCell::new(BTreeSet::new()) };
+}
+
+/// Two slips that the originals share are made here, for all of them: the time in
+/// an abend record ([`abend_record`]) and [`storm_drain`]. A port with a fix for them
+/// (`changes/cbsa`) says so when it starts. The programs it LINKs to have their own.
+pub fn put_right(program: &str) {
+    PUT_RIGHT.with_borrow_mut(|all| all.insert(program.to_string()));
+}
+
+fn is_right(program: &str) -> bool {
+    PUT_RIGHT.with_borrow(|all| all.contains(program))
+}
+
 /// CHECK-FOR-STORM-DRAIN-DB2: say so if Db2 is gone. It tests for +923,
-/// and Db2's code for a lost connection is -923, so it never does.
+/// and Db2's code for a lost connection is -923, so it never does ([`put_right`]).
 pub fn storm_drain(cics: &mut Cics, program: &str) {
     let code = cics.sqlca().code();
-    if code == 923 {
+    if code == if is_right(program) { -923 } else { 923 } {
         cics.display(&[
             program.as_bytes(),
             b": Check-For-Storm-Drain-DB2: Storm Drain condition (",
@@ -154,15 +172,18 @@ pub fn abend_record(
     cics.asktime(&mut stamp);
     cics.formattime_ddmmyyyy(Some((&mut date, Some(b'/'))), Some((&mut time, None)));
     r.set_abnd_date(&date);
-    // The originals' own slip, in all 37: the minutes again, for the seconds.
-    let (hh, mm) = (&time[..2], &time[2..4]);
-    r.set_abnd_time(&[hh, b":", mm, b":", mm].concat());
     let packed = Pic::new(15, 0, true, Usage::Comp3);
     r.set_abnd_utime_key(&Field::from_bytes(packed, &stamp).expect("ASKTIME's number"));
     r.set_abnd_code(code);
     let mut program = [b' '; 8];
     cics.assign("PROGRAM", &mut program);
     r.set_abnd_program(&program);
+    // The originals' own slip, in all 37: the minutes again, for the seconds
+    // ([`put_right`]).
+    let (hh, mm) = (&time[..2], &time[2..4]);
+    let right = is_right(String::from_utf8_lossy(&program).trim_end());
+    let ss = if right { &time[4..6] } else { mm };
+    r.set_abnd_time(&[hh, b":", mm, b":", ss].concat());
     r.edit_abnd_sqlcode(&literal(sqlcode));
     r.set_abnd_freeform(&freeform.concat());
     r

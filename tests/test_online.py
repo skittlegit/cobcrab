@@ -298,6 +298,7 @@ def test_nobody_types_into_a_protected_field(update):
         shown = area[: f.f] + bytes([a]) + area[f.f + 1 :]
         was[chr(a)] = online._protected((name, shown), f)
     assert [a for a, p in was.items() if p] == ["/", "-", "0"]
+    assert not online._protected((name, b""), f)  # MAPONLY sends no data
 
     events = ['task 1 CAUP COACTUPC aid=ENTER commarea=""', _sent(name, shown)]
     parent = cics.Session({}, [cics.Input("CAUP", "ENTER")])
@@ -826,6 +827,11 @@ def test_what_a_session_must_never_do():
     short = _does(task, write, typed="1.239")
     short["session"] = "field M AMT 1 2 3 4\n" + short["session"]
     assert online.broken(short, decimals) is None  # the field has four characters
+    # A task the program starts has a number, and is no input.
+    child = [f"task 2 T2 C {how}" for how in ("started", "ended")]
+    later = _does(task, *child, task.replace("1", "3", 1), write)
+    later["session"] = "input T1 ENTER\n" + _does(typed="1.239")["session"]
+    assert online.broken(later, decimals) == 4
 
 
 def test_what_must_never_follow_may_name_what_came_before():
@@ -870,7 +876,7 @@ def test_a_fix_can_be_judged_by_a_file_of_its_own(tmp_path):
 
     def marks(was, now, cut=(), ends=None, **more):
         patch = {"ends": ends} if ends else {}
-        found = online.fix_checks(None, patch, was, now, check, cut, **more)
+        found = online.fix_checks(None, patch, was, now, [check], cut, **more)
         return [c.mark for c in found]
 
     long, short = "MQPUT length=64", "MQPUT length=63"

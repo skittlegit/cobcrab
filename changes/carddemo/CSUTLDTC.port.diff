@@ -1,0 +1,41 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index bdc95bd..67c9d8a 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -75,8 +75,8 @@ CALLs: CEEDAYS.
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+ | (start) | cbl/CSUTLDTC.cbl:89-102 | `start` |
+-| A000-MAIN | cbl/CSUTLDTC.cbl:103-151 | `a000_main` |
+-| A000-MAIN-EXIT | cbl/CSUTLDTC.cbl:152-157 | `a000_main_exit` |
++| A000-MAIN | cbl/CSUTLDTC.cbl:103-152 | `a000_main` |
++| A000-MAIN-EXIT | cbl/CSUTLDTC.cbl:153-158 | `a000_main_exit` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index cddae93..68b272d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -131,7 +131,8 @@ impl Program<'_> {
+     ///                   OUTPUT-LILLIAN,
+     ///                   FEEDBACK-CODE
+     ///
+-    ///            MOVE WS-DATE-TO-TEST            TO WS-DATE
++    ///            MOVE VSTRING-TEXT OF WS-DATE-TO-TEST
++    ///                                            TO WS-DATE
+     ///            MOVE SEVERITY OF FEEDBACK-CODE  TO WS-SEVERITY-N
+     ///            MOVE MSG-NO OF FEEDBACK-CODE    TO WS-MSG-NO-N
+     ///
+@@ -186,10 +187,7 @@ impl Program<'_> {
+             .as_bytes_mut()
+             .copy_from_slice(&feedback);
+ 
+-        // The group with its two-byte length: the message shows the length
+-        // and the date's first eight characters.
+-        let tested = &self.s.ws_date_to_test.as_bytes()[..2 + date.len()];
+-        self.s.ws_message.set_ws_date(tested);
++        self.s.ws_message.set_ws_date(&date);
+         let half = |at: usize| i16::from_be_bytes([feedback[at], feedback[at + 1]]);
+         self.s.ws_message.set_ws_severity_n(&literal(half(0)));
+         self.s.ws_message.set_ws_msg_no_n(&literal(half(2)));

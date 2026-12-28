@@ -2,12 +2,12 @@
   "program": "DELCUS",
   "rule": null,
   "cite": null,
-  "why": "Deleting a customer succeeds even when the customer's accounts could not be read or deleted, which leaves accounts without a customer. It also reports success for a customer that is not there (number 0). The patch deletes everything or nothing, and says that it failed.",
+  "why": "Deleting a customer succeeds even when the customer's accounts could not be read or deleted, which leaves accounts without a customer. It also reports success for a customer that is not there (number 0). The patch deletes everything or nothing, and says that it failed. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "DELCUS.patch.json",
-  "patch_sha256": "fc0ca6d0d2f4f34c57ad880b36b9cf18471ddc7bbaa4e35b9f6c1dff0dbcc715",
+  "patch_sha256": "229bf5267147e710238e975a528eb80ac7e95a203f530c518619bb5669e7b5af",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "fc0ca6d0d2f4f34c57ad880b36b9cf18471ddc7bbaa4e35b9f6c1dff0dbcc715"
+    "on": "2026-12-28",
+    "patch_sha256": "229bf5267147e710238e975a528eb80ac7e95a203f530c518619bb5669e7b5af"
   }
 }

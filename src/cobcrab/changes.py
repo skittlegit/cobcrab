@@ -25,12 +25,12 @@ wrong with a run, ``besides(was, now)`` what else differs in one that has it, an
 ``apart(run)``, if there, which of the others cannot be compared. For an
 online program ``DEFECTS`` are its defects in words, and ``defects(session)`` gives
 those a session shows, each with how many events come before it; what its
-``normal(event)`` takes out of both runs' events is None there. Sessions made for the
-fix can stand next to it, in ``<PROGRAM>.sessions.jsonl``. ``ends`` says, in
-words, that the original does not get to the end of some runs: it goes on for ever, or
-crashes. The gate then runs the original and the patched COBOL and checks that the
-patched one never does it and changes nothing else (``online.fix_checks``,
-``gate.fix_checks``).
+``normal(event)`` takes out of both runs' events is None there; its ``check`` can be a
+list of files, as programs share defects. Sessions made for the fix can stand next to
+it, in ``<PROGRAM>.sessions.jsonl``. ``ends`` says, in words, that the original does not
+get to the end of some runs: it goes on for ever, or crashes. The gate then runs the
+original and the patched COBOL and checks that the patched one never does it and changes
+nothing else (``online.fix_checks``, ``gate.fix_checks``).
 
     python -m cobcrab.changes show changes/carddemo/CBTRN02C.json
     python -m cobcrab.changes approve changes/carddemo/CBTRN02C.json --by NAME
@@ -144,13 +144,13 @@ def load(path: Path, engine: Path | None = None) -> Change:
                 f"{path}: no rule judges this change, so its patch must say what "
                 "the program keeps, what it never does, or which check judges it"
             )
-        if judge:
-            if set(judge) != {"file", "sha256"} or Path(judge["file"]).parts[1:]:
+        for one in judge if isinstance(judge, list) else [judge] if judge else []:
+            if set(one) != {"file", "sha256"} or Path(one["file"]).parts[1:]:
                 raise ValueError(f"{path}: check needs a file next to it, and sha256")
-            named = home / judge["file"]
-            if not named.is_file() or source_digest(named) != judge["sha256"]:
+            named = home / one["file"]
+            if not named.is_file() or source_digest(named) != one["sha256"]:
                 raise ValueError(
-                    f"{path}: check {judge['file']} is missing, or has changed "
+                    f"{path}: check {one['file']} is missing, or has changed "
                     "since the patch was written"
                 )
         said = [(keeps, {"file", "item"}, {"also"})] if keeps else []
@@ -168,11 +168,12 @@ def load(path: Path, engine: Path | None = None) -> Change:
     return Change(**record, path=path, content=patch)
 
 
-def check_path(change: Change) -> Path | None:
-    """The Python file that judges the change, if its patch names one."""
+def check_paths(change: Change) -> list[Path]:
+    """The Python files that judge the change, which its patch names."""
 
-    judge = change.content.get("check")
-    return change.path.parent / judge["file"] if judge else None
+    judge = change.content.get("check") or []
+    judges = judge if isinstance(judge, list) else [judge]
+    return [change.path.parent / one["file"] for one in judges]
 
 
 def sessions(change: Change) -> list[dict[str, Any]]:

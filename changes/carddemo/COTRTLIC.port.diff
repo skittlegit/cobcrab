@@ -1,0 +1,335 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 717829b..7b9585c 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -68,7 +68,7 @@ CALLs: DSNTIAC.
+ | LIT-ALPHA-SPACES-TO | app-transaction-type-db2/cbl/COTRTLIC.cbl:80 | WORKING-STORAGE | 52 | `s.lit_alpha_spaces_to` |
+ | LIT-ALPHANUM-SPACES-TO | app-transaction-type-db2/cbl/COTRTLIC.cbl:81 | WORKING-STORAGE | 62 | `s.lit_alphanum_spaces_to` |
+ | LIT-NUM-SPACES-TO | app-transaction-type-db2/cbl/COTRTLIC.cbl:82 | WORKING-STORAGE | 10 | `s.lit_num_spaces_to` |
+-| WS-MISC-STORAGE | app-transaction-type-db2/cbl/COTRTLIC.cbl:84 | WORKING-STORAGE | 2661 | `s.ws_misc_storage` |
++| WS-MISC-STORAGE | app-transaction-type-db2/cbl/COTRTLIC.cbl:84 | WORKING-STORAGE | 2663 | `s.ws_misc_storage` |
+ | CC-WORK-AREAS | cpy/CVCRD01Y.cpy:1 | WORKING-STORAGE | 213 | `s.cc_work_areas` |
+ | DCLTRANSACTION-TYPE | app-transaction-type-db2/dcl/DCLTRTYP.dcl:35 | WORKING-STORAGE | 54 | `s.dcltransaction_type` |
+ | CARDDEMO-COMMAREA | cpy/COCOM01Y.cpy:19 | WORKING-STORAGE | 160 | `s.carddemo_commarea` |
+@@ -131,26 +131,26 @@ CALLs: DSNTIAC.
+ | 9100-CHECK-FILTERS-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1834-1836 | `p9100_check_filters_exit` |
+ | 9200-UPDATE-RECORD | app-transaction-type-db2/cbl/COTRTLIC.cbl:1837-1890 | `p9200_update_record` |
+ | 9200-UPDATE-RECORD-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1892-1894 | `p9200_update_record_exit` |
+-| 9300-DELETE-RECORD | app-transaction-type-db2/cbl/COTRTLIC.cbl:1896-1936 | `p9300_delete_record` |
+-| 9300-DELETE-RECORD-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1938-1940 | `p9300_delete_record_exit` |
+-| 9400-OPEN-FORWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1942-1964 | `p9400_open_forward_cursor` |
+-| 9400-OPEN-FORWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1965-1967 | `p9400_open_forward_cursor_exit` |
+-| 9450-CLOSE-FORWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1970-1992 | `p9450_close_forward_cursor` |
+-| 9450-CLOSE-FORWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1993-1995 | `p9450_close_forward_cursor_exit` |
+-| 9500-OPEN-BACKWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1997-2020 | `p9500_open_backward_cursor` |
+-| 9500-OPEN-BACKWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2021-2023 | `p9500_open_backward_cursor_exit` |
+-| 9550-CLOSE-BACK-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:2026-2048 | `p9550_close_back_cursor` |
+-| 9550-CLOSE-BACK-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2049-2065 | `p9550_close_back_cursor_exit` |
++| 9300-DELETE-RECORD | app-transaction-type-db2/cbl/COTRTLIC.cbl:1896-1937 | `p9300_delete_record` |
++| 9300-DELETE-RECORD-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1939-1941 | `p9300_delete_record_exit` |
++| 9400-OPEN-FORWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1943-1965 | `p9400_open_forward_cursor` |
++| 9400-OPEN-FORWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1966-1968 | `p9400_open_forward_cursor_exit` |
++| 9450-CLOSE-FORWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1971-1993 | `p9450_close_forward_cursor` |
++| 9450-CLOSE-FORWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:1994-1996 | `p9450_close_forward_cursor_exit` |
++| 9500-OPEN-BACKWARD-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:1998-2021 | `p9500_open_backward_cursor` |
++| 9500-OPEN-BACKWARD-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2022-2024 | `p9500_open_backward_cursor_exit` |
++| 9550-CLOSE-BACK-CURSOR | app-transaction-type-db2/cbl/COTRTLIC.cbl:2027-2049 | `p9550_close_back_cursor` |
++| 9550-CLOSE-BACK-CURSOR-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2050-2066 | `p9550_close_back_cursor_exit` |
+ | 9998-PRIMING-QUERY | app-transaction-type-db2/cpy/CSDB2RPY.cpy:21-45 | `p9998_priming_query` |
+ | 9998-PRIMING-QUERY-EXIT | app-transaction-type-db2/cpy/CSDB2RPY.cpy:46-52 | `p9998_priming_query_exit` |
+-| 9999-FORMAT-DB2-MESSAGE | app-transaction-type-db2/cpy/CSDB2RPY.cpy:53-85 | `p9999_format_db2_message` |
+-| 9999-FORMAT-DB2-MESSAGE-EXIT | app-transaction-type-db2/cpy/CSDB2RPY.cpy:87-89 | `p9999_format_db2_message_exit` |
++| 9999-FORMAT-DB2-MESSAGE | app-transaction-type-db2/cpy/CSDB2RPY.cpy:53-87 | `p9999_format_db2_message` |
++| 9999-FORMAT-DB2-MESSAGE-EXIT | app-transaction-type-db2/cpy/CSDB2RPY.cpy:89-91 | `p9999_format_db2_message_exit` |
+ | YYYY-STORE-PFKEY | cpy/CSSTRPFY.cpy:17-79 | `yyyy_store_pfkey` |
+ | YYYY-STORE-PFKEY-EXIT | cpy/CSSTRPFY.cpy:80-85 | `yyyy_store_pfkey_exit` |
+-| SEND-PLAIN-TEXT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2066-2076 | `send_plain_text` |
+-| SEND-PLAIN-TEXT-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2077-2084 | `send_plain_text_exit` |
+-| SEND-LONG-TEXT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2085-2095 | `send_long_text` |
+-| SEND-LONG-TEXT-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2096-2098 | `send_long_text_exit` |
++| SEND-PLAIN-TEXT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2067-2077 | `send_plain_text` |
++| SEND-PLAIN-TEXT-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2078-2085 | `send_plain_text_exit` |
++| SEND-LONG-TEXT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2086-2096 | `send_long_text` |
++| SEND-LONG-TEXT-EXIT | app-transaction-type-db2/cbl/COTRTLIC.cbl:2097-2099 | `send_long_text_exit` |
+ 
+ ## Commands
+ 
+@@ -239,8 +239,10 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
+ 
+ | At | Statement | Reads | Sets |
+@@ -250,9 +252,9 @@ had when the row is not there, or the statement fails.
+ | app-transaction-type-db2/cbl/COTRTLIC.cbl:1753 | `FETCH C-TR-TYPE-BACKWARD` |  | DCL-TR-TYPE CHAR 2, DCL-TR-DESCRIPTION VARCHAR 50 |
+ | app-transaction-type-db2/cbl/COTRTLIC.cbl:1803 | `SELECT COUNT(1) FROM CARDDEMO.TRANSACTION_TYPE WHERE ((? = '1' AND TR_TYPE = ?) OR ? <> '1') AND ((? = '1' AND TR_DESCRIPTION LIKE TRIM(?)) OR ? <> '1')` | WS-EDIT-TYPE-FLAG CHAR 1, WS-TYPE-CD-FILTER CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-EDIT-DESC-FLAG CHAR 1, WS-TYPE-DESC-FILTER CHAR 52, WS-EDIT-DESC-FLAG CHAR 1 | WS-RECORDS-COUNT DECIMAL 4 0 |
+ | app-transaction-type-db2/cbl/COTRTLIC.cbl:1846 | `UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?` | DCL-TR-DESCRIPTION VARCHAR 50, DCL-TR-TYPE CHAR 2 |  |
+-| app-transaction-type-db2/cbl/COTRTLIC.cbl:1900 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 |  |
+-| app-transaction-type-db2/cbl/COTRTLIC.cbl:1943 | `OPEN C-TR-TYPE-FORWARD FOR SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE >= ? AND ((? = '1' AND TR_TYPE = ?) OR (? <> '1')) AND ((? = '1' AND TR_DESCRIPTION LIKE TRIM(?)) OR (? <> '1')) ORDER BY TR_TYPE` | WS-START-KEY CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-TYPE-CD-FILTER CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-EDIT-DESC-FLAG CHAR 1, WS-TYPE-DESC-FILTER CHAR 52, WS-EDIT-DESC-FLAG CHAR 1 |  |
+-| app-transaction-type-db2/cbl/COTRTLIC.cbl:1971 | `CLOSE C-TR-TYPE-FORWARD` |  |  |
+-| app-transaction-type-db2/cbl/COTRTLIC.cbl:1998 | `OPEN C-TR-TYPE-BACKWARD FOR SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE < ? AND ((? = '1' AND TR_TYPE = ?) OR (? <> '1')) AND ((? = '1' AND TR_DESCRIPTION LIKE TRIM(?)) OR (? <> '1')) ORDER BY TR_TYPE DESC` | WS-START-KEY CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-TYPE-CD-FILTER CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-EDIT-DESC-FLAG CHAR 1, WS-TYPE-DESC-FILTER CHAR 52, WS-EDIT-DESC-FLAG CHAR 1 |  |
+-| app-transaction-type-db2/cbl/COTRTLIC.cbl:2027 | `CLOSE C-TR-TYPE-BACKWARD` |  |  |
++| app-transaction-type-db2/cbl/COTRTLIC.cbl:1901 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | DCL-TR-TYPE CHAR 2 |  |
++| app-transaction-type-db2/cbl/COTRTLIC.cbl:1944 | `OPEN C-TR-TYPE-FORWARD FOR SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE >= ? AND ((? = '1' AND TR_TYPE = ?) OR (? <> '1')) AND ((? = '1' AND TR_DESCRIPTION LIKE TRIM(?)) OR (? <> '1')) ORDER BY TR_TYPE` | WS-START-KEY CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-TYPE-CD-FILTER CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-EDIT-DESC-FLAG CHAR 1, WS-TYPE-DESC-FILTER CHAR 52, WS-EDIT-DESC-FLAG CHAR 1 |  |
++| app-transaction-type-db2/cbl/COTRTLIC.cbl:1972 | `CLOSE C-TR-TYPE-FORWARD` |  |  |
++| app-transaction-type-db2/cbl/COTRTLIC.cbl:1999 | `OPEN C-TR-TYPE-BACKWARD FOR SELECT TR_TYPE ,TR_DESCRIPTION FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE < ? AND ((? = '1' AND TR_TYPE = ?) OR (? <> '1')) AND ((? = '1' AND TR_DESCRIPTION LIKE TRIM(?)) OR (? <> '1')) ORDER BY TR_TYPE DESC` | WS-START-KEY CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-TYPE-CD-FILTER CHAR 2, WS-EDIT-TYPE-FLAG CHAR 1, WS-EDIT-DESC-FLAG CHAR 1, WS-TYPE-DESC-FILTER CHAR 52, WS-EDIT-DESC-FLAG CHAR 1 |  |
++| app-transaction-type-db2/cbl/COTRTLIC.cbl:2028 | `CLOSE C-TR-TYPE-BACKWARD` |  |  |
+ | app-transaction-type-db2/cpy/CSDB2RPY.cpy:23 | `SELECT 1 FROM SYSIBM.SYSDUMMY1 FETCH FIRST 1 ROW ONLY` |  | WS-DUMMY-DB2-INT DECIMAL 4 0 |
+diff --git a/src/generated/images/ws_misc_storage.bin b/src/generated/images/ws_misc_storage.bin
+index 3355009e02a11493d26063475e3ad99f15fe243b..785e57b1b2a0d6e230d7280f583f8d396fd86117 100644
+GIT binary patch
+delta 13
+UcmaDV@?2ztA{QgWWCbo)03qB1(*OVf
+
+delta 11
+ScmaDZ@>FDlBG+VPE*AhCLIczQ
+
+diff --git a/src/generated/records/ws_misc_storage.rs b/src/generated/records/ws_misc_storage.rs
+index 2430090..488a7df 100644
+--- a/src/generated/records/ws_misc_storage.rs
++++ b/src/generated/records/ws_misc_storage.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 191] = [
+     Spec {
+         name: "WS-MISC-STORAGE",
+         offset: 0,
+-        len: 2661,
++        len: 2663,
+         kind: Kind::Group,
+         views: &[],
+         line: 84,
+@@ -1454,14 +1454,14 @@ pub const SPECS: [Spec; 191] = [
+     Spec {
+         name: "WS-DSNTIAC-LRECL",
+         offset: 2592,
+-        len: 2,
+-        kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        len: 4,
++        kind: Kind::Numeric(Pic::new(9, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+         line: 41,
+     },
+     Spec {
+         name: "WS-DSNTIAC-ERROR",
+-        offset: 2594,
++        offset: 2596,
+         len: 12,
+         kind: Kind::Group,
+         views: &[],
+@@ -1469,7 +1469,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-DSNTIAC-ERR-MSG",
+-        offset: 2594,
++        offset: 2596,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1477,7 +1477,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-DSNTIAC-ERR-CD-X",
+-        offset: 2604,
++        offset: 2606,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &["WS-DSNTIAC-ERR-CD-X"],
+@@ -1485,7 +1485,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-DSNTIAC-ERR-CD",
+-        offset: 2604,
++        offset: 2606,
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-DSNTIAC-ERR-CD"],
+@@ -1493,7 +1493,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-SCREEN-EDIT-VARS",
+-        offset: 2606,
++        offset: 2608,
+         len: 52,
+         kind: Kind::Group,
+         views: &[],
+@@ -1501,7 +1501,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-IN-TYPE-CD",
+-        offset: 2606,
++        offset: 2608,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &["WS-IN-TYPE-CD"],
+@@ -1509,7 +1509,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-IN-TYPE-CD-N",
+-        offset: 2606,
++        offset: 2608,
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-IN-TYPE-CD-N"],
+@@ -1517,7 +1517,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-IN-TYPE-DESC",
+-        offset: 2608,
++        offset: 2610,
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1525,7 +1525,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-ROW-NUMBER",
+-        offset: 2658,
++        offset: 2660,
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+@@ -1533,7 +1533,7 @@ pub const SPECS: [Spec; 191] = [
+     },
+     Spec {
+         name: "WS-RECORDS-TO-PROCESS-FLAG",
+-        offset: 2660,
++        offset: 2662,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1543,15 +1543,15 @@ pub const SPECS: [Spec; 191] = [
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-MISC-STORAGE",
+-    len: 2661,
++    len: 2663,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-MISC-STORAGE` (`app-transaction-type-db2/cbl/COTRTLIC.cbl:84`), 2661 bytes.
++/// `01 WS-MISC-STORAGE` (`app-transaction-type-db2/cbl/COTRTLIC.cbl:84`), 2663 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsMiscStorage {
+-    bytes: [u8; 2661],
++    bytes: [u8; 2663],
+ }
+ 
+ impl Default for WsMiscStorage {
+@@ -1561,12 +1561,12 @@ impl Default for WsMiscStorage {
+ }
+ 
+ impl WsMiscStorage {
+-    pub const LEN: usize = 2661;
++    pub const LEN: usize = 2663;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+         Self {
+-            bytes: [b' '; 2661],
++            bytes: [b' '; 2663],
+         }
+     }
+ 
+@@ -2546,7 +2546,7 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, spec, value)
+     }
+ 
+-    /// `WS-DSNTIAC-LRECL` PIC S9(4) COMP (`app-transaction-type-db2/cbl/COTRTLIC.cbl:41`).
++    /// `WS-DSNTIAC-LRECL` PIC S9(9) COMP (`app-transaction-type-db2/cbl/COTRTLIC.cbl:41`).
+     pub fn ws_dsntiac_lrecl(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[180])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index 05f409f..6c27d15 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -24,7 +24,7 @@ pub struct Storage {
+     pub lit_alphanum_spaces_to: lit_alphanum_spaces_to::LitAlphanumSpacesTo,
+     /// `01 LIT-NUM-SPACES-TO` (`app-transaction-type-db2/cbl/COTRTLIC.cbl:82`, WORKING-STORAGE), 10 bytes.
+     pub lit_num_spaces_to: lit_num_spaces_to::LitNumSpacesTo,
+-    /// `01 WS-MISC-STORAGE` (`app-transaction-type-db2/cbl/COTRTLIC.cbl:84`, WORKING-STORAGE), 2661 bytes.
++    /// `01 WS-MISC-STORAGE` (`app-transaction-type-db2/cbl/COTRTLIC.cbl:84`, WORKING-STORAGE), 2663 bytes.
+     pub ws_misc_storage: ws_misc_storage::WsMiscStorage,
+     /// `01 CC-WORK-AREAS` (`cpy/CVCRD01Y.cpy:1`, WORKING-STORAGE), 213 bytes.
+     pub cc_work_areas: cc_work_areas::CcWorkAreas,
+diff --git a/src/lib.rs b/src/lib.rs
+index 775f0fc..c9ca8ec 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -2563,8 +2563,8 @@ impl Program<'_> {
+     /// ```text
+     /// 184100 9200-UPDATE-RECORD.
+     /// 184200
+-    /// 184300     MOVE WS-ROW-TR-CODE-IN (I-SELECTED)
+-    /// 184400                             TO DCL-TR-TYPE
++    ///            MOVE WS-CA-ROW-TR-CODE-OUT (I-SELECTED)
++    ///                                    TO DCL-TR-TYPE
+     /// 184500     MOVE FUNCTION TRIM(WS-ROW-TR-DESC-IN (I-SELECTED))
+     /// 184600                             TO DCL-TR-DESCRIPTION-TEXT
+     /// 184700     COMPUTE DCL-TR-DESCRIPTION-LEN
+@@ -2621,7 +2621,7 @@ impl Program<'_> {
+         let row = number(m.i_selected()) as usize;
+         let typed = m.ws_row_tr_desc_in(row);
+         let d = &mut self.s.dcltransaction_type;
+-        d.set_dcl_tr_type(m.ws_row_tr_code_in(row));
++        d.set_dcl_tr_type(self.s.ws_this_progcommarea.ws_ca_row_tr_code_out(row));
+         d.set_dcl_tr_description_text(trim(typed));
+         // The length of the item, not of what is in it.
+         d.set_dcl_tr_description_len(&literal(typed.len() as i64));
+@@ -2660,7 +2660,8 @@ impl Program<'_> {
+     /// ```text
+     /// 190000 9300-DELETE-RECORD.
+     /// 190100
+-    /// 190200     MOVE WS-ROW-TR-CODE-IN (I-SELECTED)      TO  DCL-TR-TYPE
++    ///            MOVE WS-CA-ROW-TR-CODE-OUT (I-SELECTED)
++    ///                                                 TO  DCL-TR-TYPE
+     /// 190300
+     /// 190400     EXEC SQL
+     /// 190500          DELETE FROM CARDDEMO.TRANSACTION_TYPE
+@@ -2704,7 +2705,7 @@ impl Program<'_> {
+         let m = &self.s.ws_misc_storage;
+         let row = number(m.i_selected()) as usize;
+         let d = &mut self.s.dcltransaction_type;
+-        d.set_dcl_tr_type(m.ws_row_tr_code_in(row));
++        d.set_dcl_tr_type(self.s.ws_this_progcommarea.ws_ca_row_tr_code_out(row));
+         let code = self.cics.sql(
+             "DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?",
+             &[Host::char(d.dcl_tr_type())],
+@@ -2924,6 +2925,8 @@ impl Program<'_> {
+     /// ```text
+     /// 205700 9999-FORMAT-DB2-MESSAGE.
+     /// 205800
++    ///            MOVE LENGTH OF WS-DSNTIAC-FMTD-TEXT
++    ///                                     TO WS-DSNTIAC-MESG-LEN
+     ///            MOVE +72                 TO WS-DSNTIAC-LRECL
+     /// 205900
+     ///            CALL LIT-DSNTIAC  USING  DFHEIBLK,
+@@ -2959,16 +2962,16 @@ impl Program<'_> {
+     fn p9999_format_db2_message(&mut self) {
+         let m = &mut self.s.ws_misc_storage;
+         m.set_ws_dsntiac_lrecl(&literal(72));
+-        // DSNTIAC reads a fullword where the halfword WS-DSNTIAC-LRECL is:
+-        // the length is wrong, whatever follows it, and the return code 8.
+-        let after = m.ws_dsntiac_error();
+-        let area = number(m.ws_dsntiac_mesg_len());
+-        let code = self.cics.dsntiac([0, 72, after[0], after[1]], area);
++        let area = m.ws_dsntiac_fmtd_text().len() as i64;
++        m.set_ws_dsntiac_mesg_len(&literal(area));
++        let code = self.cics.dsntiac(72_i32.to_be_bytes(), area);
+         m.set_ws_dsntiac_err_cd(&literal(code));
+         if code != 0 {
+             m.set_ws_dsntiac_err_msg(b"DSNTIAC CD: ");
+             let error = m.ws_dsntiac_error().to_vec();
+             m.set_ws_dsntiac_fmtd_text(&error);
++        } else {
++            m.set_ws_dsntiac_fmtd_text(&self.cics.dsntiac_text());
+         }
+         let mut message = m.ws_long_msg().to_vec();
+         string_into(

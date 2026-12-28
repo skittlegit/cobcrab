@@ -1,0 +1,13 @@
+{
+  "program": "BNK1DCS",
+  "rule": null,
+  "cite": null,
+  "why": "It takes Professors, or any other word that begins with Professor, for a title. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "BNK1DCS.patch.json",
+  "patch_sha256": "5c8c7fbc22faa61c40d7c90a411a6ac51b3b1fb1a82de49625af4db1d4211676",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "5c8c7fbc22faa61c40d7c90a411a6ac51b3b1fb1a82de49625af4db1d4211676"
+  }
+}

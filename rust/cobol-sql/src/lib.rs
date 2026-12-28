@@ -35,7 +35,8 @@
 //! - rows without an ORDER BY come in primary key order, or in the order they
 //!   were inserted if the table has no key; Db2 promises neither;
 //! - a session can make the nth statement fail with an SQLCODE (`fault`): a
-//!   resource not available, -904, or a deadlock, -911, which rolls back;
+//!   resource not available, -904, or a deadlock or a timeout, -911, which
+//!   rolls back;
 //! - a VARCHAR host variable keeps its bytes past the length a FETCH sets.
 //!   Db2 leaves them undefined;
 //! - in the SQLCA: SQLCODE, SQLSTATE, the message's tokens (SQLERRM; a RID is
@@ -358,8 +359,9 @@ pub struct Db {
     changes: Vec<(String, Key, Option<Row>)>,
     cursors: BTreeMap<String, Cursor>,
     pub around: Around,
-    /// Statements that fail: which (the first is 1), and with what SQLCODE.
-    pub faults: BTreeMap<usize, i32>,
+    /// Statements that fail: which (the first is 1), with what SQLCODE and for
+    /// what reason.
+    pub faults: BTreeMap<usize, (i32, &'static str)>,
     /// The statements run so far.
     count: usize,
     /// CURRENT DATE: `YYYY-MM-DD`.
@@ -698,7 +700,8 @@ impl Db {
     /// column C CHAR 2 key        the last table's: key, null or required
     /// foreign F C1,C2 PARENT P1,P2
     /// db2 locked                 or down
-    /// db2 fault 3 -904           the third statement fails, -904 or -911
+    /// db2 fault 3 -904           the third statement fails: -904, -911 (a
+    ///                            deadlock) or -911 timeout
     /// ```
     ///
     /// `image` reads an image by its name.
@@ -716,9 +719,14 @@ impl Db {
                 [] => {}
                 ["db2", "locked"] => db.around = Around::Locked,
                 ["db2", "down"] => db.around = Around::Down,
-                ["db2", "fault", n, code @ ("-904" | "-911")] => {
-                    let n = n.parse().map_err(|_| bad())?;
-                    db.faults.insert(n, code.parse().map_err(|_| bad())?);
+                ["db2", "fault", n, why @ ..] => {
+                    let fault = match why {
+                        ["-904"] => (-904, STOPPED),
+                        ["-911"] => (-911, DEADLOCK),
+                        ["-911", "timeout"] => (-911, TIMEOUT),
+                        _ => return Err(bad()),
+                    };
+                    db.faults.insert(n.parse().map_err(|_| bad())?, fault);
                 }
                 ["table", name, file] => {
                     let table = Table {
@@ -820,8 +828,7 @@ impl Db {
         let fault = self.faults.get(&self.count).copied();
         let done = match (self.around, fault, unread) {
             (Around::Down, _, _) => failed(-923, &["Db2 - CICS attachment not up"]),
-            (_, Some(-911), _) => failed(-911, &[DEADLOCK, TABLE_SPACE, "A TABLE"]),
-            (_, Some(code), _) => failed(code, &[STOPPED, TABLE_SPACE, "A TABLE"]),
+            (_, Some((code, why)), _) => failed(code, &[why, TABLE_SPACE, "A TABLE"]),
             (_, _, Some(why)) => Err(why),
             (_, _, None) => self.perform(statement, &given),
         };

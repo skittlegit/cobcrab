@@ -2,12 +2,12 @@
   "program": "BNK1UAC",
   "rule": null,
   "cite": null,
-  "why": "An account can be given a next statement date in month 13 or on day 0. The patch refuses it, as the program does for the last statement date.",
+  "why": "An account can be given a next statement date in month 13 or on day 0. The patch refuses it, as the program does for the last statement date. Its commarea is shorter than what it writes there, so each inquiry and update writes past its end, over whatever is next in storage. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "BNK1UAC.patch.json",
-  "patch_sha256": "279fe12e5a13d54252618402b600c49da005914f46e084c706f7477b7a7b21e3",
+  "patch_sha256": "43f2f0a54a025e3205a2eb446bb192ceb09c4c5b9f3828eeb4b406caa060fbb5",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "279fe12e5a13d54252618402b600c49da005914f46e084c706f7477b7a7b21e3"
+    "on": "2026-12-28",
+    "patch_sha256": "43f2f0a54a025e3205a2eb446bb192ceb09c4c5b9f3828eeb4b406caa060fbb5"
   }
 }

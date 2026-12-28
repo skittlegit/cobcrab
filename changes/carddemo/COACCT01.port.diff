@@ -130,7 +130,7 @@ index b34f181..3d8e1ba 100644
  
  impl records::request_msg_copy::RequestMsgCopy {
 diff --git a/src/lib.rs b/src/lib.rs
-index a2dabd1..4627378 100644
+index a2dabd1..86e9049 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -24,6 +24,9 @@ use std::ops::Range;
@@ -207,6 +207,15 @@ index a2dabd1..4627378 100644
              let shown = [
                  &b"RESP: "[..],
                  &codes.as_bytes()[at(&CODES, "WS-CICS-RESP1-CD-D")],
+@@ -214,7 +213,7 @@ impl Program<'_> {
+                 b"END",
+             ];
+             let e = &mut self.s.mq_err_display;
+-            e.set_mq_error_para(b"CICS RETREIVE");
++            e.set_mq_error_para(b"CICS RETRIEVE");
+             let mut message = e.mq_appl_return_message().to_vec();
+             string_into(&mut message, &shown);
+             e.set_mq_appl_return_message(&message);
 @@ -410,8 +409,9 @@ impl Program<'_> {
      /// 031000     MOVE SPACES                          TO MQ-MSG-ID
      /// 031100     MOVE INPUT-QUEUE-NAME                TO MQ-QUEUE

@@ -1,0 +1,117 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 874c644..ef6384b 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -162,18 +162,18 @@ CALLs: CEEDATM, CEEGMT.
+ | GOD010 | src/base/cobol_src/BANKDATA.cbl:881-922 | `god010` |
+ | GOD999 | src/base/cobol_src/BANKDATA.cbl:923-929 | `god999` |
+ | INITIALISE-ARRAYS | src/base/cobol_src/BANKDATA.cbl:930-930 | `initialise_arrays` |
+-| IA010 | src/base/cobol_src/BANKDATA.cbl:931-1174 | `ia010` |
+-| IA999 | src/base/cobol_src/BANKDATA.cbl:1177-1182 | `ia999` |
+-| DELETE-DB2-ROWS | src/base/cobol_src/BANKDATA.cbl:1183-1183 | `delete_db2_rows` |
+-| DBR010 | src/base/cobol_src/BANKDATA.cbl:1184-1377 | `dbr010` |
+-| DBR999 | src/base/cobol_src/BANKDATA.cbl:1380-1391 | `dbr999` |
+-| GET-TODAYS-DATE | src/base/cobol_src/BANKDATA.cbl:1392-1392 | `get_todays_date` |
+-| GTD010 | src/base/cobol_src/BANKDATA.cbl:1393-1401 | `gtd010` |
+-| GTD999 | src/base/cobol_src/BANKDATA.cbl:1403-1404 | `gtd999` |
+-| CALC-DAY-OF-WEEK | src/base/cobol_src/BANKDATA.cbl:1406-1406 | `calc_day_of_week` |
+-| CDW010 | src/base/cobol_src/BANKDATA.cbl:1407-1436 | `cdw010` |
+-| CDW999 | src/base/cobol_src/BANKDATA.cbl:1438-1439 | `cdw999` |
+-| TIMESTAMP | src/base/cobol_src/BANKDATA.cbl:1441-1463 | `timestamp` |
++| IA010 | src/base/cobol_src/BANKDATA.cbl:931-1173 | `ia010` |
++| IA999 | src/base/cobol_src/BANKDATA.cbl:1176-1181 | `ia999` |
++| DELETE-DB2-ROWS | src/base/cobol_src/BANKDATA.cbl:1182-1182 | `delete_db2_rows` |
++| DBR010 | src/base/cobol_src/BANKDATA.cbl:1183-1376 | `dbr010` |
++| DBR999 | src/base/cobol_src/BANKDATA.cbl:1379-1390 | `dbr999` |
++| GET-TODAYS-DATE | src/base/cobol_src/BANKDATA.cbl:1391-1391 | `get_todays_date` |
++| GTD010 | src/base/cobol_src/BANKDATA.cbl:1392-1400 | `gtd010` |
++| GTD999 | src/base/cobol_src/BANKDATA.cbl:1402-1403 | `gtd999` |
++| CALC-DAY-OF-WEEK | src/base/cobol_src/BANKDATA.cbl:1405-1405 | `calc_day_of_week` |
++| CDW010 | src/base/cobol_src/BANKDATA.cbl:1406-1435 | `cdw010` |
++| CDW999 | src/base/cobol_src/BANKDATA.cbl:1437-1438 | `cdw999` |
++| TIMESTAMP | src/base/cobol_src/BANKDATA.cbl:1440-1462 | `timestamp` |
+ 
+ ## Commands
+ 
+@@ -207,7 +207,7 @@ had when the row is not there, or the statement fails.
+ | src/base/cobol_src/BANKDATA.cbl:642 | `INSERT INTO CONTROL (CONTROL_NAME, CONTROL_VALUE_NUM, CONTROL_VALUE_STR ) VALUES (?, ?, ? )` | HV-CONTROL-NAME CHAR 32, HV-CONTROL-VALUE-NUM INTEGER, HV-CONTROL-VALUE-STR CHAR 40 |  |
+ | src/base/cobol_src/BANKDATA.cbl:706 | `COMMIT` |  |  |
+ | src/base/cobol_src/BANKDATA.cbl:808 | `INSERT INTO ACCOUNT (ACCOUNT_EYECATCHER, ACCOUNT_CUSTOMER_NUMBER, ACCOUNT_SORTCODE, ACCOUNT_NUMBER, ACCOUNT_TYPE, ACCOUNT_INTEREST_RATE, ACCOUNT_OPENED, ACCOUNT_OVERDRAFT_LIMIT, ACCOUNT_LAST_STATEMENT, ACCOUNT_NEXT_STATEMENT, ACCOUNT_AVAILABLE_BALANCE, ACCOUNT_ACTUAL_BALANCE ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-ACCOUNT-EYECATCHER CHAR 4, HV-ACCOUNT-CUST-NO CHAR 10, HV-ACCOUNT-SORT-CODE CHAR 6, HV-ACCOUNT-NUMBER CHAR 8, HV-ACCOUNT-TYPE CHAR 8, HV-ACCOUNT-INTEREST-RATE DECIMAL 6 2, HV-ACCOUNT-OPENED CHAR 10, HV-ACCOUNT-OVERDRAFT-LIMIT INTEGER, HV-ACCOUNT-LAST-STMT-DATE CHAR 10, HV-ACCOUNT-NEXT-STMT-DATE CHAR 10, HV-ACCOUNT-AVAILABLE-BALANCE DECIMAL 12 2, HV-ACCOUNT-ACTUAL-BALANCE DECIMAL 12 2 |  |
+-| src/base/cobol_src/BANKDATA.cbl:1192 | `DELETE FROM ACCOUNT WHERE ACCOUNT_SORTCODE = ?` | HV-ACCOUNT-SORT-CODE CHAR 6 |  |
+-| src/base/cobol_src/BANKDATA.cbl:1256 | `DELETE FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 |  |
+-| src/base/cobol_src/BANKDATA.cbl:1322 | `DELETE FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 |  |
+-| src/base/cobol_src/BANKDATA.cbl:1375 | `COMMIT` |  |  |
++| src/base/cobol_src/BANKDATA.cbl:1191 | `DELETE FROM ACCOUNT WHERE ACCOUNT_SORTCODE = ?` | HV-ACCOUNT-SORT-CODE CHAR 6 |  |
++| src/base/cobol_src/BANKDATA.cbl:1255 | `DELETE FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 |  |
++| src/base/cobol_src/BANKDATA.cbl:1321 | `DELETE FROM CONTROL WHERE CONTROL_NAME = ?` | HV-CONTROL-NAME CHAR 32 |  |
++| src/base/cobol_src/BANKDATA.cbl:1374 | `COMMIT` |  |  |
+diff --git a/src/lib.rs b/src/lib.rs
+index ad870f6..c1cfb6d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -123,15 +123,57 @@ const FORENAMES: [&str; 50] = [
+ /// initial at all, though the very last is never drawn.
+ const INITIALS: &[u8; 30] = b"ABCDEFGHIJLKMNOPQRSTUVWXYZ    ";
+ 
+-/// The original sets the 24th twice, to Ramsbottom first: nobody is called
+-/// that.
+ const SURNAMES: [&str; 50] = [
+-    "Jones", "Davidson", "Baker", "Smith", "Taylor", "Evans", "Roberts", "Wright", "Walker",
+-    "Green", "Price", "Downton", "Gatting", "Robinson", "Justice", "Tell", "Stark", "Strange",
+-    "Parker", "Blake", "Jackson", "Groves", "Palmer", "Lloyd", "Hughes", "Briggs", "Higins",
+-    "Goodwin", "Valmont", "Brown", "Hopkins", "Bonney", "Jenkins", "Lloyd", "Wilmore", "Franklin",
+-    "Renton", "Seward", "Morris", "Johnson", "Brennan", "Thomson", "Barker", "Corbett", "Weber",
+-    "Leigh", "Croft", "Walken", "Dubois", "Stephens",
++    "Jones",
++    "Davidson",
++    "Baker",
++    "Smith",
++    "Taylor",
++    "Evans",
++    "Roberts",
++    "Wright",
++    "Walker",
++    "Green",
++    "Price",
++    "Downton",
++    "Gatting",
++    "Robinson",
++    "Justice",
++    "Tell",
++    "Stark",
++    "Strange",
++    "Parker",
++    "Blake",
++    "Jackson",
++    "Groves",
++    "Palmer",
++    "Ramsbottom",
++    "Hughes",
++    "Briggs",
++    "Higins",
++    "Goodwin",
++    "Valmont",
++    "Brown",
++    "Hopkins",
++    "Bonney",
++    "Jenkins",
++    "Lloyd",
++    "Wilmore",
++    "Franklin",
++    "Renton",
++    "Seward",
++    "Morris",
++    "Johnson",
++    "Brennan",
++    "Thomson",
++    "Barker",
++    "Corbett",
++    "Weber",
++    "Leigh",
++    "Croft",
++    "Walken",
++    "Dubois",
++    "Stephens",
+ ];
+ 
+ const TREES: [&str; 26] = [

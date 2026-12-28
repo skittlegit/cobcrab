@@ -1,0 +1,19 @@
+{
+ "program": "CSUTLDTC",
+ "why": "The date in its message was moved with the length before it, two bytes that are no text, and lost its last two characters. The text alone is moved now.",
+ "edits": [
+  {
+   "file": "CSUTLDTC.cbl",
+   "line": 122,
+   "end": 122,
+   "before": "           MOVE WS-DATE-TO-TEST            TO WS-DATE                           ",
+   "after": "           MOVE VSTRING-TEXT OF WS-DATE-TO-TEST\n                                           TO WS-DATE"
+  }
+ ],
+ "never": [
+  {
+   "why": "It answers with a date that is cut short.",
+   "then": "^CSUTLDTC returned .*TstDate: \\\\x00\\\\x0A"
+  }
+ ]
+}

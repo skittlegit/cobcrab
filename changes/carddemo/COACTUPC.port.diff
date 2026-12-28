@@ -1,11 +1,28 @@
 diff --git a/BRIEF.md b/BRIEF.md
-index 6f3abe4..53de398 100644
+index 6f3abe4..ea46122 100644
 --- a/BRIEF.md
 +++ b/BRIEF.md
-@@ -134,50 +134,50 @@ CALLs: CSUTLDTC.
- | 1275-EDIT-FICO-SCORE-EXIT | cbl/COACTUPC.cbl:2531-2535 | `p1275_edit_fico_score_exit` |
- | 1280-EDIT-US-STATE-ZIP-CD | cbl/COACTUPC.cbl:2536-2557 | `p1280_edit_us_state_zip_cd` |
- | 1280-EDIT-US-STATE-ZIP-CD-EXIT | cbl/COACTUPC.cbl:2558-2560 | `p1280_edit_us_state_zip_cd_exit` |
+@@ -61,7 +61,7 @@ CALLs: CSUTLDTC.
+ 
+ | Record | Where | Section | Bytes | Rust |
+ | --- | --- | --- | --- | --- |
+-| WS-MISC-STORAGE | cbl/COACTUPC.cbl:35 | WORKING-STORAGE | 2196 | `s.ws_misc_storage` |
++| WS-MISC-STORAGE | cbl/COACTUPC.cbl:35 | WORKING-STORAGE | 2208 | `s.ws_misc_storage` |
+ | WS-LITERALS | cbl/COACTUPC.cbl:532 | WORKING-STORAGE | 234 | `s.ws_literals` |
+ | CC-WORK-AREAS | cpy/CVCRD01Y.cpy:1 | WORKING-STORAGE | 213 | `s.cc_work_areas` |
+ | WS-US-PHONE-AREA-CODE-TO-EDIT | cpy/CSLKPCDY.cpy:24 | WORKING-STORAGE | 3 | `s.ws_us_phone_area_code_to_edit` |
+@@ -126,58 +126,58 @@ CALLs: CSUTLDTC.
+ | EDIT-US-PHONE-LINENUM | cbl/COACTUPC.cbl:2370-2422 | `edit_us_phone_linenum` |
+ | EDIT-US-PHONE-EXIT | cbl/COACTUPC.cbl:2424-2426 | `edit_us_phone_exit` |
+ | 1260-EDIT-US-PHONE-NUM-EXIT | cbl/COACTUPC.cbl:2427-2429 | `p1260_edit_us_phone_num_exit` |
+-| 1265-EDIT-US-SSN | cbl/COACTUPC.cbl:2431-2488 | `p1265_edit_us_ssn` |
+-| 1265-EDIT-US-SSN-EXIT | cbl/COACTUPC.cbl:2489-2491 | `p1265_edit_us_ssn_exit` |
+-| 1270-EDIT-US-STATE-CD | cbl/COACTUPC.cbl:2493-2510 | `p1270_edit_us_state_cd` |
+-| 1270-EDIT-US-STATE-CD-EXIT | cbl/COACTUPC.cbl:2511-2513 | `p1270_edit_us_state_cd_exit` |
+-| 1275-EDIT-FICO-SCORE | cbl/COACTUPC.cbl:2514-2530 | `p1275_edit_fico_score` |
+-| 1275-EDIT-FICO-SCORE-EXIT | cbl/COACTUPC.cbl:2531-2535 | `p1275_edit_fico_score_exit` |
+-| 1280-EDIT-US-STATE-ZIP-CD | cbl/COACTUPC.cbl:2536-2557 | `p1280_edit_us_state_zip_cd` |
+-| 1280-EDIT-US-STATE-ZIP-CD-EXIT | cbl/COACTUPC.cbl:2558-2560 | `p1280_edit_us_state_zip_cd_exit` |
 -| 2000-DECIDE-ACTION | cbl/COACTUPC.cbl:2562-2642 | `p2000_decide_action` |
 -| 2000-DECIDE-ACTION-EXIT | cbl/COACTUPC.cbl:2643-2645 | `p2000_decide_action_exit` |
 -| 3000-SEND-MAP | cbl/COACTUPC.cbl:2649-2662 | `p3000_send_map` |
@@ -46,69 +63,1111 @@ index 6f3abe4..53de398 100644
 -| 9600-WRITE-PROCESSING-EXIT | cbl/COACTUPC.cbl:4105-4107 | `p9600_write_processing_exit` |
 -| 9700-CHECK-CHANGE-IN-REC | cbl/COACTUPC.cbl:4109-4192 | `p9700_check_change_in_rec` |
 -| 9700-CHECK-CHANGE-IN-REC-EXIT | cbl/COACTUPC.cbl:4193-4200 | `p9700_check_change_in_rec_exit` |
-+| 2000-DECIDE-ACTION | cbl/COACTUPC.cbl:2562-2643 | `p2000_decide_action` |
-+| 2000-DECIDE-ACTION-EXIT | cbl/COACTUPC.cbl:2644-2646 | `p2000_decide_action_exit` |
-+| 3000-SEND-MAP | cbl/COACTUPC.cbl:2650-2663 | `p3000_send_map` |
-+| 3000-SEND-MAP-EXIT | cbl/COACTUPC.cbl:2665-2667 | `p3000_send_map_exit` |
-+| 3100-SCREEN-INIT | cbl/COACTUPC.cbl:2669-2693 | `p3100_screen_init` |
-+| 3100-SCREEN-INIT-EXIT | cbl/COACTUPC.cbl:2695-2697 | `p3100_screen_init_exit` |
-+| 3200-SETUP-SCREEN-VARS | cbl/COACTUPC.cbl:2699-2727 | `p3200_setup_screen_vars` |
-+| 3200-SETUP-SCREEN-VARS-EXIT | cbl/COACTUPC.cbl:2728-2730 | `p3200_setup_screen_vars_exit` |
-+| 3201-SHOW-INITIAL-VALUES | cbl/COACTUPC.cbl:2732-2782 | `p3201_show_initial_values` |
-+| 3201-SHOW-INITIAL-VALUES-EXIT | cbl/COACTUPC.cbl:2784-2786 | `p3201_show_initial_values_exit` |
-+| 3202-SHOW-ORIGINAL-VALUES | cbl/COACTUPC.cbl:2788-2866 | `p3202_show_original_values` |
-+| 3202-SHOW-ORIGINAL-VALUES-EXIT | cbl/COACTUPC.cbl:2868-2870 | `p3202_show_original_values_exit` |
-+| 3203-SHOW-UPDATED-VALUES | cbl/COACTUPC.cbl:2871-2950 | `p3203_show_updated_values` |
-+| 3203-SHOW-UPDATED-VALUES-EXIT | cbl/COACTUPC.cbl:2952-2954 | `p3203_show_updated_values_exit` |
-+| 3250-SETUP-INFOMSG | cbl/COACTUPC.cbl:2956-2983 | `p3250_setup_infomsg` |
-+| 3250-SETUP-INFOMSG-EXIT | cbl/COACTUPC.cbl:2984-2986 | `p3250_setup_infomsg_exit` |
-+| 3300-SETUP-SCREEN-ATTRS | cbl/COACTUPC.cbl:2987-3437 | `p3300_setup_screen_attrs` |
-+| 3300-SETUP-SCREEN-ATTRS-EXIT | cbl/COACTUPC.cbl:3438-3440 | `p3300_setup_screen_attrs_exit` |
-+| 3310-PROTECT-ALL-ATTRS | cbl/COACTUPC.cbl:3442-3496 | `p3310_protect_all_attrs` |
-+| 3310-PROTECT-ALL-ATTRS-EXIT | cbl/COACTUPC.cbl:3497-3499 | `p3310_protect_all_attrs_exit` |
-+| 3320-UNPROTECT-FEW-ATTRS | cbl/COACTUPC.cbl:3501-3562 | `p3320_unprotect_few_attrs` |
-+| 3320-UNPROTECT-FEW-ATTRS-EXIT | cbl/COACTUPC.cbl:3563-3565 | `p3320_unprotect_few_attrs_exit` |
-+| 3390-SETUP-INFOMSG-ATTRS | cbl/COACTUPC.cbl:3567-3584 | `p3390_setup_infomsg_attrs` |
-+| 3390-SETUP-INFOMSG-ATTRS-EXIT | cbl/COACTUPC.cbl:3585-3587 | `p3390_setup_infomsg_attrs_exit` |
-+| 3400-SEND-SCREEN | cbl/COACTUPC.cbl:3590-3603 | `p3400_send_screen` |
-+| 3400-SEND-SCREEN-EXIT | cbl/COACTUPC.cbl:3604-3606 | `p3400_send_screen_exit` |
-+| 9000-READ-ACCT | cbl/COACTUPC.cbl:3609-3645 | `p9000_read_acct` |
-+| 9000-READ-ACCT-EXIT | cbl/COACTUPC.cbl:3648-3650 | `p9000_read_acct_exit` |
-+| 9200-GETCARDXREF-BYACCT | cbl/COACTUPC.cbl:3651-3698 | `p9200_getcardxref_byacct` |
-+| 9200-GETCARDXREF-BYACCT-EXIT | cbl/COACTUPC.cbl:3699-3701 | `p9200_getcardxref_byacct_exit` |
-+| 9300-GETACCTDATA-BYACCT | cbl/COACTUPC.cbl:3702-3748 | `p9300_getacctdata_byacct` |
-+| 9300-GETACCTDATA-BYACCT-EXIT | cbl/COACTUPC.cbl:3749-3751 | `p9300_getacctdata_byacct_exit` |
-+| 9400-GETCUSTDATA-BYCUST | cbl/COACTUPC.cbl:3753-3797 | `p9400_getcustdata_bycust` |
-+| 9400-GETCUSTDATA-BYCUST-EXIT | cbl/COACTUPC.cbl:3798-3800 | `p9400_getcustdata_bycust_exit` |
-+| 9500-STORE-FETCHED-DATA | cbl/COACTUPC.cbl:3802-3885 | `p9500_store_fetched_data` |
-+| 9500-STORE-FETCHED-DATA-EXIT | cbl/COACTUPC.cbl:3886-3888 | `p9500_store_fetched_data_exit` |
-+| 9600-WRITE-PROCESSING | cbl/COACTUPC.cbl:3889-4107 | `p9600_write_processing` |
-+| 9600-WRITE-PROCESSING-EXIT | cbl/COACTUPC.cbl:4108-4110 | `p9600_write_processing_exit` |
-+| 9700-CHECK-CHANGE-IN-REC | cbl/COACTUPC.cbl:4112-4195 | `p9700_check_change_in_rec` |
-+| 9700-CHECK-CHANGE-IN-REC-EXIT | cbl/COACTUPC.cbl:4196-4203 | `p9700_check_change_in_rec_exit` |
++| 1265-EDIT-US-SSN | cbl/COACTUPC.cbl:2431-2489 | `p1265_edit_us_ssn` |
++| 1265-EDIT-US-SSN-EXIT | cbl/COACTUPC.cbl:2490-2492 | `p1265_edit_us_ssn_exit` |
++| 1270-EDIT-US-STATE-CD | cbl/COACTUPC.cbl:2494-2511 | `p1270_edit_us_state_cd` |
++| 1270-EDIT-US-STATE-CD-EXIT | cbl/COACTUPC.cbl:2512-2514 | `p1270_edit_us_state_cd_exit` |
++| 1275-EDIT-FICO-SCORE | cbl/COACTUPC.cbl:2515-2531 | `p1275_edit_fico_score` |
++| 1275-EDIT-FICO-SCORE-EXIT | cbl/COACTUPC.cbl:2532-2536 | `p1275_edit_fico_score_exit` |
++| 1280-EDIT-US-STATE-ZIP-CD | cbl/COACTUPC.cbl:2537-2558 | `p1280_edit_us_state_zip_cd` |
++| 1280-EDIT-US-STATE-ZIP-CD-EXIT | cbl/COACTUPC.cbl:2559-2561 | `p1280_edit_us_state_zip_cd_exit` |
++| 2000-DECIDE-ACTION | cbl/COACTUPC.cbl:2563-2648 | `p2000_decide_action` |
++| 2000-DECIDE-ACTION-EXIT | cbl/COACTUPC.cbl:2649-2651 | `p2000_decide_action_exit` |
++| 3000-SEND-MAP | cbl/COACTUPC.cbl:2655-2668 | `p3000_send_map` |
++| 3000-SEND-MAP-EXIT | cbl/COACTUPC.cbl:2670-2672 | `p3000_send_map_exit` |
++| 3100-SCREEN-INIT | cbl/COACTUPC.cbl:2674-2698 | `p3100_screen_init` |
++| 3100-SCREEN-INIT-EXIT | cbl/COACTUPC.cbl:2700-2702 | `p3100_screen_init_exit` |
++| 3200-SETUP-SCREEN-VARS | cbl/COACTUPC.cbl:2704-2732 | `p3200_setup_screen_vars` |
++| 3200-SETUP-SCREEN-VARS-EXIT | cbl/COACTUPC.cbl:2733-2735 | `p3200_setup_screen_vars_exit` |
++| 3201-SHOW-INITIAL-VALUES | cbl/COACTUPC.cbl:2737-2787 | `p3201_show_initial_values` |
++| 3201-SHOW-INITIAL-VALUES-EXIT | cbl/COACTUPC.cbl:2789-2791 | `p3201_show_initial_values_exit` |
++| 3202-SHOW-ORIGINAL-VALUES | cbl/COACTUPC.cbl:2793-2871 | `p3202_show_original_values` |
++| 3202-SHOW-ORIGINAL-VALUES-EXIT | cbl/COACTUPC.cbl:2873-2875 | `p3202_show_original_values_exit` |
++| 3203-SHOW-UPDATED-VALUES | cbl/COACTUPC.cbl:2876-2955 | `p3203_show_updated_values` |
++| 3203-SHOW-UPDATED-VALUES-EXIT | cbl/COACTUPC.cbl:2957-2959 | `p3203_show_updated_values_exit` |
++| 3250-SETUP-INFOMSG | cbl/COACTUPC.cbl:2961-2988 | `p3250_setup_infomsg` |
++| 3250-SETUP-INFOMSG-EXIT | cbl/COACTUPC.cbl:2989-2991 | `p3250_setup_infomsg_exit` |
++| 3300-SETUP-SCREEN-ATTRS | cbl/COACTUPC.cbl:2992-3442 | `p3300_setup_screen_attrs` |
++| 3300-SETUP-SCREEN-ATTRS-EXIT | cbl/COACTUPC.cbl:3443-3445 | `p3300_setup_screen_attrs_exit` |
++| 3310-PROTECT-ALL-ATTRS | cbl/COACTUPC.cbl:3447-3501 | `p3310_protect_all_attrs` |
++| 3310-PROTECT-ALL-ATTRS-EXIT | cbl/COACTUPC.cbl:3502-3504 | `p3310_protect_all_attrs_exit` |
++| 3320-UNPROTECT-FEW-ATTRS | cbl/COACTUPC.cbl:3506-3573 | `p3320_unprotect_few_attrs` |
++| 3320-UNPROTECT-FEW-ATTRS-EXIT | cbl/COACTUPC.cbl:3574-3576 | `p3320_unprotect_few_attrs_exit` |
++| 3390-SETUP-INFOMSG-ATTRS | cbl/COACTUPC.cbl:3578-3595 | `p3390_setup_infomsg_attrs` |
++| 3390-SETUP-INFOMSG-ATTRS-EXIT | cbl/COACTUPC.cbl:3596-3598 | `p3390_setup_infomsg_attrs_exit` |
++| 3400-SEND-SCREEN | cbl/COACTUPC.cbl:3601-3614 | `p3400_send_screen` |
++| 3400-SEND-SCREEN-EXIT | cbl/COACTUPC.cbl:3615-3617 | `p3400_send_screen_exit` |
++| 9000-READ-ACCT | cbl/COACTUPC.cbl:3620-3657 | `p9000_read_acct` |
++| 9000-READ-ACCT-EXIT | cbl/COACTUPC.cbl:3660-3662 | `p9000_read_acct_exit` |
++| 9200-GETCARDXREF-BYACCT | cbl/COACTUPC.cbl:3663-3710 | `p9200_getcardxref_byacct` |
++| 9200-GETCARDXREF-BYACCT-EXIT | cbl/COACTUPC.cbl:3711-3713 | `p9200_getcardxref_byacct_exit` |
++| 9300-GETACCTDATA-BYACCT | cbl/COACTUPC.cbl:3714-3760 | `p9300_getacctdata_byacct` |
++| 9300-GETACCTDATA-BYACCT-EXIT | cbl/COACTUPC.cbl:3761-3763 | `p9300_getacctdata_byacct_exit` |
++| 9400-GETCUSTDATA-BYCUST | cbl/COACTUPC.cbl:3765-3809 | `p9400_getcustdata_bycust` |
++| 9400-GETCUSTDATA-BYCUST-EXIT | cbl/COACTUPC.cbl:3810-3812 | `p9400_getcustdata_bycust_exit` |
++| 9500-STORE-FETCHED-DATA | cbl/COACTUPC.cbl:3814-3897 | `p9500_store_fetched_data` |
++| 9500-STORE-FETCHED-DATA-EXIT | cbl/COACTUPC.cbl:3898-3900 | `p9500_store_fetched_data_exit` |
++| 9600-WRITE-PROCESSING | cbl/COACTUPC.cbl:3901-4119 | `p9600_write_processing` |
++| 9600-WRITE-PROCESSING-EXIT | cbl/COACTUPC.cbl:4120-4122 | `p9600_write_processing_exit` |
++| 9700-CHECK-CHANGE-IN-REC | cbl/COACTUPC.cbl:4124-4207 | `p9700_check_change_in_rec` |
++| 9700-CHECK-CHANGE-IN-REC-EXIT | cbl/COACTUPC.cbl:4208-4215 | `p9700_check_change_in_rec_exit` |
  | YYYY-STORE-PFKEY | cpy/CSSTRPFY.cpy:17-79 | `yyyy_store_pfkey` |
  | YYYY-STORE-PFKEY-EXIT | cpy/CSSTRPFY.cpy:80-85 | `yyyy_store_pfkey_exit` |
 -| ABEND-ROUTINE | cbl/COACTUPC.cbl:4203-4225 | `abend_routine` |
 -| ABEND-ROUTINE-EXIT | cbl/COACTUPC.cbl:4226-4236 | `abend_routine_exit` |
-+| ABEND-ROUTINE | cbl/COACTUPC.cbl:4206-4228 | `abend_routine` |
-+| ABEND-ROUTINE-EXIT | cbl/COACTUPC.cbl:4229-4239 | `abend_routine_exit` |
++| ABEND-ROUTINE | cbl/COACTUPC.cbl:4218-4240 | `abend_routine` |
++| ABEND-ROUTINE-EXIT | cbl/COACTUPC.cbl:4241-4251 | `abend_routine_exit` |
  | EDIT-DATE-CCYYMMDD | cpy/CSUTLDPY.cpy:18-24 | `edit_date_ccyymmdd` |
  | EDIT-YEAR-CCYY | cpy/CSUTLDPY.cpy:25-87 | `edit_year_ccyy` |
  | EDIT-YEAR-CCYY-EXIT | cpy/CSUTLDPY.cpy:88-90 | `edit_year_ccyy_exit` |
+@@ -187,11 +187,11 @@ CALLs: CSUTLDTC.
+ | EDIT-DAY-EXIT | cpy/CSUTLDPY.cpy:205-207 | `edit_day_exit` |
+ | EDIT-DAY-MONTH-YEAR | cpy/CSUTLDPY.cpy:209-279 | `edit_day_month_year` |
+ | EDIT-DAY-MONTH-YEAR-EXIT | cpy/CSUTLDPY.cpy:280-282 | `edit_day_month_year_exit` |
+-| EDIT-DATE-LE | cpy/CSUTLDPY.cpy:284-321 | `edit_date_le` |
+-| EDIT-DATE-LE-EXIT | cpy/CSUTLDPY.cpy:323-328 | `edit_date_le_exit` |
+-| EDIT-DATE-CCYYMMDD-EXIT | cpy/CSUTLDPY.cpy:329-340 | `edit_date_ccyymmdd_exit` |
+-| EDIT-DATE-OF-BIRTH | cpy/CSUTLDPY.cpy:341-369 | `edit_date_of_birth` |
+-| EDIT-DATE-OF-BIRTH-EXIT | cpy/CSUTLDPY.cpy:370-375 | `edit_date_of_birth_exit` |
++| EDIT-DATE-LE | cpy/CSUTLDPY.cpy:284-322 | `edit_date_le` |
++| EDIT-DATE-LE-EXIT | cpy/CSUTLDPY.cpy:324-329 | `edit_date_le_exit` |
++| EDIT-DATE-CCYYMMDD-EXIT | cpy/CSUTLDPY.cpy:330-341 | `edit_date_ccyymmdd_exit` |
++| EDIT-DATE-OF-BIRTH | cpy/CSUTLDPY.cpy:342-370 | `edit_date_of_birth` |
++| EDIT-DATE-OF-BIRTH-EXIT | cpy/CSUTLDPY.cpy:371-376 | `edit_date_of_birth_exit` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/images/ws_misc_storage.bin b/src/generated/images/ws_misc_storage.bin
+index aadb924a20858cd142634d876f8bced711869f69..b59cd9ba5ac2c4ca886d027ac309aa5c55860918 100644
+GIT binary patch
+delta 26
+gcmbOtxIl2jbjFDaTwIYr;Opz+qM)#OKI2z50CHalcmMzZ
+
+delta 21
+bcmZ1=I7M*7bViOyAn^5daoN0@@hckuQ3D5u
+
 diff --git a/src/generated/records/ws_misc_storage.rs b/src/generated/records/ws_misc_storage.rs
-index 73947c2..8bdd1ad 100644
+index 73947c2..464759d 100644
 --- a/src/generated/records/ws_misc_storage.rs
 +++ b/src/generated/records/ws_misc_storage.rs
-@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
+@@ -10,11 +10,11 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
  const SIGN: SignStyle = SignStyle::Ebcdic;
  
  /// Every item occurrence, in record order.
 -pub const SPECS: [Spec; 212] = [
-+pub const SPECS: [Spec; 213] = [
++pub const SPECS: [Spec; 214] = [
      Spec {
          name: "WS-MISC-STORAGE",
          offset: 0,
-@@ -1449,7 +1449,7 @@ pub const SPECS: [Spec; 212] = [
+-        len: 2196,
++        len: 2208,
+         kind: Kind::Group,
+         views: &[],
+         line: 35,
+@@ -366,7 +366,7 @@ pub const SPECS: [Spec; 212] = [
+     Spec {
+         name: "WS-CALCULATION-VARS",
+         offset: 350,
+-        len: 145,
++        len: 157,
+         kind: Kind::Group,
+         views: &[],
+         line: 151,
+@@ -588,144 +588,152 @@ pub const SPECS: [Spec; 212] = [
+         line: 54,
+     },
+     Spec {
+-        name: "WS-DATE-FORMAT",
++        name: "WS-DATE-TO-CHECK",
+         offset: 407,
+-        len: 8,
++        len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+         line: 58,
+     },
++    Spec {
++        name: "WS-DATE-FORMAT",
++        offset: 417,
++        len: 10,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 59,
++    },
+     Spec {
+         name: "WS-DATE-VALIDATION-RESULT",
+-        offset: 415,
++        offset: 427,
+         len: 80,
+         kind: Kind::Group,
+         views: &[],
+-        line: 60,
++        line: 61,
+     },
+     Spec {
+         name: "WS-SEVERITY",
+-        offset: 415,
++        offset: 427,
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-SEVERITY"],
+-        line: 61,
++        line: 62,
+     },
+     Spec {
+         name: "WS-SEVERITY-N",
+-        offset: 415,
++        offset: 427,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(4, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-SEVERITY-N"],
+-        line: 62,
++        line: 63,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 419,
++        offset: 431,
+         len: 11,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 64,
++        line: 65,
+     },
+     Spec {
+         name: "WS-MSG-NO",
+-        offset: 430,
++        offset: 442,
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-MSG-NO"],
+-        line: 66,
++        line: 67,
+     },
+     Spec {
+         name: "WS-MSG-NO-N",
+-        offset: 430,
++        offset: 442,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(4, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-MSG-NO-N"],
+-        line: 67,
++        line: 68,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 434,
++        offset: 446,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 69,
++        line: 70,
+     },
+     Spec {
+         name: "WS-RESULT",
+-        offset: 435,
++        offset: 447,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 71,
++        line: 72,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 450,
++        offset: 462,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 451,
++        offset: 463,
+         len: 9,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 74,
++        line: 75,
+     },
+     Spec {
+         name: "WS-DATE",
+-        offset: 460,
++        offset: 472,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 76,
++        line: 77,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 470,
++        offset: 482,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 77,
++        line: 78,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 471,
++        offset: 483,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 79,
++        line: 80,
+     },
+     Spec {
+         name: "WS-DATE-FMT",
+-        offset: 481,
++        offset: 493,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 81,
++        line: 82,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 491,
++        offset: 503,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 82,
++        line: 83,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 492,
++        offset: 504,
+         len: 3,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 84,
++        line: 85,
+     },
+     Spec {
+         name: "WS-DATACHANGED-FLAG",
+-        offset: 495,
++        offset: 507,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -733,7 +741,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-INPUT-FLAG",
+-        offset: 496,
++        offset: 508,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -741,7 +749,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-RETURN-FLAG",
+-        offset: 497,
++        offset: 509,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -749,7 +757,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-PFK-FLAG",
+-        offset: 498,
++        offset: 510,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -757,7 +765,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ACCT-FLAG",
+-        offset: 499,
++        offset: 511,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -765,7 +773,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CUST-FLAG",
+-        offset: 500,
++        offset: 512,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -773,7 +781,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-NON-KEY-FLAGS",
+-        offset: 501,
++        offset: 513,
+         len: 36,
+         kind: Kind::Group,
+         views: &[],
+@@ -781,7 +789,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ACCT-STATUS",
+-        offset: 501,
++        offset: 513,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -789,7 +797,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CREDIT-LIMIT",
+-        offset: 502,
++        offset: 514,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -797,7 +805,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CASH-CREDIT-LIMIT",
+-        offset: 503,
++        offset: 515,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -805,7 +813,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CURR-BAL",
+-        offset: 504,
++        offset: 516,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -813,7 +821,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CURR-CYC-CREDIT",
+-        offset: 505,
++        offset: 517,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -821,7 +829,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CURR-CYC-DEBIT",
+-        offset: 506,
++        offset: 518,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -829,7 +837,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DT-OF-BIRTH-FLGS",
+-        offset: 507,
++        offset: 519,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -837,7 +845,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DT-OF-BIRTH-YEAR-FLG",
+-        offset: 507,
++        offset: 519,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -845,7 +853,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DT-OF-BIRTH-MONTH",
+-        offset: 508,
++        offset: 520,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -853,7 +861,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DT-OF-BIRTH-DAY",
+-        offset: 509,
++        offset: 521,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -861,7 +869,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-FICO-SCORE-FLGS",
+-        offset: 510,
++        offset: 522,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -869,7 +877,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-OPEN-DATE-FLGS",
+-        offset: 511,
++        offset: 523,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -877,7 +885,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-OPEN-YEAR-FLG",
+-        offset: 511,
++        offset: 523,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -885,7 +893,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-OPEN-MONTH",
+-        offset: 512,
++        offset: 524,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -893,7 +901,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-OPEN-DAY",
+-        offset: 513,
++        offset: 525,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -901,7 +909,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EXPIRY-DATE-FLGS",
+-        offset: 514,
++        offset: 526,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -909,7 +917,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-EXPIRY-YEAR-FLG",
+-        offset: 514,
++        offset: 526,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -917,7 +925,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-EXPIRY-MONTH",
+-        offset: 515,
++        offset: 527,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -925,7 +933,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-EXPIRY-DAY",
+-        offset: 516,
++        offset: 528,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -933,7 +941,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-REISSUE-DATE-FLGS",
+-        offset: 517,
++        offset: 529,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -941,7 +949,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-REISSUE-YEAR-FLG",
+-        offset: 517,
++        offset: 529,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -949,7 +957,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-REISSUE-MONTH",
+-        offset: 518,
++        offset: 530,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -957,7 +965,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-REISSUE-DAY",
+-        offset: 519,
++        offset: 531,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -965,7 +973,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-NAME-FLAGS",
+-        offset: 520,
++        offset: 532,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -973,7 +981,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-FIRST-NAME-FLGS",
+-        offset: 520,
++        offset: 532,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -981,7 +989,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-MIDDLE-NAME-FLGS",
+-        offset: 521,
++        offset: 533,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -989,7 +997,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-LAST-NAME-FLGS",
+-        offset: 522,
++        offset: 534,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -997,7 +1005,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ADDRESS-FLAGS",
+-        offset: 523,
++        offset: 535,
+         len: 12,
+         kind: Kind::Group,
+         views: &[],
+@@ -1005,7 +1013,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ADDRESS-LINE-1-FLGS",
+-        offset: 523,
++        offset: 535,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1013,7 +1021,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ADDRESS-LINE-2-FLGS",
+-        offset: 524,
++        offset: 536,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1021,7 +1029,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CITY-FLGS",
+-        offset: 525,
++        offset: 537,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1029,7 +1037,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-STATE-FLGS",
+-        offset: 526,
++        offset: 538,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1037,7 +1045,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-ZIPCODE-FLGS",
+-        offset: 527,
++        offset: 539,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1045,7 +1053,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-COUNTRY-FLGS",
+-        offset: 528,
++        offset: 540,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1053,7 +1061,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-1-FLGS",
+-        offset: 529,
++        offset: 541,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -1061,7 +1069,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-1A-FLG",
+-        offset: 529,
++        offset: 541,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1069,7 +1077,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-1B",
+-        offset: 530,
++        offset: 542,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1077,7 +1085,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-1C",
+-        offset: 531,
++        offset: 543,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1085,7 +1093,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-2-FLGS",
+-        offset: 532,
++        offset: 544,
+         len: 3,
+         kind: Kind::Group,
+         views: &[],
+@@ -1093,7 +1101,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-2A-FLG",
+-        offset: 532,
++        offset: 544,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1101,7 +1109,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-2B",
+-        offset: 533,
++        offset: 545,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1109,7 +1117,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PHONE-NUM-2C",
+-        offset: 534,
++        offset: 546,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1117,7 +1125,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EFT-ACCOUNT-ID-FLGS",
+-        offset: 535,
++        offset: 547,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1125,7 +1133,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-PRI-CARDHOLDER",
+-        offset: 536,
++        offset: 548,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1133,7 +1141,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CICS-OUTPUT-EDIT-VARS",
+-        offset: 537,
++        offset: 549,
+         len: 51,
+         kind: Kind::Group,
+         views: &[],
+@@ -1141,7 +1149,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-ACCT-ID-X",
+-        offset: 537,
++        offset: 549,
+         len: 11,
+         kind: Kind::Alnum,
+         views: &["CUST-ACCT-ID-X"],
+@@ -1149,7 +1157,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-ACCT-ID-N",
+-        offset: 537,
++        offset: 549,
+         len: 11,
+         kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["CUST-ACCT-ID-N"],
+@@ -1157,7 +1165,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DATE-X",
+-        offset: 548,
++        offset: 560,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &["WS-EDIT-DATE-X"],
+@@ -1165,7 +1173,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 548,
++        offset: 560,
+         len: 10,
+         kind: Kind::Group,
+         views: &["FILLER"],
+@@ -1173,7 +1181,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DATE-X-YEAR",
+-        offset: 548,
++        offset: 560,
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["FILLER"],
+@@ -1181,7 +1189,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 552,
++        offset: 564,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &["FILLER"],
+@@ -1189,7 +1197,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DATE-MONTH",
+-        offset: 553,
++        offset: 565,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &["FILLER"],
+@@ -1197,7 +1205,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 555,
++        offset: 567,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &["FILLER"],
+@@ -1205,7 +1213,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DATE-DAY",
+-        offset: 556,
++        offset: 568,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &["FILLER"],
+@@ -1213,7 +1221,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-DATE-X",
+-        offset: 548,
++        offset: 560,
+         len: 10,
+         kind: Kind::Numeric(Pic::new(10, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-EDIT-DATE-X"],
+@@ -1221,7 +1229,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CURRENCY-9-2",
+-        offset: 558,
++        offset: 570,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1229,7 +1237,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-EDIT-CURRENCY-9-2-F",
+-        offset: 573,
++        offset: 585,
+         len: 15,
+         kind: Kind::Edited("+ZZZ,ZZZ,ZZZ.99"),
+         views: &[],
+@@ -1237,7 +1245,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-XREF-RID",
+-        offset: 588,
++        offset: 600,
+         len: 36,
+         kind: Kind::Group,
+         views: &[],
+@@ -1245,7 +1253,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CARD-RID-CARDNUM",
+-        offset: 588,
++        offset: 600,
+         len: 16,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1253,7 +1261,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CARD-RID-CUST-ID",
+-        offset: 604,
++        offset: 616,
+         len: 9,
+         kind: Kind::Numeric(Pic::new(9, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-CARD-RID-CUST-ID"],
+@@ -1261,7 +1269,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CARD-RID-CUST-ID-X",
+-        offset: 604,
++        offset: 616,
+         len: 9,
+         kind: Kind::Alnum,
+         views: &["WS-CARD-RID-CUST-ID-X"],
+@@ -1269,7 +1277,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CARD-RID-ACCT-ID",
+-        offset: 613,
++        offset: 625,
+         len: 11,
+         kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-CARD-RID-ACCT-ID"],
+@@ -1277,7 +1285,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CARD-RID-ACCT-ID-X",
+-        offset: 613,
++        offset: 625,
+         len: 11,
+         kind: Kind::Alnum,
+         views: &["WS-CARD-RID-ACCT-ID-X"],
+@@ -1285,7 +1293,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-FILE-READ-FLAGS",
+-        offset: 624,
++        offset: 636,
+         len: 2,
+         kind: Kind::Group,
+         views: &[],
+@@ -1293,7 +1301,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-ACCOUNT-MASTER-READ-FLAG",
+-        offset: 624,
++        offset: 636,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1301,7 +1309,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-CUST-MASTER-READ-FLAG",
+-        offset: 625,
++        offset: 637,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1309,7 +1317,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-FILE-ERROR-MESSAGE",
+-        offset: 626,
++        offset: 638,
+         len: 80,
+         kind: Kind::Group,
+         views: &[],
+@@ -1317,7 +1325,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 626,
++        offset: 638,
+         len: 12,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1325,7 +1333,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ERROR-OPNAME",
+-        offset: 638,
++        offset: 650,
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1333,7 +1341,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 646,
++        offset: 658,
+         len: 4,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1341,7 +1349,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ERROR-FILE",
+-        offset: 650,
++        offset: 662,
+         len: 9,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1349,7 +1357,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 659,
++        offset: 671,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1357,7 +1365,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ERROR-RESP",
+-        offset: 674,
++        offset: 686,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1365,7 +1373,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 684,
++        offset: 696,
+         len: 7,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1373,7 +1381,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ERROR-RESP2",
+-        offset: 691,
++        offset: 703,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1381,7 +1389,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 701,
++        offset: 713,
+         len: 5,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1389,7 +1397,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ALPHA-VARS-FOR-DATA-EDITING",
+-        offset: 706,
++        offset: 718,
+         len: 75,
+         kind: Kind::Group,
+         views: &[],
+@@ -1397,7 +1405,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACUP-NEW-CREDIT-LIMIT-X",
+-        offset: 706,
++        offset: 718,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1405,7 +1413,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACUP-NEW-CASH-CREDIT-LIMIT-X",
+-        offset: 721,
++        offset: 733,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1413,7 +1421,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACUP-NEW-CURR-BAL-X",
+-        offset: 736,
++        offset: 748,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1421,7 +1429,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACUP-NEW-CURR-CYC-CREDIT-X",
+-        offset: 751,
++        offset: 763,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1429,7 +1437,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACUP-NEW-CURR-CYC-DEBIT-X",
+-        offset: 766,
++        offset: 778,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1437,7 +1445,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACCT-UPDATE-RECORD",
+-        offset: 781,
++        offset: 793,
+         len: 300,
+         kind: Kind::Group,
+         views: &[],
+@@ -1445,87 +1453,95 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "ACCT-UPDATE-ID",
+-        offset: 781,
++        offset: 793,
          len: 11,
          kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -117,7 +1176,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-ACTIVE-STATUS",
-@@ -1457,7 +1457,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 792,
++        offset: 804,
          len: 1,
          kind: Kind::Alnum,
          views: &[],
@@ -126,7 +1186,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-CURR-BAL",
-@@ -1465,7 +1465,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 793,
++        offset: 805,
          len: 12,
          kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -135,7 +1196,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-CREDIT-LIMIT",
-@@ -1473,7 +1473,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 805,
++        offset: 817,
          len: 12,
          kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -144,7 +1206,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-CASH-CREDIT-LIMIT",
-@@ -1481,7 +1481,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 817,
++        offset: 829,
          len: 12,
          kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -153,7 +1216,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-OPEN-DATE",
-@@ -1489,7 +1489,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 829,
++        offset: 841,
          len: 10,
          kind: Kind::Alnum,
          views: &[],
@@ -162,7 +1226,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-EXPIRAION-DATE",
-@@ -1497,7 +1497,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 839,
++        offset: 851,
          len: 10,
          kind: Kind::Alnum,
          views: &[],
@@ -171,7 +1236,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-REISSUE-DATE",
-@@ -1505,7 +1505,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 849,
++        offset: 861,
          len: 10,
          kind: Kind::Alnum,
          views: &[],
@@ -180,7 +1246,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-CURR-CYC-CREDIT",
-@@ -1513,7 +1513,7 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 859,
++        offset: 871,
          len: 12,
          kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -189,7 +1256,8 @@ index 73947c2..8bdd1ad 100644
      },
      Spec {
          name: "ACCT-UPDATE-CURR-CYC-DEBIT",
-@@ -1521,11 +1521,19 @@ pub const SPECS: [Spec; 212] = [
+-        offset: 871,
++        offset: 883,
          len: 12,
          kind: Kind::Numeric(Pic::new(10, 2, true, Usage::Display).with_sign_style(SIGN)),
          views: &[],
@@ -197,7 +1265,7 @@ index 73947c2..8bdd1ad 100644
 +    },
 +    Spec {
 +        name: "ACCT-UPDATE-ADDR-ZIP",
-+        offset: 883,
++        offset: 895,
 +        len: 10,
 +        kind: Kind::Alnum,
 +        views: &[],
@@ -206,187 +1274,1903 @@ index 73947c2..8bdd1ad 100644
      Spec {
          name: "ACCT-UPDATE-GROUP-ID",
 -        offset: 883,
-+        offset: 893,
++        offset: 905,
          len: 10,
          kind: Kind::Alnum,
          views: &[],
-@@ -1533,8 +1541,8 @@ pub const SPECS: [Spec; 212] = [
+@@ -1533,15 +1549,15 @@ pub const SPECS: [Spec; 212] = [
      },
      Spec {
          name: "FILLER",
 -        offset: 893,
 -        len: 188,
-+        offset: 903,
++        offset: 915,
 +        len: 178,
          kind: Kind::Alnum,
          views: &[],
          line: 433,
-@@ -1888,7 +1896,7 @@ impl WsMiscStorage {
+     },
+     Spec {
+         name: "CUST-UPDATE-RECORD",
+-        offset: 1081,
++        offset: 1093,
+         len: 500,
+         kind: Kind::Group,
+         views: &[],
+@@ -1549,7 +1565,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ID",
+-        offset: 1081,
++        offset: 1093,
+         len: 9,
+         kind: Kind::Numeric(Pic::new(9, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+@@ -1557,7 +1573,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-FIRST-NAME",
+-        offset: 1090,
++        offset: 1102,
+         len: 25,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1565,7 +1581,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-MIDDLE-NAME",
+-        offset: 1115,
++        offset: 1127,
+         len: 25,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1573,7 +1589,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-LAST-NAME",
+-        offset: 1140,
++        offset: 1152,
+         len: 25,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1581,7 +1597,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-LINE-1",
+-        offset: 1165,
++        offset: 1177,
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1589,7 +1605,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-LINE-2",
+-        offset: 1215,
++        offset: 1227,
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1597,7 +1613,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-LINE-3",
+-        offset: 1265,
++        offset: 1277,
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1605,7 +1621,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-STATE-CD",
+-        offset: 1315,
++        offset: 1327,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1613,7 +1629,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-COUNTRY-CD",
+-        offset: 1317,
++        offset: 1329,
+         len: 3,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1621,7 +1637,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-ADDR-ZIP",
+-        offset: 1320,
++        offset: 1332,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1629,7 +1645,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-PHONE-NUM-1",
+-        offset: 1330,
++        offset: 1342,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1637,7 +1653,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-PHONE-NUM-2",
+-        offset: 1345,
++        offset: 1357,
+         len: 15,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1645,7 +1661,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-SSN",
+-        offset: 1360,
++        offset: 1372,
+         len: 9,
+         kind: Kind::Numeric(Pic::new(9, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+@@ -1653,7 +1669,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-GOVT-ISSUED-ID",
+-        offset: 1369,
++        offset: 1381,
+         len: 20,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1661,7 +1677,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-DOB-YYYY-MM-DD",
+-        offset: 1389,
++        offset: 1401,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1669,7 +1685,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-EFT-ACCOUNT-ID",
+-        offset: 1399,
++        offset: 1411,
+         len: 10,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1677,7 +1693,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-PRI-CARD-IND",
+-        offset: 1409,
++        offset: 1421,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1685,7 +1701,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "CUST-UPDATE-FICO-CREDIT-SCORE",
+-        offset: 1410,
++        offset: 1422,
+         len: 3,
+         kind: Kind::Numeric(Pic::new(3, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+@@ -1693,7 +1709,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 1413,
++        offset: 1425,
+         len: 168,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1701,7 +1717,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-LONG-MSG",
+-        offset: 1581,
++        offset: 1593,
+         len: 500,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1709,7 +1725,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-INFO-MSG",
+-        offset: 2081,
++        offset: 2093,
+         len: 40,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1717,7 +1733,7 @@ pub const SPECS: [Spec; 212] = [
+     },
+     Spec {
+         name: "WS-RETURN-MSG",
+-        offset: 2121,
++        offset: 2133,
+         len: 75,
+         kind: Kind::Alnum,
+         views: &[],
+@@ -1727,15 +1743,15 @@ pub const SPECS: [Spec; 212] = [
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-MISC-STORAGE",
+-    len: 2196,
++    len: 2208,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-MISC-STORAGE` (`cbl/COACTUPC.cbl:35`), 2196 bytes.
++/// `01 WS-MISC-STORAGE` (`cbl/COACTUPC.cbl:35`), 2208 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsMiscStorage {
+-    bytes: [u8; 2196],
++    bytes: [u8; 2208],
+ }
+ 
+ impl Default for WsMiscStorage {
+@@ -1745,12 +1761,12 @@ impl Default for WsMiscStorage {
+ }
+ 
+ impl WsMiscStorage {
+-    pub const LEN: usize = 2196;
++    pub const LEN: usize = 2208;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+         Self {
+-            bytes: [b' '; 2196],
++            bytes: [b' '; 2208],
+         }
+     }
+ 
+@@ -1813,71 +1829,71 @@ impl WsMiscStorage {
+         cobol_record::initialize(&mut self.bytes, &SPECS[68]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[69]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[70]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[72]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[75]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[78]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[81]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[84]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[87]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[71]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[73]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[76]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[79]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[82]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[85]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[88]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[89]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[90]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[91]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[92]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[94]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[93]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[95]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[96]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[97]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[98]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[99]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[101]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[100]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[102]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[103]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[104]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[106]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[105]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[107]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[108]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[110]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[109]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[111]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[112]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[114]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[113]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[115]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[116]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[118]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[117]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[119]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[120]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[122]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[121]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[123]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[124]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[125]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[126]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[127]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[129]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[128]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[130]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[131]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[133]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[132]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[134]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[135]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[136]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[137]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[139]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[149]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[138]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[140]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[150]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[152]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[151]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[153]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[155]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[158]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[154]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[156]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[159]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[162]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[164]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[166]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[168]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[171]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[160]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[163]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[165]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[167]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[169]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[172]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[173]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[174]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[175]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[177]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[176]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[178]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[179]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[180]);
+@@ -1888,8 +1904,8 @@ impl WsMiscStorage {
          cobol_record::initialize(&mut self.bytes, &SPECS[185]);
          cobol_record::initialize(&mut self.bytes, &SPECS[186]);
          cobol_record::initialize(&mut self.bytes, &SPECS[187]);
 -        cobol_record::initialize(&mut self.bytes, &SPECS[190]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[191]);
 +        cobol_record::initialize(&mut self.bytes, &SPECS[188]);
-         cobol_record::initialize(&mut self.bytes, &SPECS[191]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[189]);
          cobol_record::initialize(&mut self.bytes, &SPECS[192]);
          cobol_record::initialize(&mut self.bytes, &SPECS[193]);
-@@ -1906,9 +1914,10 @@ impl WsMiscStorage {
+         cobol_record::initialize(&mut self.bytes, &SPECS[194]);
+@@ -1906,9 +1922,11 @@ impl WsMiscStorage {
          cobol_record::initialize(&mut self.bytes, &SPECS[205]);
          cobol_record::initialize(&mut self.bytes, &SPECS[206]);
          cobol_record::initialize(&mut self.bytes, &SPECS[207]);
--        cobol_record::initialize(&mut self.bytes, &SPECS[209]);
 +        cobol_record::initialize(&mut self.bytes, &SPECS[208]);
-         cobol_record::initialize(&mut self.bytes, &SPECS[210]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[209]);
+-        cobol_record::initialize(&mut self.bytes, &SPECS[210]);
          cobol_record::initialize(&mut self.bytes, &SPECS[211]);
 +        cobol_record::initialize(&mut self.bytes, &SPECS[212]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[213]);
      }
  
      /// `WS-MISC-STORAGE` group (`cbl/COACTUPC.cbl:35`).
-@@ -3818,7 +3827,7 @@ impl WsMiscStorage {
-         cobol_record::set_bytes(&mut self.bytes, &SPECS[176], value)
+@@ -2823,688 +2841,698 @@ impl WsMiscStorage {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[69], value)
+     }
+ 
+-    /// `WS-DATE-FORMAT` PIC X(8) (`cbl/COACTUPC.cbl:58`).
+-    pub fn ws_date_format(&self) -> &[u8] {
++    /// `WS-DATE-TO-CHECK` PIC X(10) (`cbl/COACTUPC.cbl:58`).
++    pub fn ws_date_to_check(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[70])
+     }
+ 
++    /// `MOVE value TO WS-DATE-TO-CHECK`.
++    pub fn set_ws_date_to_check(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[70], value)
++    }
++
++    /// `WS-DATE-FORMAT` PIC X(10) (`cbl/COACTUPC.cbl:59`).
++    pub fn ws_date_format(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[71])
++    }
++
+     /// `MOVE value TO WS-DATE-FORMAT`.
+     pub fn set_ws_date_format(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[70], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[71], value)
+     }
+ 
+-    /// `WS-DATE-VALIDATION-RESULT` group (`cbl/COACTUPC.cbl:60`).
++    /// `WS-DATE-VALIDATION-RESULT` group (`cbl/COACTUPC.cbl:61`).
+     pub fn ws_date_validation_result(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[71])
++        cobol_record::bytes(&self.bytes, &SPECS[72])
+     }
+ 
+     /// `MOVE value TO WS-DATE-VALIDATION-RESULT`.
+     pub fn set_ws_date_validation_result(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[71], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[72], value)
+     }
+ 
+-    /// `WS-SEVERITY` PIC X(4) (`cbl/COACTUPC.cbl:61`).
++    /// `WS-SEVERITY` PIC X(4) (`cbl/COACTUPC.cbl:62`).
+     pub fn ws_severity(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[72])
++        cobol_record::bytes(&self.bytes, &SPECS[73])
+     }
+ 
+     /// `MOVE value TO WS-SEVERITY`.
+     pub fn set_ws_severity(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[72], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[73], value)
+     }
+ 
+-    /// `WS-SEVERITY-N` PIC 9(4) (`cbl/COACTUPC.cbl:62`).
++    /// `WS-SEVERITY-N` PIC 9(4) (`cbl/COACTUPC.cbl:63`).
+     pub fn ws_severity_n(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[73])
++        cobol_record::numeric(&self.bytes, &SPECS[74])
+     }
+ 
+     /// `MOVE value TO WS-SEVERITY-N`.
+     pub fn set_ws_severity_n(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[73], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[74], value)
+     }
+ 
+     /// `WS-SEVERITY-N` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_severity_n_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[73])
++        cobol_record::stored(&self.bytes, &SPECS[74])
+     }
+ 
+     /// `MOVE source TO WS-SEVERITY-N`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_severity_n(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[73], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[74], source)
+     }
+ 
+     /// Put `WS-SEVERITY-N`'s bytes back as a MOVE left them.
+     pub fn set_ws_severity_n_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[73], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[74], value)
+     }
+ 
+-    /// `WS-MSG-NO` PIC X(4) (`cbl/COACTUPC.cbl:66`).
++    /// `WS-MSG-NO` PIC X(4) (`cbl/COACTUPC.cbl:67`).
+     pub fn ws_msg_no(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[75])
++        cobol_record::bytes(&self.bytes, &SPECS[76])
+     }
+ 
+     /// `MOVE value TO WS-MSG-NO`.
+     pub fn set_ws_msg_no(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[75], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[76], value)
+     }
+ 
+-    /// `WS-MSG-NO-N` PIC 9(4) (`cbl/COACTUPC.cbl:67`).
++    /// `WS-MSG-NO-N` PIC 9(4) (`cbl/COACTUPC.cbl:68`).
+     pub fn ws_msg_no_n(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[76])
++        cobol_record::numeric(&self.bytes, &SPECS[77])
+     }
+ 
+     /// `MOVE value TO WS-MSG-NO-N`.
+     pub fn set_ws_msg_no_n(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[76], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[77], value)
+     }
+ 
+     /// `WS-MSG-NO-N` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_msg_no_n_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[76])
++        cobol_record::stored(&self.bytes, &SPECS[77])
+     }
+ 
+     /// `MOVE source TO WS-MSG-NO-N`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_msg_no_n(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[76], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[77], source)
+     }
+ 
+     /// Put `WS-MSG-NO-N`'s bytes back as a MOVE left them.
+     pub fn set_ws_msg_no_n_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[76], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[77], value)
+     }
+ 
+-    /// `WS-RESULT` PIC X(15) (`cbl/COACTUPC.cbl:71`).
++    /// `WS-RESULT` PIC X(15) (`cbl/COACTUPC.cbl:72`).
+     pub fn ws_result(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[78])
++        cobol_record::bytes(&self.bytes, &SPECS[79])
+     }
+ 
+     /// `MOVE value TO WS-RESULT`.
+     pub fn set_ws_result(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[78], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[79], value)
+     }
+ 
+-    /// `WS-DATE` PIC X(10) (`cbl/COACTUPC.cbl:76`).
++    /// `WS-DATE` PIC X(10) (`cbl/COACTUPC.cbl:77`).
+     pub fn ws_date(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[81])
++        cobol_record::bytes(&self.bytes, &SPECS[82])
+     }
+ 
+     /// `MOVE value TO WS-DATE`.
+     pub fn set_ws_date(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[81], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[82], value)
+     }
+ 
+-    /// `WS-DATE-FMT` PIC X(10) (`cbl/COACTUPC.cbl:81`).
++    /// `WS-DATE-FMT` PIC X(10) (`cbl/COACTUPC.cbl:82`).
+     pub fn ws_date_fmt(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[84])
++        cobol_record::bytes(&self.bytes, &SPECS[85])
+     }
+ 
+     /// `MOVE value TO WS-DATE-FMT`.
+     pub fn set_ws_date_fmt(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[84], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[85], value)
+     }
+ 
+     /// `WS-DATACHANGED-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:168`).
+     pub fn ws_datachanged_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[87])
++        cobol_record::bytes(&self.bytes, &SPECS[88])
+     }
+ 
+     /// `MOVE value TO WS-DATACHANGED-FLAG`.
+     pub fn set_ws_datachanged_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[87], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[88], value)
+     }
+ 
+     /// `WS-INPUT-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:171`).
+     pub fn ws_input_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[88])
++        cobol_record::bytes(&self.bytes, &SPECS[89])
+     }
+ 
+     /// `MOVE value TO WS-INPUT-FLAG`.
+     pub fn set_ws_input_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[88], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[89], value)
+     }
+ 
+     /// `WS-RETURN-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:175`).
+     pub fn ws_return_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[89])
++        cobol_record::bytes(&self.bytes, &SPECS[90])
+     }
+ 
+     /// `MOVE value TO WS-RETURN-FLAG`.
+     pub fn set_ws_return_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[89], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[90], value)
+     }
+ 
+     /// `WS-PFK-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:178`).
+     pub fn ws_pfk_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[90])
++        cobol_record::bytes(&self.bytes, &SPECS[91])
+     }
+ 
+     /// `MOVE value TO WS-PFK-FLAG`.
+     pub fn set_ws_pfk_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[90], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[91], value)
+     }
+ 
+     /// `WS-EDIT-ACCT-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:183`).
+     pub fn ws_edit_acct_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[91])
++        cobol_record::bytes(&self.bytes, &SPECS[92])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ACCT-FLAG`.
+     pub fn set_ws_edit_acct_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[91], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[92], value)
+     }
+ 
+     /// `WS-EDIT-CUST-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:187`).
+     pub fn ws_edit_cust_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[92])
++        cobol_record::bytes(&self.bytes, &SPECS[93])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CUST-FLAG`.
+     pub fn set_ws_edit_cust_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[92], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[93], value)
+     }
+ 
+     /// `WS-NON-KEY-FLAGS` group (`cbl/COACTUPC.cbl:191`).
+     pub fn ws_non_key_flags(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[93])
++        cobol_record::bytes(&self.bytes, &SPECS[94])
+     }
+ 
+     /// `MOVE value TO WS-NON-KEY-FLAGS`.
+     pub fn set_ws_non_key_flags(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[93], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[94], value)
+     }
+ 
+     /// `WS-EDIT-ACCT-STATUS` PIC X(1) (`cbl/COACTUPC.cbl:192`).
+     pub fn ws_edit_acct_status(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[94])
++        cobol_record::bytes(&self.bytes, &SPECS[95])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ACCT-STATUS`.
+     pub fn set_ws_edit_acct_status(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[94], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[95], value)
+     }
+ 
+     /// `WS-EDIT-CREDIT-LIMIT` PIC X(1) (`cbl/COACTUPC.cbl:196`).
+     pub fn ws_edit_credit_limit(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[95])
++        cobol_record::bytes(&self.bytes, &SPECS[96])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CREDIT-LIMIT`.
+     pub fn set_ws_edit_credit_limit(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[95], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[96], value)
+     }
+ 
+     /// `WS-EDIT-CASH-CREDIT-LIMIT` PIC X(1) (`cbl/COACTUPC.cbl:200`).
+     pub fn ws_edit_cash_credit_limit(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[96])
++        cobol_record::bytes(&self.bytes, &SPECS[97])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CASH-CREDIT-LIMIT`.
+     pub fn set_ws_edit_cash_credit_limit(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[96], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[97], value)
+     }
+ 
+     /// `WS-EDIT-CURR-BAL` PIC X(1) (`cbl/COACTUPC.cbl:204`).
+     pub fn ws_edit_curr_bal(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[97])
++        cobol_record::bytes(&self.bytes, &SPECS[98])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURR-BAL`.
+     pub fn set_ws_edit_curr_bal(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[97], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[98], value)
+     }
+ 
+     /// `WS-EDIT-CURR-CYC-CREDIT` PIC X(1) (`cbl/COACTUPC.cbl:208`).
+     pub fn ws_edit_curr_cyc_credit(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[98])
++        cobol_record::bytes(&self.bytes, &SPECS[99])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURR-CYC-CREDIT`.
+     pub fn set_ws_edit_curr_cyc_credit(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[98], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[99], value)
+     }
+ 
+     /// `WS-EDIT-CURR-CYC-DEBIT` PIC X(1) (`cbl/COACTUPC.cbl:212`).
+     pub fn ws_edit_curr_cyc_debit(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[99])
++        cobol_record::bytes(&self.bytes, &SPECS[100])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURR-CYC-DEBIT`.
+     pub fn set_ws_edit_curr_cyc_debit(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[99], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[100], value)
+     }
+ 
+     /// `WS-EDIT-DT-OF-BIRTH-FLGS` group (`cbl/COACTUPC.cbl:216`).
+     pub fn ws_edit_dt_of_birth_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[100])
++        cobol_record::bytes(&self.bytes, &SPECS[101])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DT-OF-BIRTH-FLGS`.
+     pub fn set_ws_edit_dt_of_birth_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[100], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[101], value)
+     }
+ 
+     /// `WS-EDIT-DT-OF-BIRTH-YEAR-FLG` PIC X(1) (`cbl/COACTUPC.cbl:219`).
+     pub fn ws_edit_dt_of_birth_year_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[101])
++        cobol_record::bytes(&self.bytes, &SPECS[102])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DT-OF-BIRTH-YEAR-FLG`.
+     pub fn set_ws_edit_dt_of_birth_year_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[101], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[102], value)
+     }
+ 
+     /// `WS-EDIT-DT-OF-BIRTH-MONTH` PIC X(1) (`cbl/COACTUPC.cbl:223`).
+     pub fn ws_edit_dt_of_birth_month(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[102])
++        cobol_record::bytes(&self.bytes, &SPECS[103])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DT-OF-BIRTH-MONTH`.
+     pub fn set_ws_edit_dt_of_birth_month(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[102], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[103], value)
+     }
+ 
+     /// `WS-EDIT-DT-OF-BIRTH-DAY` PIC X(1) (`cbl/COACTUPC.cbl:227`).
+     pub fn ws_edit_dt_of_birth_day(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[103])
++        cobol_record::bytes(&self.bytes, &SPECS[104])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DT-OF-BIRTH-DAY`.
+     pub fn set_ws_edit_dt_of_birth_day(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[103], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[104], value)
+     }
+ 
+     /// `WS-EDIT-FICO-SCORE-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:231`).
+     pub fn ws_edit_fico_score_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[104])
++        cobol_record::bytes(&self.bytes, &SPECS[105])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-FICO-SCORE-FLGS`.
+     pub fn set_ws_edit_fico_score_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[104], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[105], value)
+     }
+ 
+     /// `WS-EDIT-OPEN-DATE-FLGS` group (`cbl/COACTUPC.cbl:235`).
+     pub fn ws_edit_open_date_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[105])
++        cobol_record::bytes(&self.bytes, &SPECS[106])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-OPEN-DATE-FLGS`.
+     pub fn set_ws_edit_open_date_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[105], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[106], value)
+     }
+ 
+     /// `WS-EDIT-OPEN-YEAR-FLG` PIC X(1) (`cbl/COACTUPC.cbl:237`).
+     pub fn ws_edit_open_year_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[106])
++        cobol_record::bytes(&self.bytes, &SPECS[107])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-OPEN-YEAR-FLG`.
+     pub fn set_ws_edit_open_year_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[106], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[107], value)
+     }
+ 
+     /// `WS-EDIT-OPEN-MONTH` PIC X(1) (`cbl/COACTUPC.cbl:241`).
+     pub fn ws_edit_open_month(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[107])
++        cobol_record::bytes(&self.bytes, &SPECS[108])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-OPEN-MONTH`.
+     pub fn set_ws_edit_open_month(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[107], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[108], value)
+     }
+ 
+     /// `WS-EDIT-OPEN-DAY` PIC X(1) (`cbl/COACTUPC.cbl:245`).
+     pub fn ws_edit_open_day(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[108])
++        cobol_record::bytes(&self.bytes, &SPECS[109])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-OPEN-DAY`.
+     pub fn set_ws_edit_open_day(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[108], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[109], value)
+     }
+ 
+     /// `WS-EXPIRY-DATE-FLGS` group (`cbl/COACTUPC.cbl:249`).
+     pub fn ws_expiry_date_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[109])
++        cobol_record::bytes(&self.bytes, &SPECS[110])
+     }
+ 
+     /// `MOVE value TO WS-EXPIRY-DATE-FLGS`.
+     pub fn set_ws_expiry_date_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[109], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[110], value)
+     }
+ 
+     /// `WS-EDIT-EXPIRY-YEAR-FLG` PIC X(1) (`cbl/COACTUPC.cbl:251`).
+     pub fn ws_edit_expiry_year_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[110])
++        cobol_record::bytes(&self.bytes, &SPECS[111])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-EXPIRY-YEAR-FLG`.
+     pub fn set_ws_edit_expiry_year_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[110], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[111], value)
+     }
+ 
+     /// `WS-EDIT-EXPIRY-MONTH` PIC X(1) (`cbl/COACTUPC.cbl:255`).
+     pub fn ws_edit_expiry_month(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[111])
++        cobol_record::bytes(&self.bytes, &SPECS[112])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-EXPIRY-MONTH`.
+     pub fn set_ws_edit_expiry_month(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[111], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[112], value)
+     }
+ 
+     /// `WS-EDIT-EXPIRY-DAY` PIC X(1) (`cbl/COACTUPC.cbl:259`).
+     pub fn ws_edit_expiry_day(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[112])
++        cobol_record::bytes(&self.bytes, &SPECS[113])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-EXPIRY-DAY`.
+     pub fn set_ws_edit_expiry_day(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[112], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[113], value)
+     }
+ 
+     /// `WS-EDIT-REISSUE-DATE-FLGS` group (`cbl/COACTUPC.cbl:263`).
+     pub fn ws_edit_reissue_date_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[113])
++        cobol_record::bytes(&self.bytes, &SPECS[114])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-REISSUE-DATE-FLGS`.
+     pub fn set_ws_edit_reissue_date_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[113], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[114], value)
+     }
+ 
+     /// `WS-EDIT-REISSUE-YEAR-FLG` PIC X(1) (`cbl/COACTUPC.cbl:265`).
+     pub fn ws_edit_reissue_year_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[114])
++        cobol_record::bytes(&self.bytes, &SPECS[115])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-REISSUE-YEAR-FLG`.
+     pub fn set_ws_edit_reissue_year_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[114], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[115], value)
+     }
+ 
+     /// `WS-EDIT-REISSUE-MONTH` PIC X(1) (`cbl/COACTUPC.cbl:269`).
+     pub fn ws_edit_reissue_month(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[115])
++        cobol_record::bytes(&self.bytes, &SPECS[116])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-REISSUE-MONTH`.
+     pub fn set_ws_edit_reissue_month(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[115], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[116], value)
+     }
+ 
+     /// `WS-EDIT-REISSUE-DAY` PIC X(1) (`cbl/COACTUPC.cbl:273`).
+     pub fn ws_edit_reissue_day(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[116])
++        cobol_record::bytes(&self.bytes, &SPECS[117])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-REISSUE-DAY`.
+     pub fn set_ws_edit_reissue_day(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[116], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[117], value)
+     }
+ 
+     /// `WS-EDIT-NAME-FLAGS` group (`cbl/COACTUPC.cbl:277`).
+     pub fn ws_edit_name_flags(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[117])
++        cobol_record::bytes(&self.bytes, &SPECS[118])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-NAME-FLAGS`.
+     pub fn set_ws_edit_name_flags(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[117], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[118], value)
+     }
+ 
+     /// `WS-EDIT-FIRST-NAME-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:278`).
+     pub fn ws_edit_first_name_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[118])
++        cobol_record::bytes(&self.bytes, &SPECS[119])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-FIRST-NAME-FLGS`.
+     pub fn set_ws_edit_first_name_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[118], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[119], value)
+     }
+ 
+     /// `WS-EDIT-MIDDLE-NAME-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:282`).
+     pub fn ws_edit_middle_name_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[119])
++        cobol_record::bytes(&self.bytes, &SPECS[120])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-MIDDLE-NAME-FLGS`.
+     pub fn set_ws_edit_middle_name_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[119], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[120], value)
+     }
+ 
+     /// `WS-EDIT-LAST-NAME-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:286`).
+     pub fn ws_edit_last_name_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[120])
++        cobol_record::bytes(&self.bytes, &SPECS[121])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-LAST-NAME-FLGS`.
+     pub fn set_ws_edit_last_name_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[120], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[121], value)
+     }
+ 
+     /// `WS-EDIT-ADDRESS-FLAGS` group (`cbl/COACTUPC.cbl:290`).
+     pub fn ws_edit_address_flags(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[121])
++        cobol_record::bytes(&self.bytes, &SPECS[122])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ADDRESS-FLAGS`.
+     pub fn set_ws_edit_address_flags(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[121], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[122], value)
+     }
+ 
+     /// `WS-EDIT-ADDRESS-LINE-1-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:291`).
+     pub fn ws_edit_address_line_1_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[122])
++        cobol_record::bytes(&self.bytes, &SPECS[123])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ADDRESS-LINE-1-FLGS`.
+     pub fn set_ws_edit_address_line_1_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[122], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[123], value)
+     }
+ 
+     /// `WS-EDIT-ADDRESS-LINE-2-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:295`).
+     pub fn ws_edit_address_line_2_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[123])
++        cobol_record::bytes(&self.bytes, &SPECS[124])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ADDRESS-LINE-2-FLGS`.
+     pub fn set_ws_edit_address_line_2_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[123], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[124], value)
+     }
+ 
+     /// `WS-EDIT-CITY-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:299`).
+     pub fn ws_edit_city_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[124])
++        cobol_record::bytes(&self.bytes, &SPECS[125])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CITY-FLGS`.
+     pub fn set_ws_edit_city_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[124], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[125], value)
+     }
+ 
+     /// `WS-EDIT-STATE-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:303`).
+     pub fn ws_edit_state_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[125])
++        cobol_record::bytes(&self.bytes, &SPECS[126])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-STATE-FLGS`.
+     pub fn set_ws_edit_state_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[125], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[126], value)
+     }
+ 
+     /// `WS-EDIT-ZIPCODE-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:307`).
+     pub fn ws_edit_zipcode_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[126])
++        cobol_record::bytes(&self.bytes, &SPECS[127])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-ZIPCODE-FLGS`.
+     pub fn set_ws_edit_zipcode_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[126], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[127], value)
+     }
+ 
+     /// `WS-EDIT-COUNTRY-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:311`).
+     pub fn ws_edit_country_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[127])
++        cobol_record::bytes(&self.bytes, &SPECS[128])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-COUNTRY-FLGS`.
+     pub fn set_ws_edit_country_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[127], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[128], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-1-FLGS` group (`cbl/COACTUPC.cbl:315`).
+     pub fn ws_edit_phone_num_1_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[128])
++        cobol_record::bytes(&self.bytes, &SPECS[129])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-1-FLGS`.
+     pub fn set_ws_edit_phone_num_1_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[128], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[129], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-1A-FLG` PIC X(1) (`cbl/COACTUPC.cbl:318`).
+     pub fn ws_edit_phone_num_1a_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[129])
++        cobol_record::bytes(&self.bytes, &SPECS[130])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-1A-FLG`.
+     pub fn set_ws_edit_phone_num_1a_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[129], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[130], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-1B` PIC X(1) (`cbl/COACTUPC.cbl:322`).
+     pub fn ws_edit_phone_num_1b(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[130])
++        cobol_record::bytes(&self.bytes, &SPECS[131])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-1B`.
+     pub fn set_ws_edit_phone_num_1b(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[130], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[131], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-1C` PIC X(1) (`cbl/COACTUPC.cbl:326`).
+     pub fn ws_edit_phone_num_1c(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[131])
++        cobol_record::bytes(&self.bytes, &SPECS[132])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-1C`.
+     pub fn set_ws_edit_phone_num_1c(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[131], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[132], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-2-FLGS` group (`cbl/COACTUPC.cbl:330`).
+     pub fn ws_edit_phone_num_2_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[132])
++        cobol_record::bytes(&self.bytes, &SPECS[133])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-2-FLGS`.
+     pub fn set_ws_edit_phone_num_2_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[132], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[133], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-2A-FLG` PIC X(1) (`cbl/COACTUPC.cbl:333`).
+     pub fn ws_edit_phone_num_2a_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[133])
++        cobol_record::bytes(&self.bytes, &SPECS[134])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-2A-FLG`.
+     pub fn set_ws_edit_phone_num_2a_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[133], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[134], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-2B` PIC X(1) (`cbl/COACTUPC.cbl:337`).
+     pub fn ws_edit_phone_num_2b(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[134])
++        cobol_record::bytes(&self.bytes, &SPECS[135])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-2B`.
+     pub fn set_ws_edit_phone_num_2b(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[134], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[135], value)
+     }
+ 
+     /// `WS-EDIT-PHONE-NUM-2C` PIC X(1) (`cbl/COACTUPC.cbl:341`).
+     pub fn ws_edit_phone_num_2c(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[135])
++        cobol_record::bytes(&self.bytes, &SPECS[136])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PHONE-NUM-2C`.
+     pub fn set_ws_edit_phone_num_2c(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[135], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[136], value)
+     }
+ 
+     /// `WS-EFT-ACCOUNT-ID-FLGS` PIC X(1) (`cbl/COACTUPC.cbl:345`).
+     pub fn ws_eft_account_id_flgs(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[136])
++        cobol_record::bytes(&self.bytes, &SPECS[137])
+     }
+ 
+     /// `MOVE value TO WS-EFT-ACCOUNT-ID-FLGS`.
+     pub fn set_ws_eft_account_id_flgs(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[136], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[137], value)
+     }
+ 
+     /// `WS-EDIT-PRI-CARDHOLDER` PIC X(1) (`cbl/COACTUPC.cbl:349`).
+     pub fn ws_edit_pri_cardholder(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[137])
++        cobol_record::bytes(&self.bytes, &SPECS[138])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-PRI-CARDHOLDER`.
+     pub fn set_ws_edit_pri_cardholder(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[137], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[138], value)
+     }
+ 
+     /// `CICS-OUTPUT-EDIT-VARS` group (`cbl/COACTUPC.cbl:357`).
+     pub fn cics_output_edit_vars(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[138])
++        cobol_record::bytes(&self.bytes, &SPECS[139])
+     }
+ 
+     /// `MOVE value TO CICS-OUTPUT-EDIT-VARS`.
+     pub fn set_cics_output_edit_vars(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[138], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[139], value)
+     }
+ 
+     /// `CUST-ACCT-ID-X` PIC X(11) (`cbl/COACTUPC.cbl:358`).
+     pub fn cust_acct_id_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[139])
++        cobol_record::bytes(&self.bytes, &SPECS[140])
+     }
+ 
+     /// `MOVE value TO CUST-ACCT-ID-X`.
+     pub fn set_cust_acct_id_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[139], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[140], value)
+     }
+ 
+     /// `CUST-ACCT-ID-N` PIC 9(11) (`cbl/COACTUPC.cbl:359`).
+     pub fn cust_acct_id_n(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[140])
++        cobol_record::numeric(&self.bytes, &SPECS[141])
+     }
+ 
+     /// `MOVE value TO CUST-ACCT-ID-N`.
+     pub fn set_cust_acct_id_n(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[140], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[141], value)
+     }
+ 
+     /// `CUST-ACCT-ID-N` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn cust_acct_id_n_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[140])
++        cobol_record::stored(&self.bytes, &SPECS[141])
+     }
+ 
+     /// `MOVE source TO CUST-ACCT-ID-N`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_cust_acct_id_n(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[140], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[141], source)
+     }
+ 
+     /// Put `CUST-ACCT-ID-N`'s bytes back as a MOVE left them.
+     pub fn set_cust_acct_id_n_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[140], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[141], value)
+     }
+ 
+     // `WS-EDIT-DATE-X` is defined twice (`cbl/COACTUPC.cbl`, lines 361, 368):
+@@ -3512,801 +3540,811 @@ impl WsMiscStorage {
+ 
+     /// `WS-EDIT-DATE-X-YEAR` PIC X(4) (`cbl/COACTUPC.cbl:363`).
+     pub fn ws_edit_date_x_year(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[143])
++        cobol_record::bytes(&self.bytes, &SPECS[144])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DATE-X-YEAR`.
+     pub fn set_ws_edit_date_x_year(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[143], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[144], value)
+     }
+ 
+     /// `WS-EDIT-DATE-MONTH` PIC X(2) (`cbl/COACTUPC.cbl:365`).
+     pub fn ws_edit_date_month(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[145])
++        cobol_record::bytes(&self.bytes, &SPECS[146])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DATE-MONTH`.
+     pub fn set_ws_edit_date_month(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[145], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[146], value)
+     }
+ 
+     /// `WS-EDIT-DATE-DAY` PIC X(2) (`cbl/COACTUPC.cbl:367`).
+     pub fn ws_edit_date_day(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[147])
++        cobol_record::bytes(&self.bytes, &SPECS[148])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-DATE-DAY`.
+     pub fn set_ws_edit_date_day(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[147], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[148], value)
+     }
+ 
+     /// `WS-EDIT-CURRENCY-9-2` PIC X(15) (`cbl/COACTUPC.cbl:370`).
+     pub fn ws_edit_currency_9_2(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[149])
++        cobol_record::bytes(&self.bytes, &SPECS[150])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURRENCY-9-2`.
+     pub fn set_ws_edit_currency_9_2(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[149], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[150], value)
+     }
+ 
+     /// `WS-EDIT-CURRENCY-9-2-F` PIC +ZZZ,ZZZ,ZZZ.99 (`cbl/COACTUPC.cbl:371`).
+     pub fn ws_edit_currency_9_2_f(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[150])
++        cobol_record::bytes(&self.bytes, &SPECS[151])
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURRENCY-9-2-F`.
+     pub fn set_ws_edit_currency_9_2_f(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[150], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[151], value)
+     }
+ 
+     /// `MOVE source TO WS-EDIT-CURRENCY-9-2-F` from a numeric DISPLAY item: its digits
+     /// edited as cobc edits them; `source` is left as the MOVE leaves
+     /// it.
+     pub fn move_ws_edit_currency_9_2_f(&mut self, source: &mut Stored) {
+-        cobol_record::move_edited(&mut self.bytes, &SPECS[150], source)
++        cobol_record::move_edited(&mut self.bytes, &SPECS[151], source)
+     }
+ 
+     /// `MOVE value TO WS-EDIT-CURRENCY-9-2-F` from a numeric item of any usage, edited.
+     pub fn edit_ws_edit_currency_9_2_f(&mut self, value: &Field) {
+-        cobol_record::edit(&mut self.bytes, &SPECS[150], value)
++        cobol_record::edit(&mut self.bytes, &SPECS[151], value)
+     }
+ 
+     /// `WS-XREF-RID` group (`cbl/COACTUPC.cbl:376`).
+     pub fn ws_xref_rid(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[151])
++        cobol_record::bytes(&self.bytes, &SPECS[152])
+     }
+ 
+     /// `MOVE value TO WS-XREF-RID`.
+     pub fn set_ws_xref_rid(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[151], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[152], value)
+     }
+ 
+     /// `WS-CARD-RID-CARDNUM` PIC X(16) (`cbl/COACTUPC.cbl:377`).
+     pub fn ws_card_rid_cardnum(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[152])
++        cobol_record::bytes(&self.bytes, &SPECS[153])
+     }
+ 
+     /// `MOVE value TO WS-CARD-RID-CARDNUM`.
+     pub fn set_ws_card_rid_cardnum(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[152], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[153], value)
+     }
+ 
+     /// `WS-CARD-RID-CUST-ID` PIC 9(9) (`cbl/COACTUPC.cbl:378`).
+     pub fn ws_card_rid_cust_id(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[153])
++        cobol_record::numeric(&self.bytes, &SPECS[154])
+     }
+ 
+     /// `MOVE value TO WS-CARD-RID-CUST-ID`.
+     pub fn set_ws_card_rid_cust_id(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[153], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[154], value)
+     }
+ 
+     /// `WS-CARD-RID-CUST-ID` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_card_rid_cust_id_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[153])
++        cobol_record::stored(&self.bytes, &SPECS[154])
+     }
+ 
+     /// `MOVE source TO WS-CARD-RID-CUST-ID`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_card_rid_cust_id(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[153], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[154], source)
+     }
+ 
+     /// Put `WS-CARD-RID-CUST-ID`'s bytes back as a MOVE left them.
+     pub fn set_ws_card_rid_cust_id_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[153], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[154], value)
+     }
+ 
+     /// `WS-CARD-RID-CUST-ID-X` PIC X(9) (`cbl/COACTUPC.cbl:379`).
+     pub fn ws_card_rid_cust_id_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[154])
++        cobol_record::bytes(&self.bytes, &SPECS[155])
+     }
+ 
+     /// `MOVE value TO WS-CARD-RID-CUST-ID-X`.
+     pub fn set_ws_card_rid_cust_id_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[154], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[155], value)
+     }
+ 
+     /// `WS-CARD-RID-ACCT-ID` PIC 9(11) (`cbl/COACTUPC.cbl:381`).
+     pub fn ws_card_rid_acct_id(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[155])
++        cobol_record::numeric(&self.bytes, &SPECS[156])
+     }
+ 
+     /// `MOVE value TO WS-CARD-RID-ACCT-ID`.
+     pub fn set_ws_card_rid_acct_id(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[155], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[156], value)
+     }
+ 
+     /// `WS-CARD-RID-ACCT-ID` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_card_rid_acct_id_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[155])
++        cobol_record::stored(&self.bytes, &SPECS[156])
+     }
+ 
+     /// `MOVE source TO WS-CARD-RID-ACCT-ID`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_card_rid_acct_id(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[155], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[156], source)
+     }
+ 
+     /// Put `WS-CARD-RID-ACCT-ID`'s bytes back as a MOVE left them.
+     pub fn set_ws_card_rid_acct_id_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[155], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[156], value)
+     }
+ 
+     /// `WS-CARD-RID-ACCT-ID-X` PIC X(11) (`cbl/COACTUPC.cbl:382`).
+     pub fn ws_card_rid_acct_id_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[156])
++        cobol_record::bytes(&self.bytes, &SPECS[157])
+     }
+ 
+     /// `MOVE value TO WS-CARD-RID-ACCT-ID-X`.
+     pub fn set_ws_card_rid_acct_id_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[156], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[157], value)
+     }
+ 
+     /// `WS-FILE-READ-FLAGS` group (`cbl/COACTUPC.cbl:384`).
+     pub fn ws_file_read_flags(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[157])
++        cobol_record::bytes(&self.bytes, &SPECS[158])
+     }
+ 
+     /// `MOVE value TO WS-FILE-READ-FLAGS`.
+     pub fn set_ws_file_read_flags(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[157], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[158], value)
+     }
+ 
+     /// `WS-ACCOUNT-MASTER-READ-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:385`).
+     pub fn ws_account_master_read_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[158])
++        cobol_record::bytes(&self.bytes, &SPECS[159])
+     }
+ 
+     /// `MOVE value TO WS-ACCOUNT-MASTER-READ-FLAG`.
+     pub fn set_ws_account_master_read_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[158], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[159], value)
+     }
+ 
+     /// `WS-CUST-MASTER-READ-FLAG` PIC X(1) (`cbl/COACTUPC.cbl:387`).
+     pub fn ws_cust_master_read_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[159])
++        cobol_record::bytes(&self.bytes, &SPECS[160])
+     }
+ 
+     /// `MOVE value TO WS-CUST-MASTER-READ-FLAG`.
+     pub fn set_ws_cust_master_read_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[159], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[160], value)
+     }
+ 
+     /// `WS-FILE-ERROR-MESSAGE` group (`cbl/COACTUPC.cbl:389`).
+     pub fn ws_file_error_message(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[160])
++        cobol_record::bytes(&self.bytes, &SPECS[161])
+     }
+ 
+     /// `MOVE value TO WS-FILE-ERROR-MESSAGE`.
+     pub fn set_ws_file_error_message(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[160], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[161], value)
+     }
+ 
+     /// `ERROR-OPNAME` PIC X(8) (`cbl/COACTUPC.cbl:392`).
+     pub fn error_opname(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[162])
++        cobol_record::bytes(&self.bytes, &SPECS[163])
+     }
+ 
+     /// `MOVE value TO ERROR-OPNAME`.
+     pub fn set_error_opname(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[162], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[163], value)
+     }
+ 
+     /// `ERROR-FILE` PIC X(9) (`cbl/COACTUPC.cbl:396`).
+     pub fn error_file(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[164])
++        cobol_record::bytes(&self.bytes, &SPECS[165])
+     }
+ 
+     /// `MOVE value TO ERROR-FILE`.
+     pub fn set_error_file(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[164], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[165], value)
+     }
+ 
+     /// `ERROR-RESP` PIC X(10) (`cbl/COACTUPC.cbl:401`).
+     pub fn error_resp(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[166])
++        cobol_record::bytes(&self.bytes, &SPECS[167])
+     }
+ 
+     /// `MOVE value TO ERROR-RESP`.
+     pub fn set_error_resp(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[166], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[167], value)
+     }
+ 
+     /// `ERROR-RESP2` PIC X(10) (`cbl/COACTUPC.cbl:405`).
+     pub fn error_resp2(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[168])
++        cobol_record::bytes(&self.bytes, &SPECS[169])
+     }
+ 
+     /// `MOVE value TO ERROR-RESP2`.
+     pub fn set_error_resp2(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[168], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[169], value)
+     }
+ 
+     /// `ALPHA-VARS-FOR-DATA-EDITING` group (`cbl/COACTUPC.cbl:411`).
+     pub fn alpha_vars_for_data_editing(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[170])
++        cobol_record::bytes(&self.bytes, &SPECS[171])
+     }
+ 
+     /// `MOVE value TO ALPHA-VARS-FOR-DATA-EDITING`.
+     pub fn set_alpha_vars_for_data_editing(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[170], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[171], value)
+     }
+ 
+     /// `ACUP-NEW-CREDIT-LIMIT-X` PIC X(15) (`cbl/COACTUPC.cbl:412`).
+     pub fn acup_new_credit_limit_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[171])
++        cobol_record::bytes(&self.bytes, &SPECS[172])
+     }
+ 
+     /// `MOVE value TO ACUP-NEW-CREDIT-LIMIT-X`.
+     pub fn set_acup_new_credit_limit_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[171], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[172], value)
+     }
+ 
+     /// `ACUP-NEW-CASH-CREDIT-LIMIT-X` PIC X(15) (`cbl/COACTUPC.cbl:413`).
+     pub fn acup_new_cash_credit_limit_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[172])
++        cobol_record::bytes(&self.bytes, &SPECS[173])
+     }
+ 
+     /// `MOVE value TO ACUP-NEW-CASH-CREDIT-LIMIT-X`.
+     pub fn set_acup_new_cash_credit_limit_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[172], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[173], value)
+     }
+ 
+     /// `ACUP-NEW-CURR-BAL-X` PIC X(15) (`cbl/COACTUPC.cbl:414`).
+     pub fn acup_new_curr_bal_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[173])
++        cobol_record::bytes(&self.bytes, &SPECS[174])
+     }
+ 
+     /// `MOVE value TO ACUP-NEW-CURR-BAL-X`.
+     pub fn set_acup_new_curr_bal_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[173], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[174], value)
+     }
+ 
+     /// `ACUP-NEW-CURR-CYC-CREDIT-X` PIC X(15) (`cbl/COACTUPC.cbl:415`).
+     pub fn acup_new_curr_cyc_credit_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[174])
++        cobol_record::bytes(&self.bytes, &SPECS[175])
+     }
+ 
+     /// `MOVE value TO ACUP-NEW-CURR-CYC-CREDIT-X`.
+     pub fn set_acup_new_curr_cyc_credit_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[174], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[175], value)
+     }
+ 
+     /// `ACUP-NEW-CURR-CYC-DEBIT-X` PIC X(15) (`cbl/COACTUPC.cbl:416`).
+     pub fn acup_new_curr_cyc_debit_x(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[175])
++        cobol_record::bytes(&self.bytes, &SPECS[176])
+     }
+ 
+     /// `MOVE value TO ACUP-NEW-CURR-CYC-DEBIT-X`.
+     pub fn set_acup_new_curr_cyc_debit_x(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[175], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[176], value)
+     }
+ 
+     /// `ACCT-UPDATE-RECORD` group (`cbl/COACTUPC.cbl:418`).
+     pub fn acct_update_record(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[176])
++        cobol_record::bytes(&self.bytes, &SPECS[177])
+     }
+ 
+     /// `MOVE value TO ACCT-UPDATE-RECORD`.
+     pub fn set_acct_update_record(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[176], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[177], value)
      }
  
 -    /// `ACCT-UPDATE-ID` PIC 9(11) (`cbl/COACTUPC.cbl:422`).
 +    /// `ACCT-UPDATE-ID` PIC 9(11) (`cbl/COACTUPC.cbl:421`).
      pub fn acct_update_id(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[177])
+-        cobol_record::numeric(&self.bytes, &SPECS[177])
++        cobol_record::numeric(&self.bytes, &SPECS[178])
      }
-@@ -3846,7 +3855,7 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[177], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-ID`.
+     pub fn set_acct_update_id(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[177], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[178], value)
+     }
+ 
+     /// `ACCT-UPDATE-ID` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_id_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[177])
++        cobol_record::stored(&self.bytes, &SPECS[178])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-ID`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_id(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[177], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[178], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-ID`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_id_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[177], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[178], value)
      }
  
 -    /// `ACCT-UPDATE-ACTIVE-STATUS` PIC X(1) (`cbl/COACTUPC.cbl:423`).
 +    /// `ACCT-UPDATE-ACTIVE-STATUS` PIC X(1) (`cbl/COACTUPC.cbl:422`).
      pub fn acct_update_active_status(&self) -> &[u8] {
-         cobol_record::bytes(&self.bytes, &SPECS[178])
+-        cobol_record::bytes(&self.bytes, &SPECS[178])
++        cobol_record::bytes(&self.bytes, &SPECS[179])
      }
-@@ -3856,7 +3865,7 @@ impl WsMiscStorage {
-         cobol_record::set_bytes(&mut self.bytes, &SPECS[178], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-ACTIVE-STATUS`.
+     pub fn set_acct_update_active_status(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[178], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[179], value)
      }
  
 -    /// `ACCT-UPDATE-CURR-BAL` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:424`).
 +    /// `ACCT-UPDATE-CURR-BAL` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:423`).
      pub fn acct_update_curr_bal(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[179])
+-        cobol_record::numeric(&self.bytes, &SPECS[179])
++        cobol_record::numeric(&self.bytes, &SPECS[180])
      }
-@@ -3884,7 +3893,7 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[179], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-CURR-BAL`.
+     pub fn set_acct_update_curr_bal(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[179], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[180], value)
+     }
+ 
+     /// `ACCT-UPDATE-CURR-BAL` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_curr_bal_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[179])
++        cobol_record::stored(&self.bytes, &SPECS[180])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-CURR-BAL`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_curr_bal(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[179], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[180], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-CURR-BAL`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_curr_bal_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[179], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[180], value)
      }
  
 -    /// `ACCT-UPDATE-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:425`).
 +    /// `ACCT-UPDATE-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:424`).
      pub fn acct_update_credit_limit(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[180])
+-        cobol_record::numeric(&self.bytes, &SPECS[180])
++        cobol_record::numeric(&self.bytes, &SPECS[181])
      }
-@@ -3912,7 +3921,7 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[180], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-CREDIT-LIMIT`.
+     pub fn set_acct_update_credit_limit(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[180], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[181], value)
+     }
+ 
+     /// `ACCT-UPDATE-CREDIT-LIMIT` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_credit_limit_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[180])
++        cobol_record::stored(&self.bytes, &SPECS[181])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-CREDIT-LIMIT`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_credit_limit(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[180], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[181], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-CREDIT-LIMIT`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_credit_limit_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[180], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[181], value)
      }
  
 -    /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:426`).
 +    /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:425`).
      pub fn acct_update_cash_credit_limit(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[181])
+-        cobol_record::numeric(&self.bytes, &SPECS[181])
++        cobol_record::numeric(&self.bytes, &SPECS[182])
      }
-@@ -3940,7 +3949,7 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[181], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-CASH-CREDIT-LIMIT`.
+     pub fn set_acct_update_cash_credit_limit(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[181], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[182], value)
+     }
+ 
+     /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_cash_credit_limit_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[181])
++        cobol_record::stored(&self.bytes, &SPECS[182])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-CASH-CREDIT-LIMIT`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_cash_credit_limit(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[181], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[182], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-CASH-CREDIT-LIMIT`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_cash_credit_limit_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[181], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[182], value)
      }
  
 -    /// `ACCT-UPDATE-OPEN-DATE` PIC X(10) (`cbl/COACTUPC.cbl:427`).
 +    /// `ACCT-UPDATE-OPEN-DATE` PIC X(10) (`cbl/COACTUPC.cbl:426`).
      pub fn acct_update_open_date(&self) -> &[u8] {
-         cobol_record::bytes(&self.bytes, &SPECS[182])
+-        cobol_record::bytes(&self.bytes, &SPECS[182])
++        cobol_record::bytes(&self.bytes, &SPECS[183])
      }
-@@ -3950,7 +3959,7 @@ impl WsMiscStorage {
-         cobol_record::set_bytes(&mut self.bytes, &SPECS[182], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-OPEN-DATE`.
+     pub fn set_acct_update_open_date(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[182], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[183], value)
      }
  
 -    /// `ACCT-UPDATE-EXPIRAION-DATE` PIC X(10) (`cbl/COACTUPC.cbl:428`).
 +    /// `ACCT-UPDATE-EXPIRAION-DATE` PIC X(10) (`cbl/COACTUPC.cbl:427`).
      pub fn acct_update_expiraion_date(&self) -> &[u8] {
-         cobol_record::bytes(&self.bytes, &SPECS[183])
+-        cobol_record::bytes(&self.bytes, &SPECS[183])
++        cobol_record::bytes(&self.bytes, &SPECS[184])
      }
-@@ -3960,7 +3969,7 @@ impl WsMiscStorage {
-         cobol_record::set_bytes(&mut self.bytes, &SPECS[183], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-EXPIRAION-DATE`.
+     pub fn set_acct_update_expiraion_date(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[183], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[184], value)
      }
  
 -    /// `ACCT-UPDATE-REISSUE-DATE` PIC X(10) (`cbl/COACTUPC.cbl:429`).
 +    /// `ACCT-UPDATE-REISSUE-DATE` PIC X(10) (`cbl/COACTUPC.cbl:428`).
      pub fn acct_update_reissue_date(&self) -> &[u8] {
-         cobol_record::bytes(&self.bytes, &SPECS[184])
+-        cobol_record::bytes(&self.bytes, &SPECS[184])
++        cobol_record::bytes(&self.bytes, &SPECS[185])
      }
-@@ -3970,7 +3979,7 @@ impl WsMiscStorage {
-         cobol_record::set_bytes(&mut self.bytes, &SPECS[184], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-REISSUE-DATE`.
+     pub fn set_acct_update_reissue_date(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[184], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[185], value)
      }
  
 -    /// `ACCT-UPDATE-CURR-CYC-CREDIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:430`).
 +    /// `ACCT-UPDATE-CURR-CYC-CREDIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:429`).
      pub fn acct_update_curr_cyc_credit(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[185])
+-        cobol_record::numeric(&self.bytes, &SPECS[185])
++        cobol_record::numeric(&self.bytes, &SPECS[186])
      }
-@@ -3998,7 +4007,7 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[185], value)
+ 
+     /// `MOVE value TO ACCT-UPDATE-CURR-CYC-CREDIT`.
+     pub fn set_acct_update_curr_cyc_credit(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[185], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[186], value)
+     }
+ 
+     /// `ACCT-UPDATE-CURR-CYC-CREDIT` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_curr_cyc_credit_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[185])
++        cobol_record::stored(&self.bytes, &SPECS[186])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-CURR-CYC-CREDIT`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_curr_cyc_credit(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[185], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[186], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-CURR-CYC-CREDIT`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_curr_cyc_credit_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[185], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[186], value)
      }
  
 -    /// `ACCT-UPDATE-CURR-CYC-DEBIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:431`).
 +    /// `ACCT-UPDATE-CURR-CYC-DEBIT` PIC S9(10)V9(2) (`cbl/COACTUPC.cbl:430`).
      pub fn acct_update_curr_cyc_debit(&self) -> Result<Field, RecordError> {
-         cobol_record::numeric(&self.bytes, &SPECS[186])
-     }
-@@ -4026,287 +4035,297 @@ impl WsMiscStorage {
-         cobol_record::set_stored(&mut self.bytes, &SPECS[186], value)
+-        cobol_record::numeric(&self.bytes, &SPECS[186])
++        cobol_record::numeric(&self.bytes, &SPECS[187])
      }
  
+     /// `MOVE value TO ACCT-UPDATE-CURR-CYC-DEBIT`.
+     pub fn set_acct_update_curr_cyc_debit(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[186], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[187], value)
+     }
+ 
+     /// `ACCT-UPDATE-CURR-CYC-DEBIT` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn acct_update_curr_cyc_debit_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[186])
++        cobol_record::stored(&self.bytes, &SPECS[187])
+     }
+ 
+     /// `MOVE source TO ACCT-UPDATE-CURR-CYC-DEBIT`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_acct_update_curr_cyc_debit(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[186], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[187], source)
+     }
+ 
+     /// Put `ACCT-UPDATE-CURR-CYC-DEBIT`'s bytes back as a MOVE left them.
+     pub fn set_acct_update_curr_cyc_debit_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[186], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[187], value)
++    }
++
 +    /// `ACCT-UPDATE-ADDR-ZIP` PIC X(10) (`cbl/COACTUPC.cbl:431`).
 +    pub fn acct_update_addr_zip(&self) -> &[u8] {
-+        cobol_record::bytes(&self.bytes, &SPECS[187])
++        cobol_record::bytes(&self.bytes, &SPECS[188])
 +    }
 +
 +    /// `MOVE value TO ACCT-UPDATE-ADDR-ZIP`.
 +    pub fn set_acct_update_addr_zip(&mut self, value: &[u8]) {
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[187], value)
-+    }
-+
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[188], value)
+     }
+ 
      /// `ACCT-UPDATE-GROUP-ID` PIC X(10) (`cbl/COACTUPC.cbl:432`).
      pub fn acct_update_group_id(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[187])
-+        cobol_record::bytes(&self.bytes, &SPECS[188])
++        cobol_record::bytes(&self.bytes, &SPECS[189])
      }
  
      /// `MOVE value TO ACCT-UPDATE-GROUP-ID`.
      pub fn set_acct_update_group_id(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[187], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[188], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[189], value)
      }
  
      /// `CUST-UPDATE-RECORD` group (`cbl/COACTUPC.cbl:434`).
      pub fn cust_update_record(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[189])
-+        cobol_record::bytes(&self.bytes, &SPECS[190])
++        cobol_record::bytes(&self.bytes, &SPECS[191])
      }
  
      /// `MOVE value TO CUST-UPDATE-RECORD`.
      pub fn set_cust_update_record(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[189], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[190], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[191], value)
      }
  
      /// `CUST-UPDATE-ID` PIC 9(9) (`cbl/COACTUPC.cbl:438`).
      pub fn cust_update_id(&self) -> Result<Field, RecordError> {
 -        cobol_record::numeric(&self.bytes, &SPECS[190])
-+        cobol_record::numeric(&self.bytes, &SPECS[191])
++        cobol_record::numeric(&self.bytes, &SPECS[192])
      }
  
      /// `MOVE value TO CUST-UPDATE-ID`.
      pub fn set_cust_update_id(&mut self, value: &Field) {
 -        cobol_record::set_numeric(&mut self.bytes, &SPECS[190], value)
-+        cobol_record::set_numeric(&mut self.bytes, &SPECS[191], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[192], value)
      }
  
      /// `CUST-UPDATE-ID` as stored, whatever its bytes hold: the source of a
      /// MOVE to another DISPLAY item (`move_...`).
      pub fn cust_update_id_stored(&self) -> Stored {
 -        cobol_record::stored(&self.bytes, &SPECS[190])
-+        cobol_record::stored(&self.bytes, &SPECS[191])
++        cobol_record::stored(&self.bytes, &SPECS[192])
      }
  
      /// `MOVE source TO CUST-UPDATE-ID`, byte for byte as cobc does it between
@@ -394,164 +3178,164 @@ index 73947c2..8bdd1ad 100644
      /// source's sign byte rewritten), to put back with `set_..._stored`.
      pub fn move_cust_update_id(&mut self, source: &mut Stored) {
 -        cobol_record::move_stored(&mut self.bytes, &SPECS[190], source)
-+        cobol_record::move_stored(&mut self.bytes, &SPECS[191], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[192], source)
      }
  
      /// Put `CUST-UPDATE-ID`'s bytes back as a MOVE left them.
      pub fn set_cust_update_id_stored(&mut self, value: &Stored) {
 -        cobol_record::set_stored(&mut self.bytes, &SPECS[190], value)
-+        cobol_record::set_stored(&mut self.bytes, &SPECS[191], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[192], value)
      }
  
      /// `CUST-UPDATE-FIRST-NAME` PIC X(25) (`cbl/COACTUPC.cbl:439`).
      pub fn cust_update_first_name(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[191])
-+        cobol_record::bytes(&self.bytes, &SPECS[192])
++        cobol_record::bytes(&self.bytes, &SPECS[193])
      }
  
      /// `MOVE value TO CUST-UPDATE-FIRST-NAME`.
      pub fn set_cust_update_first_name(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[191], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[192], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[193], value)
      }
  
      /// `CUST-UPDATE-MIDDLE-NAME` PIC X(25) (`cbl/COACTUPC.cbl:440`).
      pub fn cust_update_middle_name(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[192])
-+        cobol_record::bytes(&self.bytes, &SPECS[193])
++        cobol_record::bytes(&self.bytes, &SPECS[194])
      }
  
      /// `MOVE value TO CUST-UPDATE-MIDDLE-NAME`.
      pub fn set_cust_update_middle_name(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[192], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[193], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[194], value)
      }
  
      /// `CUST-UPDATE-LAST-NAME` PIC X(25) (`cbl/COACTUPC.cbl:441`).
      pub fn cust_update_last_name(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[193])
-+        cobol_record::bytes(&self.bytes, &SPECS[194])
++        cobol_record::bytes(&self.bytes, &SPECS[195])
      }
  
      /// `MOVE value TO CUST-UPDATE-LAST-NAME`.
      pub fn set_cust_update_last_name(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[193], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[194], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[195], value)
      }
  
      /// `CUST-UPDATE-ADDR-LINE-1` PIC X(50) (`cbl/COACTUPC.cbl:442`).
      pub fn cust_update_addr_line_1(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[194])
-+        cobol_record::bytes(&self.bytes, &SPECS[195])
++        cobol_record::bytes(&self.bytes, &SPECS[196])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-LINE-1`.
      pub fn set_cust_update_addr_line_1(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[194], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[195], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[196], value)
      }
  
      /// `CUST-UPDATE-ADDR-LINE-2` PIC X(50) (`cbl/COACTUPC.cbl:443`).
      pub fn cust_update_addr_line_2(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[195])
-+        cobol_record::bytes(&self.bytes, &SPECS[196])
++        cobol_record::bytes(&self.bytes, &SPECS[197])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-LINE-2`.
      pub fn set_cust_update_addr_line_2(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[195], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[196], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[197], value)
      }
  
      /// `CUST-UPDATE-ADDR-LINE-3` PIC X(50) (`cbl/COACTUPC.cbl:444`).
      pub fn cust_update_addr_line_3(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[196])
-+        cobol_record::bytes(&self.bytes, &SPECS[197])
++        cobol_record::bytes(&self.bytes, &SPECS[198])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-LINE-3`.
      pub fn set_cust_update_addr_line_3(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[196], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[197], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[198], value)
      }
  
      /// `CUST-UPDATE-ADDR-STATE-CD` PIC X(2) (`cbl/COACTUPC.cbl:445`).
      pub fn cust_update_addr_state_cd(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[197])
-+        cobol_record::bytes(&self.bytes, &SPECS[198])
++        cobol_record::bytes(&self.bytes, &SPECS[199])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-STATE-CD`.
      pub fn set_cust_update_addr_state_cd(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[197], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[198], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[199], value)
      }
  
      /// `CUST-UPDATE-ADDR-COUNTRY-CD` PIC X(3) (`cbl/COACTUPC.cbl:446`).
      pub fn cust_update_addr_country_cd(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[198])
-+        cobol_record::bytes(&self.bytes, &SPECS[199])
++        cobol_record::bytes(&self.bytes, &SPECS[200])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-COUNTRY-CD`.
      pub fn set_cust_update_addr_country_cd(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[198], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[199], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[200], value)
      }
  
      /// `CUST-UPDATE-ADDR-ZIP` PIC X(10) (`cbl/COACTUPC.cbl:447`).
      pub fn cust_update_addr_zip(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[199])
-+        cobol_record::bytes(&self.bytes, &SPECS[200])
++        cobol_record::bytes(&self.bytes, &SPECS[201])
      }
  
      /// `MOVE value TO CUST-UPDATE-ADDR-ZIP`.
      pub fn set_cust_update_addr_zip(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[199], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[200], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[201], value)
      }
  
      /// `CUST-UPDATE-PHONE-NUM-1` PIC X(15) (`cbl/COACTUPC.cbl:448`).
      pub fn cust_update_phone_num_1(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[200])
-+        cobol_record::bytes(&self.bytes, &SPECS[201])
++        cobol_record::bytes(&self.bytes, &SPECS[202])
      }
  
      /// `MOVE value TO CUST-UPDATE-PHONE-NUM-1`.
      pub fn set_cust_update_phone_num_1(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[200], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[201], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[202], value)
      }
  
      /// `CUST-UPDATE-PHONE-NUM-2` PIC X(15) (`cbl/COACTUPC.cbl:449`).
      pub fn cust_update_phone_num_2(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[201])
-+        cobol_record::bytes(&self.bytes, &SPECS[202])
++        cobol_record::bytes(&self.bytes, &SPECS[203])
      }
  
      /// `MOVE value TO CUST-UPDATE-PHONE-NUM-2`.
      pub fn set_cust_update_phone_num_2(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[201], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[202], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[203], value)
      }
  
      /// `CUST-UPDATE-SSN` PIC 9(9) (`cbl/COACTUPC.cbl:450`).
      pub fn cust_update_ssn(&self) -> Result<Field, RecordError> {
 -        cobol_record::numeric(&self.bytes, &SPECS[202])
-+        cobol_record::numeric(&self.bytes, &SPECS[203])
++        cobol_record::numeric(&self.bytes, &SPECS[204])
      }
  
      /// `MOVE value TO CUST-UPDATE-SSN`.
      pub fn set_cust_update_ssn(&mut self, value: &Field) {
 -        cobol_record::set_numeric(&mut self.bytes, &SPECS[202], value)
-+        cobol_record::set_numeric(&mut self.bytes, &SPECS[203], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[204], value)
      }
  
      /// `CUST-UPDATE-SSN` as stored, whatever its bytes hold: the source of a
      /// MOVE to another DISPLAY item (`move_...`).
      pub fn cust_update_ssn_stored(&self) -> Stored {
 -        cobol_record::stored(&self.bytes, &SPECS[202])
-+        cobol_record::stored(&self.bytes, &SPECS[203])
++        cobol_record::stored(&self.bytes, &SPECS[204])
      }
  
      /// `MOVE source TO CUST-UPDATE-SSN`, byte for byte as cobc does it between
@@ -559,80 +3343,80 @@ index 73947c2..8bdd1ad 100644
      /// source's sign byte rewritten), to put back with `set_..._stored`.
      pub fn move_cust_update_ssn(&mut self, source: &mut Stored) {
 -        cobol_record::move_stored(&mut self.bytes, &SPECS[202], source)
-+        cobol_record::move_stored(&mut self.bytes, &SPECS[203], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[204], source)
      }
  
      /// Put `CUST-UPDATE-SSN`'s bytes back as a MOVE left them.
      pub fn set_cust_update_ssn_stored(&mut self, value: &Stored) {
 -        cobol_record::set_stored(&mut self.bytes, &SPECS[202], value)
-+        cobol_record::set_stored(&mut self.bytes, &SPECS[203], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[204], value)
      }
  
      /// `CUST-UPDATE-GOVT-ISSUED-ID` PIC X(20) (`cbl/COACTUPC.cbl:451`).
      pub fn cust_update_govt_issued_id(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[203])
-+        cobol_record::bytes(&self.bytes, &SPECS[204])
++        cobol_record::bytes(&self.bytes, &SPECS[205])
      }
  
      /// `MOVE value TO CUST-UPDATE-GOVT-ISSUED-ID`.
      pub fn set_cust_update_govt_issued_id(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[203], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[204], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[205], value)
      }
  
      /// `CUST-UPDATE-DOB-YYYY-MM-DD` PIC X(10) (`cbl/COACTUPC.cbl:452`).
      pub fn cust_update_dob_yyyy_mm_dd(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[204])
-+        cobol_record::bytes(&self.bytes, &SPECS[205])
++        cobol_record::bytes(&self.bytes, &SPECS[206])
      }
  
      /// `MOVE value TO CUST-UPDATE-DOB-YYYY-MM-DD`.
      pub fn set_cust_update_dob_yyyy_mm_dd(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[204], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[205], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[206], value)
      }
  
      /// `CUST-UPDATE-EFT-ACCOUNT-ID` PIC X(10) (`cbl/COACTUPC.cbl:453`).
      pub fn cust_update_eft_account_id(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[205])
-+        cobol_record::bytes(&self.bytes, &SPECS[206])
++        cobol_record::bytes(&self.bytes, &SPECS[207])
      }
  
      /// `MOVE value TO CUST-UPDATE-EFT-ACCOUNT-ID`.
      pub fn set_cust_update_eft_account_id(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[205], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[206], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[207], value)
      }
  
      /// `CUST-UPDATE-PRI-CARD-IND` PIC X(1) (`cbl/COACTUPC.cbl:454`).
      pub fn cust_update_pri_card_ind(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[206])
-+        cobol_record::bytes(&self.bytes, &SPECS[207])
++        cobol_record::bytes(&self.bytes, &SPECS[208])
      }
  
      /// `MOVE value TO CUST-UPDATE-PRI-CARD-IND`.
      pub fn set_cust_update_pri_card_ind(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[206], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[207], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[208], value)
      }
  
      /// `CUST-UPDATE-FICO-CREDIT-SCORE` PIC 9(3) (`cbl/COACTUPC.cbl:455`).
      pub fn cust_update_fico_credit_score(&self) -> Result<Field, RecordError> {
 -        cobol_record::numeric(&self.bytes, &SPECS[207])
-+        cobol_record::numeric(&self.bytes, &SPECS[208])
++        cobol_record::numeric(&self.bytes, &SPECS[209])
      }
  
      /// `MOVE value TO CUST-UPDATE-FICO-CREDIT-SCORE`.
      pub fn set_cust_update_fico_credit_score(&mut self, value: &Field) {
 -        cobol_record::set_numeric(&mut self.bytes, &SPECS[207], value)
-+        cobol_record::set_numeric(&mut self.bytes, &SPECS[208], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[209], value)
      }
  
      /// `CUST-UPDATE-FICO-CREDIT-SCORE` as stored, whatever its bytes hold: the source of a
      /// MOVE to another DISPLAY item (`move_...`).
      pub fn cust_update_fico_credit_score_stored(&self) -> Stored {
 -        cobol_record::stored(&self.bytes, &SPECS[207])
-+        cobol_record::stored(&self.bytes, &SPECS[208])
++        cobol_record::stored(&self.bytes, &SPECS[209])
      }
  
      /// `MOVE source TO CUST-UPDATE-FICO-CREDIT-SCORE`, byte for byte as cobc does it between
@@ -640,56 +3424,415 @@ index 73947c2..8bdd1ad 100644
      /// source's sign byte rewritten), to put back with `set_..._stored`.
      pub fn move_cust_update_fico_credit_score(&mut self, source: &mut Stored) {
 -        cobol_record::move_stored(&mut self.bytes, &SPECS[207], source)
-+        cobol_record::move_stored(&mut self.bytes, &SPECS[208], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[209], source)
      }
  
      /// Put `CUST-UPDATE-FICO-CREDIT-SCORE`'s bytes back as a MOVE left them.
      pub fn set_cust_update_fico_credit_score_stored(&mut self, value: &Stored) {
 -        cobol_record::set_stored(&mut self.bytes, &SPECS[207], value)
-+        cobol_record::set_stored(&mut self.bytes, &SPECS[208], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[209], value)
      }
  
      /// `WS-LONG-MSG` PIC X(500) (`cbl/COACTUPC.cbl:462`).
      pub fn ws_long_msg(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[209])
-+        cobol_record::bytes(&self.bytes, &SPECS[210])
++        cobol_record::bytes(&self.bytes, &SPECS[211])
      }
  
      /// `MOVE value TO WS-LONG-MSG`.
      pub fn set_ws_long_msg(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[209], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[210], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[211], value)
      }
  
      /// `WS-INFO-MSG` PIC X(40) (`cbl/COACTUPC.cbl:463`).
      pub fn ws_info_msg(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[210])
-+        cobol_record::bytes(&self.bytes, &SPECS[211])
++        cobol_record::bytes(&self.bytes, &SPECS[212])
      }
  
      /// `MOVE value TO WS-INFO-MSG`.
      pub fn set_ws_info_msg(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[210], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[211], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[212], value)
      }
  
      /// `WS-RETURN-MSG` PIC X(75) (`cbl/COACTUPC.cbl:479`).
      pub fn ws_return_msg(&self) -> &[u8] {
 -        cobol_record::bytes(&self.bytes, &SPECS[211])
-+        cobol_record::bytes(&self.bytes, &SPECS[212])
++        cobol_record::bytes(&self.bytes, &SPECS[213])
      }
  
      /// `MOVE value TO WS-RETURN-MSG`.
      pub fn set_ws_return_msg(&mut self, value: &[u8]) {
 -        cobol_record::set_bytes(&mut self.bytes, &SPECS[211], value)
-+        cobol_record::set_bytes(&mut self.bytes, &SPECS[212], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[213], value)
      }
  }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index ddc84be..f4776e3 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -10,7 +10,7 @@ use super::records::*;
+ 
+ #[derive(Clone, Debug)]
+ pub struct Storage {
+-    /// `01 WS-MISC-STORAGE` (`cbl/COACTUPC.cbl:35`, WORKING-STORAGE), 2196 bytes.
++    /// `01 WS-MISC-STORAGE` (`cbl/COACTUPC.cbl:35`, WORKING-STORAGE), 2208 bytes.
+     pub ws_misc_storage: ws_misc_storage::WsMiscStorage,
+     /// `01 WS-LITERALS` (`cbl/COACTUPC.cbl:532`, WORKING-STORAGE), 234 bytes.
+     pub ws_literals: ws_literals::WsLiterals,
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index 8599ccd..f059f25 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -45,9 +45,9 @@ cobol_record::unit! {
+ }
+ 
+ cobol_record::unit! {
+-    /// The unit of `XREF-ACCT-ID`: `CC-ACCT-ID-N`, `ACCT-ID`, `XREF-ACCT-ID`,
+-    /// `CDEMO-ACCT-ID`, `ACUP-OLD-ACCT-ID` here, and 23 more item(s) in the
+-    /// estate; 34 link(s) in all.
++    /// The unit of `XREF-ACCT-ID`: `ACCT-UPDATE-ID`, `CC-ACCT-ID-N`, `ACCT-ID`,
++    /// `XREF-ACCT-ID`, `CDEMO-ACCT-ID`, `ACUP-OLD-ACCT-ID` here, and 23 more
++    /// item(s) in the estate; 35 link(s) in all.
+     pub struct XrefAcctId;
+ }
+ 
+@@ -90,12 +90,6 @@ cobol_record::unit! {
+     pub struct WsCurdateMm;
+ }
+ 
+-cobol_record::unit! {
+-    /// The unit of `ACCT-UPDATE-ID`: `ACCT-UPDATE-ID`, `ACUP-NEW-ACCT-ID` here;
+-    /// 1 link(s) in all.
+-    pub struct AcctUpdateId;
+-}
+-
+ cobol_record::unit! {
+     /// The unit of `ACUP-NEW-CASH-CREDIT-LIMIT-N`: `ACCT-UPDATE-CASH-CREDIT-
+     /// LIMIT`, `ACUP-NEW-CASH-CREDIT-LIMIT-N` here; 1 link(s) in all.
+@@ -380,16 +374,6 @@ impl records::ws_this_progcommarea::WsThisProgcommarea {
+         self.set_acup_old_cust_ssn(&value.0)
+     }
+ 
+-    /// `ACUP-NEW-ACCT-ID` as a [`AcctUpdateId`].
+-    pub fn acup_new_acct_id_unit(&self) -> Result<AcctUpdateId, RecordError> {
+-        self.acup_new_acct_id().map(AcctUpdateId)
+-    }
+-
+-    /// `MOVE value TO ACUP-NEW-ACCT-ID`, a value of its class.
+-    pub fn set_acup_new_acct_id_unit(&mut self, value: &AcctUpdateId) {
+-        self.set_acup_new_acct_id(&value.0)
+-    }
+-
+     /// `ACUP-NEW-CASH-CREDIT-LIMIT-N` as a [`AcupNewCashCreditLimitN`].
+     pub fn acup_new_cash_credit_limit_n_unit(
+         &self,
+@@ -474,83 +458,17 @@ impl records::ws_this_progcommarea::WsThisProgcommarea {
+     }
+ }
+ 
+-impl records::cc_work_areas::CcWorkAreas {
+-    /// `CC-ACCT-ID-N` as a [`XrefAcctId`].
+-    pub fn cc_acct_id_n_unit(&self) -> Result<XrefAcctId, RecordError> {
+-        self.cc_acct_id_n().map(XrefAcctId)
+-    }
+-
+-    /// `MOVE value TO CC-ACCT-ID-N`, a value of its class.
+-    pub fn set_cc_acct_id_n_unit(&mut self, value: &XrefAcctId) {
+-        self.set_cc_acct_id_n(&value.0)
+-    }
+-
+-    /// `CC-CARD-NUM-N` as a [`CcCardNumN`].
+-    pub fn cc_card_num_n_unit(&self) -> Result<CcCardNumN, RecordError> {
+-        self.cc_card_num_n().map(CcCardNumN)
+-    }
+-
+-    /// `MOVE value TO CC-CARD-NUM-N`, a value of its class.
+-    pub fn set_cc_card_num_n_unit(&mut self, value: &CcCardNumN) {
+-        self.set_cc_card_num_n(&value.0)
+-    }
+-}
+-
+-impl records::card_xref_record::CardXrefRecord {
+-    /// `XREF-ACCT-ID` as a [`XrefAcctId`].
+-    pub fn xref_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
+-        self.xref_acct_id().map(XrefAcctId)
+-    }
+-
+-    /// `MOVE value TO XREF-ACCT-ID`, a value of its class.
+-    pub fn set_xref_acct_id_unit(&mut self, value: &XrefAcctId) {
+-        self.set_xref_acct_id(&value.0)
+-    }
+-
+-    /// `XREF-CUST-ID` as a [`XrefCustId`].
+-    pub fn xref_cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
+-        self.xref_cust_id().map(XrefCustId)
+-    }
+-
+-    /// `MOVE value TO XREF-CUST-ID`, a value of its class.
+-    pub fn set_xref_cust_id_unit(&mut self, value: &XrefCustId) {
+-        self.set_xref_cust_id(&value.0)
+-    }
+-}
+-
+-impl records::carddemo_commarea::CarddemoCommarea {
+-    /// `CDEMO-ACCT-ID` as a [`XrefAcctId`].
+-    pub fn cdemo_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
+-        self.cdemo_acct_id().map(XrefAcctId)
+-    }
+-
+-    /// `MOVE value TO CDEMO-ACCT-ID`, a value of its class.
+-    pub fn set_cdemo_acct_id_unit(&mut self, value: &XrefAcctId) {
+-        self.set_cdemo_acct_id(&value.0)
+-    }
+-
+-    /// `CDEMO-CUST-ID` as a [`XrefCustId`].
+-    pub fn cdemo_cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
+-        self.cdemo_cust_id().map(XrefCustId)
+-    }
+-
+-    /// `MOVE value TO CDEMO-CUST-ID`, a value of its class.
+-    pub fn set_cdemo_cust_id_unit(&mut self, value: &XrefCustId) {
+-        self.set_cdemo_cust_id(&value.0)
+-    }
+-
+-    /// `CDEMO-CARD-NUM` as a [`CcCardNumN`].
+-    pub fn cdemo_card_num_unit(&self) -> Result<CcCardNumN, RecordError> {
+-        self.cdemo_card_num().map(CcCardNumN)
++impl records::ws_misc_storage::WsMiscStorage {
++    /// `ACCT-UPDATE-ID` as a [`XrefAcctId`].
++    pub fn acct_update_id_unit(&self) -> Result<XrefAcctId, RecordError> {
++        self.acct_update_id().map(XrefAcctId)
+     }
+ 
+-    /// `MOVE value TO CDEMO-CARD-NUM`, a value of its class.
+-    pub fn set_cdemo_card_num_unit(&mut self, value: &CcCardNumN) {
+-        self.set_cdemo_card_num(&value.0)
++    /// `MOVE value TO ACCT-UPDATE-ID`, a value of its class.
++    pub fn set_acct_update_id_unit(&mut self, value: &XrefAcctId) {
++        self.set_acct_update_id(&value.0)
+     }
+-}
+ 
+-impl records::ws_misc_storage::WsMiscStorage {
+     /// `WS-CARD-RID-CUST-ID` as a [`XrefCustId`].
+     pub fn ws_card_rid_cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
+         self.ws_card_rid_cust_id().map(XrefCustId)
+@@ -561,16 +479,6 @@ impl records::ws_misc_storage::WsMiscStorage {
+         self.set_ws_card_rid_cust_id(&value.0)
+     }
+ 
+-    /// `ACCT-UPDATE-ID` as a [`AcctUpdateId`].
+-    pub fn acct_update_id_unit(&self) -> Result<AcctUpdateId, RecordError> {
+-        self.acct_update_id().map(AcctUpdateId)
+-    }
+-
+-    /// `MOVE value TO ACCT-UPDATE-ID`, a value of its class.
+-    pub fn set_acct_update_id_unit(&mut self, value: &AcctUpdateId) {
+-        self.set_acct_update_id(&value.0)
+-    }
+-
+     /// `ACCT-UPDATE-CASH-CREDIT-LIMIT` as a [`AcupNewCashCreditLimitN`].
+     pub fn acct_update_cash_credit_limit_unit(
+         &self,
+@@ -757,6 +665,82 @@ impl records::ws_misc_storage::WsMiscStorage {
+     }
+ }
+ 
++impl records::cc_work_areas::CcWorkAreas {
++    /// `CC-ACCT-ID-N` as a [`XrefAcctId`].
++    pub fn cc_acct_id_n_unit(&self) -> Result<XrefAcctId, RecordError> {
++        self.cc_acct_id_n().map(XrefAcctId)
++    }
++
++    /// `MOVE value TO CC-ACCT-ID-N`, a value of its class.
++    pub fn set_cc_acct_id_n_unit(&mut self, value: &XrefAcctId) {
++        self.set_cc_acct_id_n(&value.0)
++    }
++
++    /// `CC-CARD-NUM-N` as a [`CcCardNumN`].
++    pub fn cc_card_num_n_unit(&self) -> Result<CcCardNumN, RecordError> {
++        self.cc_card_num_n().map(CcCardNumN)
++    }
++
++    /// `MOVE value TO CC-CARD-NUM-N`, a value of its class.
++    pub fn set_cc_card_num_n_unit(&mut self, value: &CcCardNumN) {
++        self.set_cc_card_num_n(&value.0)
++    }
++}
++
++impl records::card_xref_record::CardXrefRecord {
++    /// `XREF-ACCT-ID` as a [`XrefAcctId`].
++    pub fn xref_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
++        self.xref_acct_id().map(XrefAcctId)
++    }
++
++    /// `MOVE value TO XREF-ACCT-ID`, a value of its class.
++    pub fn set_xref_acct_id_unit(&mut self, value: &XrefAcctId) {
++        self.set_xref_acct_id(&value.0)
++    }
++
++    /// `XREF-CUST-ID` as a [`XrefCustId`].
++    pub fn xref_cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
++        self.xref_cust_id().map(XrefCustId)
++    }
++
++    /// `MOVE value TO XREF-CUST-ID`, a value of its class.
++    pub fn set_xref_cust_id_unit(&mut self, value: &XrefCustId) {
++        self.set_xref_cust_id(&value.0)
++    }
++}
++
++impl records::carddemo_commarea::CarddemoCommarea {
++    /// `CDEMO-ACCT-ID` as a [`XrefAcctId`].
++    pub fn cdemo_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
++        self.cdemo_acct_id().map(XrefAcctId)
++    }
++
++    /// `MOVE value TO CDEMO-ACCT-ID`, a value of its class.
++    pub fn set_cdemo_acct_id_unit(&mut self, value: &XrefAcctId) {
++        self.set_cdemo_acct_id(&value.0)
++    }
++
++    /// `CDEMO-CUST-ID` as a [`XrefCustId`].
++    pub fn cdemo_cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
++        self.cdemo_cust_id().map(XrefCustId)
++    }
++
++    /// `MOVE value TO CDEMO-CUST-ID`, a value of its class.
++    pub fn set_cdemo_cust_id_unit(&mut self, value: &XrefCustId) {
++        self.set_cdemo_cust_id(&value.0)
++    }
++
++    /// `CDEMO-CARD-NUM` as a [`CcCardNumN`].
++    pub fn cdemo_card_num_unit(&self) -> Result<CcCardNumN, RecordError> {
++        self.cdemo_card_num().map(CcCardNumN)
++    }
++
++    /// `MOVE value TO CDEMO-CARD-NUM`, a value of its class.
++    pub fn set_cdemo_card_num_unit(&mut self, value: &CcCardNumN) {
++        self.set_cdemo_card_num(&value.0)
++    }
++}
++
+ impl records::customer_record::CustomerRecord {
+     /// `CUST-ID` as a [`XrefCustId`].
+     pub fn cust_id_unit(&self) -> Result<XrefCustId, RecordError> {
 diff --git a/src/lib.rs b/src/lib.rs
-index 71b1f65..2591797 100644
+index 71b1f65..8f25d13 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -2642,6 +2642,7 @@ impl Program<'_> {
+@@ -27,7 +27,6 @@ use cobol_record::Stored;
+ use codes::{AREA_CODES, STATES, STATE_ZIPS};
+ use generated::records::cactupao::Cactupao;
+ use generated::records::carddemo_commarea::CarddemoCommarea;
+-use generated::records::ws_misc_storage::LAYOUT;
+ use generated::records::ws_this_progcommarea::WsThisProgcommarea as Kept;
+ use generated::storage::Storage;
+ use screen::{
+@@ -2117,7 +2116,7 @@ impl Program<'_> {
+     ///            OR   WS-EDIT-US-PHONE-NUMA EQUAL LOW-VALUES)
+     ///            AND (WS-EDIT-US-PHONE-NUMB EQUAL SPACES
+     ///            OR   WS-EDIT-US-PHONE-NUMB EQUAL LOW-VALUES)
+-    ///            AND (WS-EDIT-US-PHONE-NUMA EQUAL SPACES
++    ///            AND (WS-EDIT-US-PHONE-NUMC EQUAL SPACES
+     ///            OR   WS-EDIT-US-PHONE-NUMC EQUAL LOW-VALUES)
+     ///                 SET WS-EDIT-US-PHONE-IS-VALID TO TRUE
+     ///                 GO TO EDIT-US-PHONE-EXIT
+@@ -2129,13 +2128,10 @@ impl Program<'_> {
+     fn p1260_edit_us_phone_num(&mut self) -> Result<(), Leave> {
+         let m = &mut self.s.ws_misc_storage;
+         m.set_ws_edit_us_phone_num_flgs(b"000");
+-        // A telephone number need not be given. (The third test reads the area
+-        // code for spaces where it means the line number: a line number of spaces
+-        // is not taken for none, but 1100 makes those low-values.)
+-        let area = m.ws_edit_us_phone_numa();
+-        if blank(area)
++        // A telephone number need not be given.
++        if blank(m.ws_edit_us_phone_numa())
+             && blank(m.ws_edit_us_phone_numb())
+-            && (area == b"   " || m.ws_edit_us_phone_numc() == [0; 4])
++            && blank(m.ws_edit_us_phone_numc())
+         {
+             m.set_ws_edit_us_phone_num_flgs(&VALID.repeat(3));
+             return Ok(());
+@@ -2416,18 +2412,19 @@ impl Program<'_> {
+     ///            IF FLG-EDIT-US-SSN-PART1-ISVALID
+     ///               MOVE ACUP-NEW-CUST-SSN-1   TO WS-EDIT-US-SSN-PART1
+     ///               IF INVALID-SSN-PART1
+-    ///               SET INPUT-ERROR            TO TRUE
+-    ///               SET FLG-EDIT-US-SSN-PART1-NOT-OK
++    ///                  SET INPUT-ERROR         TO TRUE
++    ///                  SET FLG-EDIT-US-SSN-PART1-NOT-OK
+     ///                                  TO TRUE
+-    ///               IF WS-RETURN-MSG-OFF
+-    ///                  STRING
+-    ///                    FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
+-    ///                    ': should not be 000, 666, or between 900 and 999'
+-    ///                    DELIMITED BY SIZE
+-    ///                    INTO WS-RETURN-MSG
+-    ///                  END-STRING
+-    ///               ELSE
+-    ///                 CONTINUE
++    ///                  IF WS-RETURN-MSG-OFF
++    ///                     STRING
++    ///                       FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)
++    ///                       ': should not be 000, 666, or between 900 and 999'
++    ///                       DELIMITED BY SIZE
++    ///                       INTO WS-RETURN-MSG
++    ///                     END-STRING
++    ///                  ELSE
++    ///                    CONTINUE
++    ///                  END-IF
+     ///               END-IF
+     ///            END-IF
+     ///
+@@ -2459,19 +2456,16 @@ impl Program<'_> {
+         let new = self.s.ws_this_progcommarea.clone();
+         let ok = self.edit_number(b"SSN: First 3 chars", new.acup_new_cust_ssn_1())?;
+         self.s.ws_misc_storage.set_ws_edit_us_ssn_part1_flgs(&ok);
+-        // An END-IF is missing: the other two parts are looked at only if the
+-        // first is a number.
+-        if ok != VALID {
+-            return Ok(());
+-        }
+-        let m = &mut self.s.ws_misc_storage;
+-        m.set_ws_edit_us_ssn_part1(new.acup_new_cust_ssn_1());
+-        if matches!(
+-            m.ws_edit_us_ssn_part1_n_stored().whole(),
+-            0 | 666 | 900..=999
+-        ) {
+-            m.set_ws_edit_us_ssn_part1_flgs(WRONG);
+-            self.refuse(b": should not be 000, 666, or between 900 and 999");
++        if ok == VALID {
++            let m = &mut self.s.ws_misc_storage;
++            m.set_ws_edit_us_ssn_part1(new.acup_new_cust_ssn_1());
++            if matches!(
++                m.ws_edit_us_ssn_part1_n_stored().whole(),
++                0 | 666 | 900..=999
++            ) {
++                m.set_ws_edit_us_ssn_part1_flgs(WRONG);
++                self.refuse(b": should not be 000, 666, or between 900 and 999");
++            }
+         }
+         let ok = self.edit_number(b"SSN 4th & 5th chars", new.acup_new_cust_ssn_2())?;
+         self.s.ws_misc_storage.set_ws_edit_us_ssn_part2_flgs(&ok);
+@@ -2612,7 +2606,11 @@ impl Program<'_> {
+     ///                      PERFORM 9000-READ-ACCT
+     ///                         THRU 9000-READ-ACCT-EXIT
+     ///                      IF FOUND-CUST-IN-MASTER
+-    ///                         SET ACUP-SHOW-DETAILS    TO TRUE
++    ///                         SET ACUP-SHOW-DETAILS        TO TRUE
++    ///                      ELSE
++    ///                         IF NOT ACUP-DETAILS-NOT-FETCHED
++    ///                            SET ACUP-DETAILS-NOT-FETCHED TO TRUE
++    ///                         END-IF
+     ///                      END-IF
+     ///                  END-IF
+     ///       ******************************************************************
+@@ -2642,6 +2640,7 @@ impl Program<'_> {
      ///                     THRU 9600-WRITE-PROCESSING-EXIT
      ///                  EVALUATE TRUE
      ///                     WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE
@@ -697,6 +3840,15 @@ index 71b1f65..2591797 100644
      ///                          SET ACUP-CHANGES-OKAYED-LOCK-ERROR TO TRUE
      ///                     WHEN LOCKED-BUT-UPDATE-FAILED
      ///                        SET ACUP-CHANGES-OKAYED-BUT-FAILED TO TRUE
+@@ -2686,6 +2685,8 @@ impl Program<'_> {
+                 self.p9000_read_acct()?;
+                 if self.s.ws_misc_storage.ws_cust_master_read_flag() == b"1" {
+                     self.set_action(b'S');
++                } else if !self.not_fetched() {
++                    self.set_action(0);
+                 }
+             }
+             return Ok(());
 @@ -2699,9 +2700,8 @@ impl Program<'_> {
              b'E' => {}
              b'N' if key == b"PFK05" => {
@@ -709,7 +3861,107 @@ index 71b1f65..2591797 100644
                      b'L'
                  } else if self.returned(NOT_UPDATED) {
                      b'F'
-@@ -4463,6 +4463,8 @@ impl Program<'_> {
+@@ -3820,8 +3820,14 @@ impl Program<'_> {
+     ///                                          ACSCITYA OF CACTUPAI
+     ///                                          ACSSTTEA OF CACTUPAI
+     ///                                          ACSZIPCA OF CACTUPAI
+-    ///       *Since most of the edits are USA specific protected country
+-    ///            MOVE DFHBMPRF              TO ACSCTRYA OF CACTUPAI
++    ///       *Since most of the edits are USA specific protected country,
++    ///       *unless the edits refuse it
++    ///            IF FLG-COUNTRY-NOT-OK
++    ///            OR FLG-COUNTRY-BLANK
++    ///               MOVE DFHBMFSE           TO ACSCTRYA OF CACTUPAI
++    ///            ELSE
++    ///               MOVE DFHBMPRF           TO ACSCTRYA OF CACTUPAI
++    ///            END-IF
+     ///
+     ///            MOVE DFHBMFSE              TO ACSPH1AA OF CACTUPAI
+     ///                                          ACSPH1BA OF CACTUPAI
+@@ -3841,6 +3847,10 @@ impl Program<'_> {
+         for attribute in OPENED {
+             attribute(&mut self.s.cactupai, DFHBMFSE);
+         }
++        // The country is for the USA, unless the edits refuse it.
++        if [WRONG, BLANK].contains(&self.s.ws_misc_storage.ws_edit_country_flgs()) {
++            self.s.cactupai.set_acsctrya(DFHBMFSE);
++        }
+         Ok(())
+     }
+ 
+@@ -3922,6 +3932,7 @@ impl Program<'_> {
+     ///        9000-READ-ACCT.
+     ///
+     ///            INITIALIZE ACUP-OLD-DETAILS
++    ///                       WS-FILE-READ-FLAGS
+     ///
+     ///            SET  WS-NO-INFO-MESSAGE      TO TRUE
+     ///
+@@ -3938,7 +3949,7 @@ impl Program<'_> {
+     ///            PERFORM 9300-GETACCTDATA-BYACCT
+     ///               THRU 9300-GETACCTDATA-BYACCT-EXIT
+     ///
+-    ///            IF DID-NOT-FIND-ACCT-IN-ACCTDAT
++    ///            IF FLG-ACCTFILTER-NOT-OK
+     ///               GO TO 9000-READ-ACCT-EXIT
+     ///            END-IF
+     ///
+@@ -3947,7 +3958,7 @@ impl Program<'_> {
+     ///            PERFORM 9400-GETCUSTDATA-BYCUST
+     ///               THRU 9400-GETCUSTDATA-BYCUST-EXIT
+     ///
+-    ///            IF DID-NOT-FIND-CUST-IN-CUSTDAT
++    ///            IF FLG-CUSTFILTER-NOT-OK
+     ///               GO TO 9000-READ-ACCT-EXIT
+     ///            END-IF
+     ///
+@@ -3963,6 +3974,8 @@ impl Program<'_> {
+         old.set_acup_old_details(b" "); // all of its items are alphanumeric
+         old.set_acup_old_acct_id(&acct);
+         let m = &mut self.s.ws_misc_storage;
++        m.set_ws_account_master_read_flag(b" ");
++        m.set_ws_cust_master_read_flag(b" ");
+         m.set_ws_info_msg(b" ");
+         m.set_ws_card_rid_acct_id(&acct);
+         self.p9200_getcardxref_byacct()?;
+@@ -3970,12 +3983,16 @@ impl Program<'_> {
+             return Ok(());
+         }
+         self.p9300_getacctdata_byacct()?;
+-        // DID-NOT-FIND-ACCT-IN-ACCTDAT and DID-NOT-FIND-CUST-IN-CUSTDAT are never
+-        // set: what the record areas hold is kept as the old values, read or not.
++        if self.acct_flag() == b"0" {
++            return Ok(());
++        }
+         self.s
+             .ws_misc_storage
+             .move_ws_card_rid_cust_id(&mut self.s.carddemo_commarea.cdemo_cust_id_stored());
+         self.p9400_getcustdata_bycust()?;
++        if self.s.ws_misc_storage.ws_edit_cust_flag() == b"0" {
++            return Ok(());
++        }
+         self.p9500_store_fetched_data()
+     }
+ 
+@@ -4352,7 +4369,7 @@ impl Program<'_> {
+     ///
+     ///       *    Read the account file for update
+     ///
+-    ///            MOVE CC-ACCT-ID              TO WS-CARD-RID-ACCT-ID
++    ///            MOVE ACUP-OLD-ACCT-ID-X      TO WS-CARD-RID-ACCT-ID-X
+     ///
+     ///            EXEC CICS READ
+     ///                 FILE      (LIT-ACCTFILENAME)
+@@ -4420,7 +4437,7 @@ impl Program<'_> {
+     ///       ******************************************************************
+     ///       *    Account Master data
+     ///       ******************************************************************
+-    ///            MOVE ACUP-NEW-ACCT-ID         TO ACCT-UPDATE-ID
++    ///            MOVE ACUP-OLD-ACCT-ID         TO ACCT-UPDATE-ID
+     ///       * Active Status
+     ///            MOVE ACUP-NEW-ACTIVE-STATUS   TO ACCT-UPDATE-ACTIVE-STATUS
+     ///       * Current Balance
+@@ -4463,6 +4480,8 @@ impl Program<'_> {
      ///                                        INTO ACCT-UPDATE-REISSUE-DATE
      ///       * Account Group
      ///            MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID
@@ -718,7 +3970,16 @@ index 71b1f65..2591797 100644
      ///
      ///       ******************************************************************
      ///       *    Customer data
-@@ -4597,8 +4599,7 @@ impl Program<'_> {
+@@ -4570,7 +4589,7 @@ impl Program<'_> {
+         let acct_file = self.s.ws_literals.lit_acctfilename().to_vec();
+         let cust_file = self.s.ws_literals.lit_custfilename().to_vec();
+         let m = &mut self.s.ws_misc_storage;
+-        m.set_ws_card_rid_acct_id(&number(self.s.cc_work_areas.cc_acct_id()));
++        m.set_ws_card_rid_acct_id_x(self.s.ws_this_progcommarea.acup_old_acct_id_x());
+         let rid = m.ws_card_rid_acct_id_x().to_vec();
+         let into = self.s.account_record.as_bytes_mut();
+         let resp = self.cics.read(&acct_file, &rid, into, true);
+@@ -4597,11 +4616,10 @@ impl Program<'_> {
          }
  
          // INITIALIZE leaves a record's FILLER as it was, and every other field is
@@ -727,8 +3988,12 @@ index 71b1f65..2591797 100644
 +        // set here.
          let new = &mut self.s.ws_this_progcommarea;
          let m = &mut self.s.ws_misc_storage;
-         m.move_acct_update_id(&mut new.acup_new_acct_id_stored());
-@@ -4622,6 +4623,7 @@ impl Program<'_> {
+-        m.move_acct_update_id(&mut new.acup_new_acct_id_stored());
++        m.move_acct_update_id(&mut new.acup_old_acct_id_stored());
+         m.set_acct_update_active_status(new.acup_new_active_status());
+         let mut amount = new.acup_new_curr_bal_n_stored();
+         m.move_acct_update_curr_bal(&mut amount);
+@@ -4622,6 +4640,7 @@ impl Program<'_> {
          m.set_acct_update_expiraion_date(&dashed(new.acup_new_expiraion_date()));
          m.set_acct_update_reissue_date(&dashed(new.acup_new_reissue_date()));
          m.set_acct_update_group_id(new.acup_new_group_id());
@@ -736,3 +4001,58 @@ index 71b1f65..2591797 100644
  
          m.move_cust_update_id(&mut new.acup_new_cust_id_stored());
          m.set_cust_update_first_name(new.acup_new_cust_first_name());
+@@ -5322,9 +5341,10 @@ impl Program<'_> {
+     ///       ******************************************************************
+     ///            INITIALIZE WS-DATE-VALIDATION-RESULT
+     ///            MOVE 'YYYYMMDD'                   TO WS-DATE-FORMAT
++    ///            MOVE WS-EDIT-DATE-CCYYMMDD        TO WS-DATE-TO-CHECK
+     ///
+     /// 005100     CALL 'CSUTLDTC'
+-    ///            USING WS-EDIT-DATE-CCYYMMDD
++    ///            USING WS-DATE-TO-CHECK
+     ///                , WS-DATE-FORMAT
+     ///                , WS-DATE-VALIDATION-RESULT
+     ///
+@@ -5345,7 +5365,7 @@ impl Program<'_> {
+     ///                 DELIMITED BY SIZE
+     ///                INTO WS-RETURN-MSG
+     ///               END-IF
+-    ///               GO TO EDIT-DATE-LE-EXIT
++    ///               GO TO EDIT-DATE-CCYYMMDD-EXIT
+     ///            END-IF
+     ///
+     ///            IF NOT INPUT-ERROR
+@@ -5358,17 +5378,10 @@ impl Program<'_> {
+         m.set_ws_date_validation_result(b" ");
+         // INITIALIZE leaves FILLER as it was, and CSUTLDTC writes all of it.
+         m.set_ws_date_format(b"YYYYMMDD");
+-        // CSUTLDTC takes ten bytes for the date and its picture, and gets eight:
+-        // it reads on into what follows them.
+-        let from = |item: &str| {
+-            let at = LAYOUT
+-                .spec(item)
+-                .expect("an item of WS-MISC-STORAGE")
+-                .offset;
+-            cobol_cics::passed::<10>(&m.as_bytes()[at..at + 10])
+-        };
+-        let mut date = from("WS-EDIT-DATE-CCYYMMDD");
+-        let mut picture = from("WS-DATE-FORMAT");
++        let date = m.ws_edit_date_ccyymmdd().to_vec();
++        m.set_ws_date_to_check(&date);
++        let mut date = cobol_cics::passed::<10>(m.ws_date_to_check());
++        let mut picture = cobol_cics::passed::<10>(m.ws_date_format());
+         let mut result = cobol_cics::passed::<80>(m.ws_date_validation_result());
+         csutldtc::call(
+             self.cics,
+@@ -5387,9 +5400,9 @@ impl Program<'_> {
+             ]
+             .concat();
+             self.refuse(&message);
++            self.s.ws_misc_storage.set_ws_edit_date_flgs(b"000");
++            return Ok(());
+         }
+-        // The flags the error set are undone: EDIT-DATE-LE-EXIT, where its GO TO
+-        // goes, ends with SET WS-EDIT-DATE-IS-VALID.
+         self.s
+             .ws_misc_storage
+             .set_ws_edit_date_flgs(&VALID.repeat(3));

@@ -1,0 +1,39 @@
+{
+ "program": "DELACC",
+ "why": "When the account could not be read, the record of the abend was filled in and never handed to ABNDPROC, which keeps them. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "DELACC.cbl",
+   "line": 309,
+   "end": 309,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "DELACC.cbl",
+   "line": 329,
+   "end": 332,
+   "before": "                     ABND-RESPCODE DELIMITED BY SIZE,\n                     ' RESP2=' DELIMITED BY SIZE\n                     INTO ABND-FREEFORM\n              END-STRING",
+   "after": "                     ABND-RESPCODE DELIMITED BY SIZE,\n                     ' RESP2=' DELIMITED BY SIZE,\n                     ABND-RESP2CODE DELIMITED BY SIZE\n                     INTO ABND-FREEFORM\n              END-STRING\n\n              EXEC CICS LINK PROGRAM(WS-ABEND-PGM)\n                        COMMAREA(ABNDINFO-REC)\n              END-EXEC"
+  },
+  {
+   "file": "DELACC.cbl",
+   "line": 579,
+   "end": 579,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "never": [
+  {
+   "why": "It abends without a record of it.",
+   "after": "^SQL SELECT .*sqlcode=-",
+   "then": "^ABEND abcode=\"HRAC\"",
+   "unless": "^LINK program=ABNDPROC"
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

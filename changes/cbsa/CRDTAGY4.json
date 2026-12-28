@@ -1,0 +1,13 @@
+{
+  "program": "CRDTAGY4",
+  "rule": null,
+  "cite": null,
+  "why": "Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "CRDTAGY4.patch.json",
+  "patch_sha256": "08e453aa8b7e659d8dbc87b4e8cb9c1bf15e69d55f747e0103a55f4330464502",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "08e453aa8b7e659d8dbc87b4e8cb9c1bf15e69d55f747e0103a55f4330464502"
+  }
+}

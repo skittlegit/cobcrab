@@ -1,0 +1,20 @@
+{
+ "program": "UPDCUST",
+ "why": "Only nine letters of the title were compared, so any word that begins with Professor would do; ten are now.",
+ "edits": [
+  {
+   "file": "UPDCUST.cbl",
+   "line": 117,
+   "end": 117,
+   "before": "       01 WS-UNSTR-TITLE               PIC X(9)  VALUE ' '.",
+   "after": "       01 WS-UNSTR-TITLE               PIC X(10) VALUE ' '."
+  }
+ ],
+ "never": [
+  {
+   "why": "It takes a word that only begins with Professor for a title.",
+   "after": "^task \\d+ \\S+ UPDCUST .*commarea=\"(\\\\x..|.){20}Professor[^ \"\\\\]",
+   "then": "^READ "
+  }
+ ]
+}

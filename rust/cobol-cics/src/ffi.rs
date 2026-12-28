@@ -826,12 +826,23 @@ pub unsafe extern "C" fn DSNTIAC(
     _eib: *const u8,
     _commarea: *const u8,
     _sqlca: *const u8,
-    _message: *mut u8,
+    message: *mut u8,
     lrecl: *const [u8; 4],
 ) -> i32 {
     let mut guard = STATE.lock().unwrap();
     let state = guard.as_mut().expect("CICSNEXT runs first");
-    state.cics.dsntiac(*lrecl)
+    // The area starts with its length, a halfword, without these two bytes.
+    let length = i16::from_be_bytes([*message, *message.add(1)]);
+    let code = state.cics.dsntiac(*lrecl, length.into());
+    if code == 0 {
+        let length = length as usize;
+        let area = std::slice::from_raw_parts_mut(message.add(2), length);
+        let text = state.cics.dsntiac_text();
+        let shown = text.len().min(length);
+        area.fill(b' ');
+        area[..shown].copy_from_slice(&text[..shown]);
+    }
+    code
 }
 
 /// A statement of `SQL.TAB`, a line each, tab-separated: the id, the

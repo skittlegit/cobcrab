@@ -1,0 +1,17 @@
+{
+ "program": "CRDTAGY4",
+ "why": "Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "CRDTAGY4.cbl",
+   "line": 159,
+   "end": 159,
+   "before": "                       WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                       WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
+}

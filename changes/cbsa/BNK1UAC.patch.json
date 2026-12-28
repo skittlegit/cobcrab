@@ -1,13 +1,83 @@
 {
  "program": "BNK1UAC",
- "why": "The check of the next statement's date looked at the ends of the months twice and never at the range of day and month, as the one of the last statement's date does. The first of the two now does.",
+ "why": "The check of the next statement's date looked at the ends of the months twice and never at the range of day and month, as the one of the last statement's date does. The first of the two now does. The commarea it returned lacked the pointer at the end of DFHCOMMAREA, which the next task sets and hands to INQACC: that wrote and read past its end. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 134,
+   "end": 134,
+   "before": "          03 WS-COMM-SUCCESS           PIC X.",
+   "after": "          03 WS-COMM-SUCCESS           PIC X.\n          03 WS-COMM-PCB1-POINTER      POINTER."
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 298,
+   "end": 298,
+   "before": "              LENGTH(99)",
+   "after": "              LENGTH(LENGTH OF WS-COMM-AREA)"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 329,
+   "end": 329,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 453,
+   "end": 453,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
   {
    "file": "BNK1UAC.cbl",
    "line": 733,
    "end": 743,
    "before": "           IF (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 9) OR\n           (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 4) OR\n           (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 6) OR\n           (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 11) OR\n           (WS-NSTMTDDI > 29 AND WS-NSTMTMMI = 2)\n              MOVE 'Incorrect date for NEXT STATEMENT.      '\n                 TO MESSAGEO\n              MOVE 'N' TO VALID-DATA-SW\n           END-IF.\n\n           IF (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 9) OR",
    "after": "           IF VALID-DATA AND (WS-NSTMTDDI > 31 OR\n           WS-NSTMTDDI = 0 OR\n           WS-NSTMTMMI > 12 OR\n           WS-NSTMTMMI = 0)\n\n              MOVE 'Incorrect date for NEXT STATEMENT.      '\n                 TO MESSAGEO\n              MOVE 'N' TO VALID-DATA-SW\n           END-IF.\n\n           IF (WS-NSTMTDDI = 31 AND WS-NSTMTMMI = 9) OR"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 801,
+   "end": 801,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 988,
+   "end": 988,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 1110,
+   "end": 1110,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 1187,
+   "end": 1187,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 1264,
+   "end": 1264,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1UAC.cbl",
+   "line": 1343,
+   "end": 1343,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
   }
  ],
  "never": [
@@ -15,6 +85,16 @@
    "why": "It takes a next statement date that is none.",
    "after": "typed.* (NSTMTMM=\"(00|1[3-9]|[2-9]\\d)\"|NSTMTDD=\"(00|3[2-9]|[4-9]\\d)\")",
    "then": "^LINK program=UPDACC"
+  }
+ ],
+ "check": [
+  {
+   "file": "abend.check.py",
+   "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+  },
+  {
+   "file": "BNK1UAC.check.py",
+   "sha256": "e19608040bce6a376f8f92eb987d728eb249c0ae1783fb0108a8c042f2e0b0fb"
   }
  ]
 }

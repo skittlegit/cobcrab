@@ -1,6 +1,6 @@
 {
  "program": "COACTUPC",
- "why": "ACCT-UPDATE-RECORD had no zip code, so the account's group id was written over the zip code and the group id lost. The patch adds the item and moves the record's zip code to it. A customer record that could not be locked was taken for a saved change; it is now a lock error, as for the account.",
+ "why": "ACCT-UPDATE-RECORD had no zip code, so the account's group id was written over the zip code and the group id lost. The patch adds the item and moves the record's zip code to it. A customer record that could not be locked was taken for a saved change; it is now a lock error, as for the account. The tests for an account or a customer that could not be read looked at messages that nothing sets, so the program went on with a record it did not have, and F12 showed empty details as if they were the account's; it now looks at the flags of the reads and asks for an account again. It saves the account it read, not the number that comes back from the screen. The second and third part of the social security number are checked although the first is wrong (an END-IF was missing). The field of the country opens when the check refuses the country. CSUTLDTC, which reads ten bytes for a date and for its form, was passed eight, and read on into the next item; it gets ten. Two more that no run shows: the test for no telephone number looked at the area code twice and not at the line number; and a date that CSUTLDTC refuses was marked valid again on the way out.",
  "edits": [
   {
    "file": "COACTUPC.cbl",
@@ -18,10 +18,24 @@
   },
   {
    "file": "COACTUPC.cbl",
-   "line": 4002,
-   "end": 4002,
-   "before": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID",
-   "after": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID\n      * Zip code, which the screen does not have\n           MOVE ACCT-ADDR-ZIP            TO ACCT-UPDATE-ADDR-ZIP"
+   "line": 2238,
+   "end": 2239,
+   "before": "           AND (WS-EDIT-US-PHONE-NUMA EQUAL SPACES\n           OR   WS-EDIT-US-PHONE-NUMC EQUAL LOW-VALUES)",
+   "after": "           AND (WS-EDIT-US-PHONE-NUMC EQUAL SPACES\n           OR   WS-EDIT-US-PHONE-NUMC EQUAL LOW-VALUES)"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 2450,
+   "end": 2464,
+   "before": "              IF INVALID-SSN-PART1\n              SET INPUT-ERROR            TO TRUE\n              SET FLG-EDIT-US-SSN-PART1-NOT-OK\n                                 TO TRUE\n              IF WS-RETURN-MSG-OFF\n                 STRING\n                   FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)\n                   ': should not be 000, 666, or between 900 and 999'\n                   DELIMITED BY SIZE\n                   INTO WS-RETURN-MSG\n                 END-STRING\n              ELSE\n                CONTINUE\n              END-IF\n           END-IF",
+   "after": "              IF INVALID-SSN-PART1\n                 SET INPUT-ERROR         TO TRUE\n                 SET FLG-EDIT-US-SSN-PART1-NOT-OK\n                                 TO TRUE\n                 IF WS-RETURN-MSG-OFF\n                    STRING\n                      FUNCTION TRIM(WS-EDIT-VARIABLE-NAME)\n                      ': should not be 000, 666, or between 900 and 999'\n                      DELIMITED BY SIZE\n                      INTO WS-RETURN-MSG\n                    END-STRING\n                 ELSE\n                   CONTINUE\n                 END-IF\n              END-IF\n           END-IF"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 2577,
+   "end": 2579,
+   "before": "                     IF FOUND-CUST-IN-MASTER\n                        SET ACUP-SHOW-DETAILS    TO TRUE\n                     END-IF",
+   "after": "                     IF FOUND-CUST-IN-MASTER\n                        SET ACUP-SHOW-DETAILS        TO TRUE\n                     ELSE\n                        IF NOT ACUP-DETAILS-NOT-FETCHED\n                           SET ACUP-DETAILS-NOT-FETCHED TO TRUE\n                        END-IF\n                     END-IF"
   },
   {
    "file": "COACTUPC.cbl",
@@ -29,6 +43,83 @@
    "end": 2607,
    "before": "                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE",
    "after": "                    WHEN COULD-NOT-LOCK-ACCT-FOR-UPDATE\n                    WHEN COULD-NOT-LOCK-CUST-FOR-UPDATE"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3546,
+   "end": 3547,
+   "before": "      *Since most of the edits are USA specific protected country\n           MOVE DFHBMPRF              TO ACSCTRYA OF CACTUPAI",
+   "after": "      *Since most of the edits are USA specific protected country,\n      *unless the edits refuse it\n           IF FLG-COUNTRY-NOT-OK\n           OR FLG-COUNTRY-BLANK\n              MOVE DFHBMFSE           TO ACSCTRYA OF CACTUPAI\n           ELSE\n              MOVE DFHBMPRF           TO ACSCTRYA OF CACTUPAI\n           END-IF"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3610,
+   "end": 3612,
+   "before": "           INITIALIZE ACUP-OLD-DETAILS\n\n           SET  WS-NO-INFO-MESSAGE      TO TRUE",
+   "after": "           INITIALIZE ACUP-OLD-DETAILS\n                      WS-FILE-READ-FLAGS\n\n           SET  WS-NO-INFO-MESSAGE      TO TRUE"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3627,
+   "end": 3627,
+   "before": "           IF DID-NOT-FIND-ACCT-IN-ACCTDAT",
+   "after": "           IF FLG-ACCTFILTER-NOT-OK"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3636,
+   "end": 3636,
+   "before": "           IF DID-NOT-FIND-CUST-IN-CUSTDAT",
+   "after": "           IF FLG-CUSTFILTER-NOT-OK"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3890,
+   "end": 3892,
+   "before": "      *    Read the account file for update\n\n           MOVE CC-ACCT-ID              TO WS-CARD-RID-ACCT-ID",
+   "after": "      *    Read the account file for update\n\n           MOVE ACUP-OLD-ACCT-ID-X      TO WS-CARD-RID-ACCT-ID-X"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 3960,
+   "end": 3960,
+   "before": "           MOVE ACUP-NEW-ACCT-ID         TO ACCT-UPDATE-ID",
+   "after": "           MOVE ACUP-OLD-ACCT-ID         TO ACCT-UPDATE-ID"
+  },
+  {
+   "file": "COACTUPC.cbl",
+   "line": 4002,
+   "end": 4002,
+   "before": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID",
+   "after": "           MOVE ACUP-NEW-GROUP-ID        TO ACCT-UPDATE-GROUP-ID\n      * Zip code, which the screen does not have\n           MOVE ACCT-ADDR-ZIP            TO ACCT-UPDATE-ADDR-ZIP"
+  },
+  {
+   "file": "CSUTLDPY.cpy",
+   "line": 291,
+   "end": 291,
+   "before": "           MOVE 'YYYYMMDD'                   TO WS-DATE-FORMAT",
+   "after": "           MOVE 'YYYYMMDD'                   TO WS-DATE-FORMAT\n           MOVE WS-EDIT-DATE-CCYYMMDD        TO WS-DATE-TO-CHECK"
+  },
+  {
+   "file": "CSUTLDPY.cpy",
+   "line": 294,
+   "end": 294,
+   "before": "           USING WS-EDIT-DATE-CCYYMMDD",
+   "after": "           USING WS-DATE-TO-CHECK"
+  },
+  {
+   "file": "CSUTLDPY.cpy",
+   "line": 315,
+   "end": 315,
+   "before": "              GO TO EDIT-DATE-LE-EXIT",
+   "after": "              GO TO EDIT-DATE-CCYYMMDD-EXIT"
+  },
+  {
+   "file": "CSUTLDWY.cpy",
+   "line": 58,
+   "end": 58,
+   "before": "          10 WS-DATE-FORMAT                        PIC X(08)",
+   "after": "          10 WS-DATE-TO-CHECK                      PIC X(10).\n          10 WS-DATE-FORMAT                        PIC X(10)"
   }
  ],
  "keeps": {
@@ -44,5 +135,9 @@
    "after": "^READ dataset=CUSTDAT .*update resp=(?!NORMAL)",
    "then": "^(SEND MAP .*Changes committed|RETURN .*commarea=\"(?:\\\\x..|[^\"\\\\]){160}C)"
   }
- ]
+ ],
+ "check": {
+  "file": "COACTUPC.check.py",
+  "sha256": "d7213ea83b39854a2fa32dd402789d94a2a036b17f031ad632e977ec87f0a2a2"
+ }
 }

@@ -1,7 +1,16 @@
 diff --git a/BRIEF.md b/BRIEF.md
-index e694f67..79e12e3 100644
+index e694f67..54cea66 100644
 --- a/BRIEF.md
 +++ b/BRIEF.md
+@@ -144,7 +144,7 @@ CALLs: CEEDAYS, CEELOCT.
+ | LILIAN | src/base/cobol_src/CRECUST.cbl:340 | WORKING-STORAGE | 4 | `s.lilian` |
+ | WS-CUSTOMER-AGE | src/base/cobol_src/CRECUST.cbl:342 | WORKING-STORAGE | 4 | `s.ws_customer_age` |
+ | CUSTOMER-CONTROL | src/base/cobol_src/CRECUST.cbl:344 | WORKING-STORAGE | 259 | `s.customer_control` |
+-| WS-UNSTR-TITLE | src/base/cobol_src/CRECUST.cbl:347 | WORKING-STORAGE | 9 | `s.ws_unstr_title` |
++| WS-UNSTR-TITLE | src/base/cobol_src/CRECUST.cbl:347 | WORKING-STORAGE | 10 | `s.ws_unstr_title` |
+ | WS-TITLE-VALID | src/base/cobol_src/CRECUST.cbl:348 | WORKING-STORAGE | 1 | `s.ws_title_valid` |
+ | DFHCOMMAREA | src/base/cobol_src/CRECUST.cbl:352 | LINKAGE | 261 | `s.dfhcommarea` |
+ 
 @@ -168,22 +168,22 @@ CALLs: CEEDAYS, CEELOCT.
  | UN010 | src/base/cobol_src/CRECUST.cbl:547-555 | `un010` |
  | UN999 | src/base/cobol_src/CRECUST.cbl:557-558 | `un999` |
@@ -41,16 +50,121 @@ index e694f67..79e12e3 100644
  | GLCV999 | src/base/cobol_src/CRECUST.cbl:1418-1419 | `glcv999` |
  | DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1422-1422 | `date_of_birth_check` |
  | DOBC010 | src/base/cobol_src/CRECUST.cbl:1423-1475 | `dobc010` |
-@@ -314,4 +314,4 @@ had when the row is not there, or the statement fails.
+@@ -308,10 +308,12 @@ had when the row is not there, or the statement fails.
+   modelled, and none is needed: every statement sets it.
+ - A program that ends its task commits, one that abends rolls back, and
+   SYNCPOINT does as it says; `self.cics` does all three.
+-- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length)`: the four bytes from the
+-  item the original passes as the length on, whatever the item's own size.
++- `CALL 'DSNTIAC'` is `self.cics.dsntiac(length, area)`: the four bytes from the
++  item the original passes as the length on, whatever the item's own size, and the
++  halfword the message area starts with. It gives the return code; if that is 0,
++  `self.cics.dsntiac_text()` is what the area then has.
+ - After a statement RETURN-CODE is 0, whatever it was before.
  
  | At | Statement | Reads | Sets |
  | --- | --- | --- | --- |
 -| src/base/cobol_src/CRECUST.cbl:1226 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
 +| src/base/cobol_src/CRECUST.cbl:1228 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
+diff --git a/src/generated/images/ws_unstr_title.bin b/src/generated/images/ws_unstr_title.bin
+index 7122684..f20b6c5 100644
+--- a/src/generated/images/ws_unstr_title.bin
++++ b/src/generated/images/ws_unstr_title.bin
+@@ -1 +1 @@
+-         
+\ No newline at end of file
++          
+\ No newline at end of file
+diff --git a/src/generated/records/ws_unstr_title.rs b/src/generated/records/ws_unstr_title.rs
+index c0ec80d..e22ece9 100644
+--- a/src/generated/records/ws_unstr_title.rs
++++ b/src/generated/records/ws_unstr_title.rs
+@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec};
+ pub const SPECS: [Spec; 1] = [Spec {
+     name: "WS-UNSTR-TITLE",
+     offset: 0,
+-    len: 9,
++    len: 10,
+     kind: Kind::Alnum,
+     views: &[],
+     line: 347,
+@@ -18,15 +18,15 @@ pub const SPECS: [Spec; 1] = [Spec {
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-UNSTR-TITLE",
+-    len: 9,
++    len: 10,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/CRECUST.cbl:347`), 9 bytes.
++/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/CRECUST.cbl:347`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsUnstrTitle {
+-    bytes: [u8; 9],
++    bytes: [u8; 10],
+ }
+ 
+ impl Default for WsUnstrTitle {
+@@ -36,11 +36,11 @@ impl Default for WsUnstrTitle {
+ }
+ 
+ impl WsUnstrTitle {
+-    pub const LEN: usize = 9;
++    pub const LEN: usize = 10;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 9] }
++        Self { bytes: [b' '; 10] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -67,7 +67,7 @@ impl WsUnstrTitle {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-UNSTR-TITLE` PIC X(9) (`src/base/cobol_src/CRECUST.cbl:347`).
++    /// `WS-UNSTR-TITLE` PIC X(10) (`src/base/cobol_src/CRECUST.cbl:347`).
+     pub fn ws_unstr_title(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index 1bf5bf4..7139b27 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -172,7 +172,7 @@ pub struct Storage {
+     pub ws_customer_age: ws_customer_age::WsCustomerAge,
+     /// `01 CUSTOMER-CONTROL` (`src/base/cobol_src/CRECUST.cbl:344`, WORKING-STORAGE), 259 bytes.
+     pub customer_control: customer_control::CustomerControl,
+-    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/CRECUST.cbl:347`, WORKING-STORAGE), 9 bytes.
++    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/CRECUST.cbl:347`, WORKING-STORAGE), 10 bytes.
+     pub ws_unstr_title: ws_unstr_title::WsUnstrTitle,
+     /// `01 WS-TITLE-VALID` (`src/base/cobol_src/CRECUST.cbl:348`, WORKING-STORAGE), 1 bytes.
+     pub ws_title_valid: ws_title_valid::WsTitleValid,
 diff --git a/src/lib.rs b/src/lib.rs
-index e6d592b..add4547 100644
+index e6d592b..cfa17fb 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
+@@ -80,6 +80,7 @@ pub struct Program<'a> {
+ 
+ /// Run CRECUST in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("CRECUST");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -328,8 +329,7 @@ impl Program<'_> {
+     fn p010(&mut self) -> Result<(), Leave> {
+         let name = self.s.dfhcommarea.comm_name();
+         let title = name.split(|&b| b == b' ').next().unwrap_or(name);
+-        // WS-UNSTR-TITLE has room for nine: Professors will do.
+-        if !TITLES.contains(&&title[..title.len().min(9)]) {
++        if !TITLES.contains(&&title[..title.len().min(10)]) {
+             self.failed(b"T");
+             return Err(Leave::Ended); // GOBACK
+         }
 @@ -737,11 +737,13 @@ impl Program<'_> {
      ///                     END-IF
      ///                  END-IF
@@ -96,6 +210,15 @@ index e6d592b..add4547 100644
                  }
                  continue;
              };
+@@ -1402,7 +1402,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
 @@ -1560,13 +1560,12 @@ impl Program<'_> {
      ///                END-EXEC
      ///

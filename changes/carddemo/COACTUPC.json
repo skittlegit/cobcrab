@@ -2,12 +2,12 @@
   "program": "COACTUPC",
   "rule": null,
   "cite": null,
-  "why": "Saving a change to an account writes its group id over its zip code and wipes the group id, by which the interest rate is looked up. And when the customer's record is locked, the program says the changes are committed though nothing is written. The patch writes both items where they belong and reports the lock.",
+  "why": "Saving a change to an account writes its group id over its zip code and wipes the group id, by which the interest rate is looked up. And when the customer's record is locked, the program says the changes are committed though nothing is written. The patch writes both items where they belong and reports the lock. It shows and takes changes for an account it could not read. It takes the number of the account to save from the screen. It does not check the end of the social security number when its start is wrong. A customer whose country is wrong can never be saved, as the field cannot be typed into. The date check gets two bytes that are not part of the date.",
   "patch": "COACTUPC.patch.json",
-  "patch_sha256": "d7cdda5724a5e45ef3b5bf8f8bec5afb46ed0e79e9fb52b5b9dcd6fa80118138",
+  "patch_sha256": "ed61b8719d6e1ab320c0b5e208e52fe9e327ba8b88bab67a83c583f5429ca60e",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "d7cdda5724a5e45ef3b5bf8f8bec5afb46ed0e79e9fb52b5b9dcd6fa80118138"
+    "on": "2026-12-28",
+    "patch_sha256": "ed61b8719d6e1ab320c0b5e208e52fe9e327ba8b88bab67a83c583f5429ca60e"
   }
 }

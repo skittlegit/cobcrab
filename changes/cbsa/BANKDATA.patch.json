@@ -1,0 +1,17 @@
+{
+ "program": "BANKDATA",
+ "why": "The 24th surname was set twice, so no customer was ever called Ramsbottom, and twice as many Lloyd. Lloyd is also the 34th; the second MOVE is taken out.",
+ "edits": [
+  {
+   "file": "BANKDATA.cbl",
+   "line": 1017,
+   "end": 1018,
+   "before": "           MOVE 'Ramsbottom'   TO SURNAME(24).\n           MOVE 'Lloyd'        TO SURNAME(24).",
+   "after": "           MOVE 'Ramsbottom'   TO SURNAME(24)."
+  }
+ ],
+ "check": {
+  "file": "BANKDATA.check.py",
+  "sha256": "7a685acae4b1ba2d9b2abff4ac08212272d8c0c4eb9561574e43b422cfb54619"
+ }
+}

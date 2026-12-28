@@ -1,0 +1,123 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 84176d2..7e2f04f 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -77,7 +77,7 @@ No PARM and no USING.
+ | WS-SORT-DIV | src/base/cobol_src/UPDCUST.cbl:106 | WORKING-STORAGE | 6 | `s.ws_sort_div` |
+ | CUSTOMER-KY | src/base/cobol_src/UPDCUST.cbl:111 | WORKING-STORAGE | 14 | `s.customer_ky` |
+ | STORM-DRAIN-CONDITION | src/base/cobol_src/UPDCUST.cbl:115 | WORKING-STORAGE | 20 | `s.storm_drain_condition` |
+-| WS-UNSTR-TITLE | src/base/cobol_src/UPDCUST.cbl:117 | WORKING-STORAGE | 9 | `s.ws_unstr_title` |
++| WS-UNSTR-TITLE | src/base/cobol_src/UPDCUST.cbl:117 | WORKING-STORAGE | 10 | `s.ws_unstr_title` |
+ | WS-TITLE-VALID | src/base/cobol_src/UPDCUST.cbl:118 | WORKING-STORAGE | 1 | `s.ws_title_valid` |
+ | WS-TIME-DATA | src/base/cobol_src/UPDCUST.cbl:120 | WORKING-STORAGE | 6 | `s.ws_time_data` |
+ | WS-ABEND-PGM | src/base/cobol_src/UPDCUST.cbl:127 | WORKING-STORAGE | 8 | `s.ws_abend_pgm` |
+diff --git a/src/generated/images/ws_unstr_title.bin b/src/generated/images/ws_unstr_title.bin
+index 7122684..f20b6c5 100644
+--- a/src/generated/images/ws_unstr_title.bin
++++ b/src/generated/images/ws_unstr_title.bin
+@@ -1 +1 @@
+-         
+\ No newline at end of file
++          
+\ No newline at end of file
+diff --git a/src/generated/records/ws_unstr_title.rs b/src/generated/records/ws_unstr_title.rs
+index eb39fe7..9995589 100644
+--- a/src/generated/records/ws_unstr_title.rs
++++ b/src/generated/records/ws_unstr_title.rs
+@@ -10,7 +10,7 @@ use cobol_record::{Kind, Layout, RecordError, Spec};
+ pub const SPECS: [Spec; 1] = [Spec {
+     name: "WS-UNSTR-TITLE",
+     offset: 0,
+-    len: 9,
++    len: 10,
+     kind: Kind::Alnum,
+     views: &[],
+     line: 117,
+@@ -18,15 +18,15 @@ pub const SPECS: [Spec; 1] = [Spec {
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-UNSTR-TITLE",
+-    len: 9,
++    len: 10,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/UPDCUST.cbl:117`), 9 bytes.
++/// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/UPDCUST.cbl:117`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsUnstrTitle {
+-    bytes: [u8; 9],
++    bytes: [u8; 10],
+ }
+ 
+ impl Default for WsUnstrTitle {
+@@ -36,11 +36,11 @@ impl Default for WsUnstrTitle {
+ }
+ 
+ impl WsUnstrTitle {
+-    pub const LEN: usize = 9;
++    pub const LEN: usize = 10;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 9] }
++        Self { bytes: [b' '; 10] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -67,7 +67,7 @@ impl WsUnstrTitle {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-UNSTR-TITLE` PIC X(9) (`src/base/cobol_src/UPDCUST.cbl:117`).
++    /// `WS-UNSTR-TITLE` PIC X(10) (`src/base/cobol_src/UPDCUST.cbl:117`).
+     pub fn ws_unstr_title(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index e7bfc46..6037aca 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -44,7 +44,7 @@ pub struct Storage {
+     pub customer_ky: customer_ky::CustomerKy,
+     /// `01 STORM-DRAIN-CONDITION` (`src/base/cobol_src/UPDCUST.cbl:115`, WORKING-STORAGE), 20 bytes.
+     pub storm_drain_condition: storm_drain_condition::StormDrainCondition,
+-    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/UPDCUST.cbl:117`, WORKING-STORAGE), 9 bytes.
++    /// `01 WS-UNSTR-TITLE` (`src/base/cobol_src/UPDCUST.cbl:117`, WORKING-STORAGE), 10 bytes.
+     pub ws_unstr_title: ws_unstr_title::WsUnstrTitle,
+     /// `01 WS-TITLE-VALID` (`src/base/cobol_src/UPDCUST.cbl:118`, WORKING-STORAGE), 1 bytes.
+     pub ws_title_valid: ws_title_valid::WsTitleValid,
+diff --git a/src/lib.rs b/src/lib.rs
+index 1ce2e59..d56156b 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -21,17 +21,17 @@ use generated::storage::Storage;
+ /// The titles a name may start with; one that starts with a space passes
+ /// too.
+ const TITLES: [&[u8]; 11] = [
+-    b"Professor",
+-    b"Mr       ",
+-    b"Mrs      ",
+-    b"Miss     ",
+-    b"Ms       ",
+-    b"Dr       ",
+-    b"Drs      ",
+-    b"Lord     ",
+-    b"Sir      ",
+-    b"Lady     ",
+-    b"         ",
++    b"Professor ",
++    b"Mr        ",
++    b"Mrs       ",
++    b"Miss      ",
++    b"Ms        ",
++    b"Dr        ",
++    b"Drs       ",
++    b"Lord      ",
++    b"Sir       ",
++    b"Lady      ",
++    b"          ",
+ ];
+ 
+ /// The program in one task: the region and its storage, fresh each task,

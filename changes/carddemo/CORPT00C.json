@@ -1,0 +1,13 @@
+{
+  "program": "CORPT00C",
+  "rule": null,
+  "cite": null,
+  "why": "It takes letters in a date for a number. The user is told of a date that is not valid, or gets a report for a date never typed, and not which field is wrong.",
+  "patch": "CORPT00C.patch.json",
+  "patch_sha256": "ceb05dde2cff7971cd7e981fc310714663a48f6ad5838b29cdb134acf1e5a081",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "ceb05dde2cff7971cd7e981fc310714663a48f6ad5838b29cdb134acf1e5a081"
+  }
+}

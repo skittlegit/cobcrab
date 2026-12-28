@@ -1,8 +1,1008 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 665a281..c94ed1a 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -43,9 +43,9 @@ Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md` says which par
+ ## Hazards
+ 
+ - edited pictures at src/base/bms_src/BNK1UAM.bms:186: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+-- edited pictures at src/base/cobol_src/BNK1UAC.cbl:140: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+-- edited pictures at src/base/cobol_src/BNK1UAC.cbl:145: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
++- edited pictures at src/base/cobol_src/BNK1UAC.cbl:141: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ - edited pictures at src/base/cobol_src/BNK1UAC.cbl:146: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
++- edited pictures at src/base/cobol_src/BNK1UAC.cbl:147: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ 
+ ## Interface
+ 
+@@ -92,59 +92,59 @@ No PARM and no USING.
+ | WS-CONVERTED-VAL3 | src/base/cobol_src/BNK1UAC.cbl:113 | WORKING-STORAGE | 12 | `s.ws_converted_val3` |
+ | WS-CONVERTED-VAL4 | src/base/cobol_src/BNK1UAC.cbl:114 | WORKING-STORAGE | 12 | `s.ws_converted_val4` |
+ | INT-RT-CONVERT | src/base/cobol_src/BNK1UAC.cbl:116 | WORKING-STORAGE | 6 | `s.int_rt_convert` |
+-| WS-COMM-AREA | src/base/cobol_src/BNK1UAC.cbl:121 | WORKING-STORAGE | 99 | `s.ws_comm_area` |
+-| COMPANY-NAME-FULL | src/base/cobol_src/BNK1UAC.cbl:136 | WORKING-STORAGE | 32 | `s.company_name_full` |
+-| INTRTI-COMP-1 | src/base/cobol_src/BNK1UAC.cbl:138 | WORKING-STORAGE | 4 | `s.intrti_comp_1` |
+-| INTRT-PIC9 | src/base/cobol_src/BNK1UAC.cbl:140 | WORKING-STORAGE | 7 | `s.intrt_pic9` |
+-| WS-NUM-COUNT-POINT | src/base/cobol_src/BNK1UAC.cbl:142 | WORKING-STORAGE | 4 | `s.ws_num_count_point` |
+-| WS-NUM-COUNT-TOTAL | src/base/cobol_src/BNK1UAC.cbl:143 | WORKING-STORAGE | 4 | `s.ws_num_count_total` |
+-| AVAILABLE-BALANCE-DISPLAY | src/base/cobol_src/BNK1UAC.cbl:145 | WORKING-STORAGE | 14 | `s.available_balance_display` |
+-| ACTUAL-BALANCE-DISPLAY | src/base/cobol_src/BNK1UAC.cbl:146 | WORKING-STORAGE | 14 | `s.actual_balance_display` |
+-| WS-U-TIME | src/base/cobol_src/BNK1UAC.cbl:148 | WORKING-STORAGE | 8 | `s.ws_u_time` |
+-| WS-ORIG-DATE | src/base/cobol_src/BNK1UAC.cbl:149 | WORKING-STORAGE | 10 | `s.ws_orig_date` |
+-| WS-ORIG-DATE-GRP | src/base/cobol_src/BNK1UAC.cbl:150 | WORKING-STORAGE | 10 | `s.ws_orig_date_grp()`, a view of `ws_orig_date` |
+-| WS-ORIG-DATE-GRP-X | src/base/cobol_src/BNK1UAC.cbl:157 | WORKING-STORAGE | 10 | `s.ws_orig_date_grp_x` |
+-| WS-TIME-DATA | src/base/cobol_src/BNK1UAC.cbl:165 | WORKING-STORAGE | 6 | `s.ws_time_data` |
+-| WS-ABEND-PGM | src/base/cobol_src/BNK1UAC.cbl:172 | WORKING-STORAGE | 8 | `s.ws_abend_pgm` |
+-| ABNDINFO-REC | src/base/cobol_src/BNK1UAC.cbl:174 | WORKING-STORAGE | 681 | `s.abndinfo_rec` |
++| WS-COMM-AREA | src/base/cobol_src/BNK1UAC.cbl:121 | WORKING-STORAGE | 107 | `s.ws_comm_area` |
++| COMPANY-NAME-FULL | src/base/cobol_src/BNK1UAC.cbl:137 | WORKING-STORAGE | 32 | `s.company_name_full` |
++| INTRTI-COMP-1 | src/base/cobol_src/BNK1UAC.cbl:139 | WORKING-STORAGE | 4 | `s.intrti_comp_1` |
++| INTRT-PIC9 | src/base/cobol_src/BNK1UAC.cbl:141 | WORKING-STORAGE | 7 | `s.intrt_pic9` |
++| WS-NUM-COUNT-POINT | src/base/cobol_src/BNK1UAC.cbl:143 | WORKING-STORAGE | 4 | `s.ws_num_count_point` |
++| WS-NUM-COUNT-TOTAL | src/base/cobol_src/BNK1UAC.cbl:144 | WORKING-STORAGE | 4 | `s.ws_num_count_total` |
++| AVAILABLE-BALANCE-DISPLAY | src/base/cobol_src/BNK1UAC.cbl:146 | WORKING-STORAGE | 14 | `s.available_balance_display` |
++| ACTUAL-BALANCE-DISPLAY | src/base/cobol_src/BNK1UAC.cbl:147 | WORKING-STORAGE | 14 | `s.actual_balance_display` |
++| WS-U-TIME | src/base/cobol_src/BNK1UAC.cbl:149 | WORKING-STORAGE | 8 | `s.ws_u_time` |
++| WS-ORIG-DATE | src/base/cobol_src/BNK1UAC.cbl:150 | WORKING-STORAGE | 10 | `s.ws_orig_date` |
++| WS-ORIG-DATE-GRP | src/base/cobol_src/BNK1UAC.cbl:151 | WORKING-STORAGE | 10 | `s.ws_orig_date_grp()`, a view of `ws_orig_date` |
++| WS-ORIG-DATE-GRP-X | src/base/cobol_src/BNK1UAC.cbl:158 | WORKING-STORAGE | 10 | `s.ws_orig_date_grp_x` |
++| WS-TIME-DATA | src/base/cobol_src/BNK1UAC.cbl:166 | WORKING-STORAGE | 6 | `s.ws_time_data` |
++| WS-ABEND-PGM | src/base/cobol_src/BNK1UAC.cbl:173 | WORKING-STORAGE | 8 | `s.ws_abend_pgm` |
++| ABNDINFO-REC | src/base/cobol_src/BNK1UAC.cbl:175 | WORKING-STORAGE | 681 | `s.abndinfo_rec` |
+ 
+ ## Paragraphs
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| PREMIERE | src/base/cobol_src/BNK1UAC.cbl:197-197 | `premiere` |
+-| A010 | src/base/cobol_src/BNK1UAC.cbl:198-360 | `a010` |
+-| A999 | src/base/cobol_src/BNK1UAC.cbl:362-363 | `a999` |
+-| PROCESS-MAP | src/base/cobol_src/BNK1UAC.cbl:366-366 | `process_map` |
+-| PM010 | src/base/cobol_src/BNK1UAC.cbl:367-408 | `pm010` |
+-| PM999 | src/base/cobol_src/BNK1UAC.cbl:410-411 | `pm999` |
+-| RECEIVE-MAP | src/base/cobol_src/BNK1UAC.cbl:414-414 | `receive_map` |
+-| RM010 | src/base/cobol_src/BNK1UAC.cbl:415-485 | `rm010` |
+-| RM999 | src/base/cobol_src/BNK1UAC.cbl:487-488 | `rm999` |
+-| EDIT-DATA | src/base/cobol_src/BNK1UAC.cbl:491-491 | `edit_data` |
+-| ED010 | src/base/cobol_src/BNK1UAC.cbl:492-500 | `ed010` |
+-| ED999 | src/base/cobol_src/BNK1UAC.cbl:502-503 | `ed999` |
+-| VALIDATE-DATA | src/base/cobol_src/BNK1UAC.cbl:506-506 | `validate_data` |
+-| VD010 | src/base/cobol_src/BNK1UAC.cbl:507-751 | `vd010` |
+-| VD999 | src/base/cobol_src/BNK1UAC.cbl:753-754 | `vd999` |
+-| INQ-ACC-DATA | src/base/cobol_src/BNK1UAC.cbl:757-757 | `inq_acc_data` |
+-| IAD010 | src/base/cobol_src/BNK1UAC.cbl:758-879 | `iad010` |
+-| IAD999 | src/base/cobol_src/BNK1UAC.cbl:881-882 | `iad999` |
+-| UPD-ACC-DATA | src/base/cobol_src/BNK1UAC.cbl:885-885 | `upd_acc_data` |
+-| UAD010 | src/base/cobol_src/BNK1UAC.cbl:886-1061 | `uad010` |
+-| UAD999 | src/base/cobol_src/BNK1UAC.cbl:1064-1065 | `uad999` |
+-| SEND-MAP | src/base/cobol_src/BNK1UAC.cbl:1068-1068 | `send_map` |
+-| SM010 | src/base/cobol_src/BNK1UAC.cbl:1069-1298 | `sm010` |
+-| SM999 | src/base/cobol_src/BNK1UAC.cbl:1300-1301 | `sm999` |
+-| SEND-TERMINATION-MSG | src/base/cobol_src/BNK1UAC.cbl:1304-1304 | `send_termination_msg` |
+-| STM010 | src/base/cobol_src/BNK1UAC.cbl:1305-1375 | `stm010` |
+-| STM999 | src/base/cobol_src/BNK1UAC.cbl:1377-1378 | `stm999` |
+-| ABEND-THIS-TASK | src/base/cobol_src/BNK1UAC.cbl:1381-1381 | `abend_this_task` |
+-| ATT010 | src/base/cobol_src/BNK1UAC.cbl:1382-1387 | `att010` |
+-| ATT999 | src/base/cobol_src/BNK1UAC.cbl:1389-1390 | `att999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/BNK1UAC.cbl:1393-1393 | `populate_time_date` |
+-| PTD010 | src/base/cobol_src/BNK1UAC.cbl:1394-1405 | `ptd010` |
+-| PTD999 | src/base/cobol_src/BNK1UAC.cbl:1407-1408 | `ptd999` |
++| PREMIERE | src/base/cobol_src/BNK1UAC.cbl:198-198 | `premiere` |
++| A010 | src/base/cobol_src/BNK1UAC.cbl:199-361 | `a010` |
++| A999 | src/base/cobol_src/BNK1UAC.cbl:363-364 | `a999` |
++| PROCESS-MAP | src/base/cobol_src/BNK1UAC.cbl:367-367 | `process_map` |
++| PM010 | src/base/cobol_src/BNK1UAC.cbl:368-409 | `pm010` |
++| PM999 | src/base/cobol_src/BNK1UAC.cbl:411-412 | `pm999` |
++| RECEIVE-MAP | src/base/cobol_src/BNK1UAC.cbl:415-415 | `receive_map` |
++| RM010 | src/base/cobol_src/BNK1UAC.cbl:416-486 | `rm010` |
++| RM999 | src/base/cobol_src/BNK1UAC.cbl:488-489 | `rm999` |
++| EDIT-DATA | src/base/cobol_src/BNK1UAC.cbl:492-492 | `edit_data` |
++| ED010 | src/base/cobol_src/BNK1UAC.cbl:493-501 | `ed010` |
++| ED999 | src/base/cobol_src/BNK1UAC.cbl:503-504 | `ed999` |
++| VALIDATE-DATA | src/base/cobol_src/BNK1UAC.cbl:507-507 | `validate_data` |
++| VD010 | src/base/cobol_src/BNK1UAC.cbl:508-752 | `vd010` |
++| VD999 | src/base/cobol_src/BNK1UAC.cbl:754-755 | `vd999` |
++| INQ-ACC-DATA | src/base/cobol_src/BNK1UAC.cbl:758-758 | `inq_acc_data` |
++| IAD010 | src/base/cobol_src/BNK1UAC.cbl:759-880 | `iad010` |
++| IAD999 | src/base/cobol_src/BNK1UAC.cbl:882-883 | `iad999` |
++| UPD-ACC-DATA | src/base/cobol_src/BNK1UAC.cbl:886-886 | `upd_acc_data` |
++| UAD010 | src/base/cobol_src/BNK1UAC.cbl:887-1062 | `uad010` |
++| UAD999 | src/base/cobol_src/BNK1UAC.cbl:1065-1066 | `uad999` |
++| SEND-MAP | src/base/cobol_src/BNK1UAC.cbl:1069-1069 | `send_map` |
++| SM010 | src/base/cobol_src/BNK1UAC.cbl:1070-1299 | `sm010` |
++| SM999 | src/base/cobol_src/BNK1UAC.cbl:1301-1302 | `sm999` |
++| SEND-TERMINATION-MSG | src/base/cobol_src/BNK1UAC.cbl:1305-1305 | `send_termination_msg` |
++| STM010 | src/base/cobol_src/BNK1UAC.cbl:1306-1376 | `stm010` |
++| STM999 | src/base/cobol_src/BNK1UAC.cbl:1378-1379 | `stm999` |
++| ABEND-THIS-TASK | src/base/cobol_src/BNK1UAC.cbl:1382-1382 | `abend_this_task` |
++| ATT010 | src/base/cobol_src/BNK1UAC.cbl:1383-1388 | `att010` |
++| ATT999 | src/base/cobol_src/BNK1UAC.cbl:1390-1391 | `att999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/BNK1UAC.cbl:1394-1394 | `populate_time_date` |
++| PTD010 | src/base/cobol_src/BNK1UAC.cbl:1395-1406 | `ptd010` |
++| PTD999 | src/base/cobol_src/BNK1UAC.cbl:1408-1409 | `ptd999` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/images/ws_comm_area.bin b/src/generated/images/ws_comm_area.bin
+index ba770ac61a2e3aa948f33437e6b74460ca62dbf2..e029ba32db3232c70819cb94197974123d48fb63 100644
+GIT binary patch
+literal 107
+LcmZQzpc?=H0BZmN
+
+literal 99
+LcmZQzpg8~l0Am0F
+
+diff --git a/src/generated/records/abndinfo_rec.rs b/src/generated/records/abndinfo_rec.rs
+index 0d8a1cb..6dba704 100644
+--- a/src/generated/records/abndinfo_rec.rs
++++ b/src/generated/records/abndinfo_rec.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 14] = [
+         len: 681,
+         kind: Kind::Group,
+         views: &[],
+-        line: 174,
++        line: 175,
+     },
+     Spec {
+         name: "ABND-VSAM-KEY",
+@@ -132,7 +132,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 ABNDINFO-REC` (`src/base/cobol_src/BNK1UAC.cbl:174`), 681 bytes.
++/// `01 ABNDINFO-REC` (`src/base/cobol_src/BNK1UAC.cbl:175`), 681 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct AbndinfoRec {
+     bytes: [u8; 681],
+@@ -187,7 +187,7 @@ impl AbndinfoRec {
+         cobol_record::initialize(&mut self.bytes, &SPECS[13]);
+     }
+ 
+-    /// `ABNDINFO-REC` group (`src/base/cobol_src/BNK1UAC.cbl:174`).
++    /// `ABNDINFO-REC` group (`src/base/cobol_src/BNK1UAC.cbl:175`).
+     pub fn abndinfo_rec(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/actual_balance_display.rs b/src/generated/records/actual_balance_display.rs
+index aa84d92..f82a6b5 100644
+--- a/src/generated/records/actual_balance_display.rs
++++ b/src/generated/records/actual_balance_display.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 14,
+     kind: Kind::Edited("+9(10).99"),
+     views: &[],
+-    line: 146,
++    line: 147,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -24,7 +24,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 ACTUAL-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:146`), 14 bytes.
++/// `01 ACTUAL-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:147`), 14 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct ActualBalanceDisplay {
+     bytes: [u8; 14],
+@@ -68,7 +68,7 @@ impl ActualBalanceDisplay {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `ACTUAL-BALANCE-DISPLAY` PIC +9(10).99 (`src/base/cobol_src/BNK1UAC.cbl:146`).
++    /// `ACTUAL-BALANCE-DISPLAY` PIC +9(10).99 (`src/base/cobol_src/BNK1UAC.cbl:147`).
+     pub fn actual_balance_display(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/available_balance_display.rs b/src/generated/records/available_balance_display.rs
+index c4345fc..6ead269 100644
+--- a/src/generated/records/available_balance_display.rs
++++ b/src/generated/records/available_balance_display.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 14,
+     kind: Kind::Edited("+9(10).99"),
+     views: &[],
+-    line: 145,
++    line: 146,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -24,7 +24,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 AVAILABLE-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:145`), 14 bytes.
++/// `01 AVAILABLE-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:146`), 14 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct AvailableBalanceDisplay {
+     bytes: [u8; 14],
+@@ -68,7 +68,7 @@ impl AvailableBalanceDisplay {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `AVAILABLE-BALANCE-DISPLAY` PIC +9(10).99 (`src/base/cobol_src/BNK1UAC.cbl:145`).
++    /// `AVAILABLE-BALANCE-DISPLAY` PIC +9(10).99 (`src/base/cobol_src/BNK1UAC.cbl:146`).
+     pub fn available_balance_display(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/company_name_full.rs b/src/generated/records/company_name_full.rs
+index 3450e93..11c788f 100644
+--- a/src/generated/records/company_name_full.rs
++++ b/src/generated/records/company_name_full.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 32,
+     kind: Kind::Alnum,
+     views: &[],
+-    line: 136,
++    line: 137,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 COMPANY-NAME-FULL` (`src/base/cobol_src/BNK1UAC.cbl:136`), 32 bytes.
++/// `01 COMPANY-NAME-FULL` (`src/base/cobol_src/BNK1UAC.cbl:137`), 32 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct CompanyNameFull {
+     bytes: [u8; 32],
+@@ -67,7 +67,7 @@ impl CompanyNameFull {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `COMPANY-NAME-FULL` PIC X(32) (`src/base/cobol_src/BNK1UAC.cbl:136`).
++    /// `COMPANY-NAME-FULL` PIC X(32) (`src/base/cobol_src/BNK1UAC.cbl:137`).
+     pub fn company_name_full(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/intrt_pic9.rs b/src/generated/records/intrt_pic9.rs
+index 1225928..97c6092 100644
+--- a/src/generated/records/intrt_pic9.rs
++++ b/src/generated/records/intrt_pic9.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 7,
+     kind: Kind::Edited("9999.99"),
+     views: &[],
+-    line: 140,
++    line: 141,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -24,7 +24,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 INTRT-PIC9` (`src/base/cobol_src/BNK1UAC.cbl:140`), 7 bytes.
++/// `01 INTRT-PIC9` (`src/base/cobol_src/BNK1UAC.cbl:141`), 7 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct IntrtPic9 {
+     bytes: [u8; 7],
+@@ -68,7 +68,7 @@ impl IntrtPic9 {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `INTRT-PIC9` PIC 9999.99 (`src/base/cobol_src/BNK1UAC.cbl:140`).
++    /// `INTRT-PIC9` PIC 9999.99 (`src/base/cobol_src/BNK1UAC.cbl:141`).
+     pub fn intrt_pic9(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/intrti_comp_1.rs b/src/generated/records/intrti_comp_1.rs
+index 62879e3..676bc1a 100644
+--- a/src/generated/records/intrti_comp_1.rs
++++ b/src/generated/records/intrti_comp_1.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 4,
+     kind: Kind::Float,
+     views: &[],
+-    line: 138,
++    line: 139,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 INTRTI-COMP-1` (`src/base/cobol_src/BNK1UAC.cbl:138`), 4 bytes.
++/// `01 INTRTI-COMP-1` (`src/base/cobol_src/BNK1UAC.cbl:139`), 4 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct IntrtiComp1 {
+     bytes: [u8; 4],
+@@ -67,7 +67,7 @@ impl IntrtiComp1 {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `INTRTI-COMP-1` COMP-1 (`src/base/cobol_src/BNK1UAC.cbl:138`).
++    /// `INTRTI-COMP-1` COMP-1 (`src/base/cobol_src/BNK1UAC.cbl:139`).
+     pub fn intrti_comp_1(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_abend_pgm.rs b/src/generated/records/ws_abend_pgm.rs
+index d05c57a..5c3b767 100644
+--- a/src/generated/records/ws_abend_pgm.rs
++++ b/src/generated/records/ws_abend_pgm.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 8,
+     kind: Kind::Alnum,
+     views: &[],
+-    line: 172,
++    line: 173,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-ABEND-PGM` (`src/base/cobol_src/BNK1UAC.cbl:172`), 8 bytes.
++/// `01 WS-ABEND-PGM` (`src/base/cobol_src/BNK1UAC.cbl:173`), 8 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsAbendPgm {
+     bytes: [u8; 8],
+@@ -67,7 +67,7 @@ impl WsAbendPgm {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-ABEND-PGM` PIC X(8) (`src/base/cobol_src/BNK1UAC.cbl:172`).
++    /// `WS-ABEND-PGM` PIC X(8) (`src/base/cobol_src/BNK1UAC.cbl:173`).
+     pub fn ws_abend_pgm(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_comm_area.rs b/src/generated/records/ws_comm_area.rs
+index c86f1e1..69654d2 100644
+--- a/src/generated/records/ws_comm_area.rs
++++ b/src/generated/records/ws_comm_area.rs
+@@ -10,11 +10,11 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
+ const SIGN: SignStyle = SignStyle::Ebcdic;
+ 
+ /// Every item occurrence, in record order.
+-pub const SPECS: [Spec; 14] = [
++pub const SPECS: [Spec; 15] = [
+     Spec {
+         name: "WS-COMM-AREA",
+         offset: 0,
+-        len: 99,
++        len: 107,
+         kind: Kind::Group,
+         views: &[],
+         line: 121,
+@@ -123,19 +123,27 @@ pub const SPECS: [Spec; 14] = [
+         views: &[],
+         line: 134,
+     },
++    Spec {
++        name: "WS-COMM-PCB1-POINTER",
++        offset: 99,
++        len: 8,
++        kind: Kind::Pointer,
++        views: &[],
++        line: 135,
++    },
+ ];
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-COMM-AREA",
+-    len: 99,
++    len: 107,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-COMM-AREA` (`src/base/cobol_src/BNK1UAC.cbl:121`), 99 bytes.
++/// `01 WS-COMM-AREA` (`src/base/cobol_src/BNK1UAC.cbl:121`), 107 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsCommArea {
+-    bytes: [u8; 99],
++    bytes: [u8; 107],
+ }
+ 
+ impl Default for WsCommArea {
+@@ -145,11 +153,11 @@ impl Default for WsCommArea {
+ }
+ 
+ impl WsCommArea {
+-    pub const LEN: usize = 99;
++    pub const LEN: usize = 107;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 99] }
++        Self { bytes: [b' '; 107] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -172,6 +180,7 @@ impl WsCommArea {
+     /// `INITIALIZE WS-COMM-AREA`: numeric items to zero (edited ones
+     /// to zero edited), the others to spaces; FILLER and REDEFINES
+     /// views keep their bytes.
++    /// POINTER items to NULL.
+     pub fn initialize(&mut self) {
+         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+@@ -186,6 +195,7 @@ impl WsCommArea {
+         cobol_record::initialize(&mut self.bytes, &SPECS[11]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[12]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[13]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[14]);
+     }
+ 
+     /// `WS-COMM-AREA` group (`src/base/cobol_src/BNK1UAC.cbl:121`).
+@@ -471,4 +481,14 @@ impl WsCommArea {
+     pub fn set_ws_comm_success(&mut self, value: &[u8]) {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[13], value)
+     }
++
++    /// `WS-COMM-PCB1-POINTER` POINTER (`src/base/cobol_src/BNK1UAC.cbl:135`).
++    pub fn ws_comm_pcb1_pointer(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[14])
++    }
++
++    /// `MOVE value TO WS-COMM-PCB1-POINTER`.
++    pub fn set_ws_comm_pcb1_pointer(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[14], value)
++    }
+ }
+diff --git a/src/generated/records/ws_num_count_point.rs b/src/generated/records/ws_num_count_point.rs
+index 9204e07..c969d36 100644
+--- a/src/generated/records/ws_num_count_point.rs
++++ b/src/generated/records/ws_num_count_point.rs
+@@ -16,7 +16,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 4,
+     kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+     views: &[],
+-    line: 142,
++    line: 143,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -26,7 +26,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-NUM-COUNT-POINT` (`src/base/cobol_src/BNK1UAC.cbl:142`), 4 bytes.
++/// `01 WS-NUM-COUNT-POINT` (`src/base/cobol_src/BNK1UAC.cbl:143`), 4 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsNumCountPoint {
+     bytes: [u8; 4],
+@@ -70,7 +70,7 @@ impl WsNumCountPoint {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-NUM-COUNT-POINT` PIC S9(8) COMP (`src/base/cobol_src/BNK1UAC.cbl:142`).
++    /// `WS-NUM-COUNT-POINT` PIC S9(8) COMP (`src/base/cobol_src/BNK1UAC.cbl:143`).
+     pub fn ws_num_count_point(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_num_count_total.rs b/src/generated/records/ws_num_count_total.rs
+index 1b1980f..9989221 100644
+--- a/src/generated/records/ws_num_count_total.rs
++++ b/src/generated/records/ws_num_count_total.rs
+@@ -16,7 +16,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 4,
+     kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+     views: &[],
+-    line: 143,
++    line: 144,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -26,7 +26,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-NUM-COUNT-TOTAL` (`src/base/cobol_src/BNK1UAC.cbl:143`), 4 bytes.
++/// `01 WS-NUM-COUNT-TOTAL` (`src/base/cobol_src/BNK1UAC.cbl:144`), 4 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsNumCountTotal {
+     bytes: [u8; 4],
+@@ -70,7 +70,7 @@ impl WsNumCountTotal {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-NUM-COUNT-TOTAL` PIC S9(8) COMP (`src/base/cobol_src/BNK1UAC.cbl:143`).
++    /// `WS-NUM-COUNT-TOTAL` PIC S9(8) COMP (`src/base/cobol_src/BNK1UAC.cbl:144`).
+     pub fn ws_num_count_total(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_orig_date.rs b/src/generated/records/ws_orig_date.rs
+index e1e1d21..0b0aa9f 100644
+--- a/src/generated/records/ws_orig_date.rs
++++ b/src/generated/records/ws_orig_date.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 10,
+     kind: Kind::Alnum,
+     views: &[],
+-    line: 149,
++    line: 150,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-ORIG-DATE` (`src/base/cobol_src/BNK1UAC.cbl:149`), 10 bytes.
++/// `01 WS-ORIG-DATE` (`src/base/cobol_src/BNK1UAC.cbl:150`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsOrigDate {
+     bytes: [u8; 10],
+@@ -67,7 +67,7 @@ impl WsOrigDate {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-ORIG-DATE` PIC X(10) (`src/base/cobol_src/BNK1UAC.cbl:149`).
++    /// `WS-ORIG-DATE` PIC X(10) (`src/base/cobol_src/BNK1UAC.cbl:150`).
+     pub fn ws_orig_date(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_orig_date_grp.rs b/src/generated/records/ws_orig_date_grp.rs
+index 30309a1..5a50e33 100644
+--- a/src/generated/records/ws_orig_date_grp.rs
++++ b/src/generated/records/ws_orig_date_grp.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 10,
+         kind: Kind::Group,
+         views: &[],
+-        line: 150,
++        line: 151,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-DD",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 151,
++        line: 152,
+     },
+     Spec {
+         name: "FILLER",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 152,
++        line: 153,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-MM",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 153,
++        line: 154,
+     },
+     Spec {
+         name: "FILLER",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 154,
++        line: 155,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-YYYY",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 4,
+         kind: Kind::Numeric(Pic::new(4, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 155,
++        line: 156,
+     },
+ ];
+ 
+@@ -68,7 +68,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-ORIG-DATE-GRP` (`src/base/cobol_src/BNK1UAC.cbl:150`), 10 bytes.
++/// `01 WS-ORIG-DATE-GRP` (`src/base/cobol_src/BNK1UAC.cbl:151`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsOrigDateGrp {
+     bytes: [u8; 10],
+@@ -114,7 +114,7 @@ impl WsOrigDateGrp {
+         cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+     }
+ 
+-    /// `WS-ORIG-DATE-GRP` group (`src/base/cobol_src/BNK1UAC.cbl:150`).
++    /// `WS-ORIG-DATE-GRP` group (`src/base/cobol_src/BNK1UAC.cbl:151`).
+     pub fn ws_orig_date_grp(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -124,7 +124,7 @@ impl WsOrigDateGrp {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-DD` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:151`).
++    /// `WS-ORIG-DATE-DD` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:152`).
+     pub fn ws_orig_date_dd(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[1])
+     }
+@@ -152,7 +152,7 @@ impl WsOrigDateGrp {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-MM` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:153`).
++    /// `WS-ORIG-DATE-MM` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:154`).
+     pub fn ws_orig_date_mm(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[3])
+     }
+@@ -180,7 +180,7 @@ impl WsOrigDateGrp {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-YYYY` PIC 9(4) (`src/base/cobol_src/BNK1UAC.cbl:155`).
++    /// `WS-ORIG-DATE-YYYY` PIC 9(4) (`src/base/cobol_src/BNK1UAC.cbl:156`).
+     pub fn ws_orig_date_yyyy(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[5])
+     }
+diff --git a/src/generated/records/ws_orig_date_grp_x.rs b/src/generated/records/ws_orig_date_grp_x.rs
+index d559cd0..3748b67 100644
+--- a/src/generated/records/ws_orig_date_grp_x.rs
++++ b/src/generated/records/ws_orig_date_grp_x.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 10,
+         kind: Kind::Group,
+         views: &[],
+-        line: 157,
++        line: 158,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-DD-X",
+@@ -22,7 +22,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 158,
++        line: 159,
+     },
+     Spec {
+         name: "FILLER",
+@@ -30,7 +30,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 159,
++        line: 160,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-MM-X",
+@@ -38,7 +38,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 160,
++        line: 161,
+     },
+     Spec {
+         name: "FILLER",
+@@ -46,7 +46,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 161,
++        line: 162,
+     },
+     Spec {
+         name: "WS-ORIG-DATE-YYYY-X",
+@@ -54,7 +54,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 162,
++        line: 163,
+     },
+ ];
+ 
+@@ -65,7 +65,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-ORIG-DATE-GRP-X` (`src/base/cobol_src/BNK1UAC.cbl:157`), 10 bytes.
++/// `01 WS-ORIG-DATE-GRP-X` (`src/base/cobol_src/BNK1UAC.cbl:158`), 10 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsOrigDateGrpX {
+     bytes: [u8; 10],
+@@ -111,7 +111,7 @@ impl WsOrigDateGrpX {
+         cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+     }
+ 
+-    /// `WS-ORIG-DATE-GRP-X` group (`src/base/cobol_src/BNK1UAC.cbl:157`).
++    /// `WS-ORIG-DATE-GRP-X` group (`src/base/cobol_src/BNK1UAC.cbl:158`).
+     pub fn ws_orig_date_grp_x(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -121,7 +121,7 @@ impl WsOrigDateGrpX {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-DD-X` PIC X(2) (`src/base/cobol_src/BNK1UAC.cbl:158`).
++    /// `WS-ORIG-DATE-DD-X` PIC X(2) (`src/base/cobol_src/BNK1UAC.cbl:159`).
+     pub fn ws_orig_date_dd_x(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -131,7 +131,7 @@ impl WsOrigDateGrpX {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-MM-X` PIC X(2) (`src/base/cobol_src/BNK1UAC.cbl:160`).
++    /// `WS-ORIG-DATE-MM-X` PIC X(2) (`src/base/cobol_src/BNK1UAC.cbl:161`).
+     pub fn ws_orig_date_mm_x(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[3])
+     }
+@@ -141,7 +141,7 @@ impl WsOrigDateGrpX {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `WS-ORIG-DATE-YYYY-X` PIC X(4) (`src/base/cobol_src/BNK1UAC.cbl:162`).
++    /// `WS-ORIG-DATE-YYYY-X` PIC X(4) (`src/base/cobol_src/BNK1UAC.cbl:163`).
+     pub fn ws_orig_date_yyyy_x(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[5])
+     }
+diff --git a/src/generated/records/ws_time_data.rs b/src/generated/records/ws_time_data.rs
+index d80f4b7..9e3a06b 100644
+--- a/src/generated/records/ws_time_data.rs
++++ b/src/generated/records/ws_time_data.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 6,
+         kind: Kind::Group,
+         views: &[],
+-        line: 165,
++        line: 166,
+     },
+     Spec {
+         name: "WS-TIME-NOW",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 6,
+         kind: Kind::Numeric(Pic::new(6, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-TIME-NOW"],
+-        line: 166,
++        line: 167,
+     },
+     Spec {
+         name: "WS-TIME-NOW-GRP",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 6,
+         kind: Kind::Group,
+         views: &["WS-TIME-NOW-GRP"],
+-        line: 167,
++        line: 168,
+     },
+     Spec {
+         name: "WS-TIME-NOW-GRP-HH",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-TIME-NOW-GRP"],
+-        line: 168,
++        line: 169,
+     },
+     Spec {
+         name: "WS-TIME-NOW-GRP-MM",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-TIME-NOW-GRP"],
+-        line: 169,
++        line: 170,
+     },
+     Spec {
+         name: "WS-TIME-NOW-GRP-SS",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &["WS-TIME-NOW-GRP"],
+-        line: 170,
++        line: 171,
+     },
+ ];
+ 
+@@ -68,7 +68,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-TIME-DATA` (`src/base/cobol_src/BNK1UAC.cbl:165`), 6 bytes.
++/// `01 WS-TIME-DATA` (`src/base/cobol_src/BNK1UAC.cbl:166`), 6 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsTimeData {
+     bytes: [u8; 6],
+@@ -112,7 +112,7 @@ impl WsTimeData {
+         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+     }
+ 
+-    /// `WS-TIME-DATA` group (`src/base/cobol_src/BNK1UAC.cbl:165`).
++    /// `WS-TIME-DATA` group (`src/base/cobol_src/BNK1UAC.cbl:166`).
+     pub fn ws_time_data(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -122,7 +122,7 @@ impl WsTimeData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-TIME-NOW` PIC 9(6) (`src/base/cobol_src/BNK1UAC.cbl:166`).
++    /// `WS-TIME-NOW` PIC 9(6) (`src/base/cobol_src/BNK1UAC.cbl:167`).
+     pub fn ws_time_now(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[1])
+     }
+@@ -150,7 +150,7 @@ impl WsTimeData {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `WS-TIME-NOW-GRP` group (`src/base/cobol_src/BNK1UAC.cbl:167`).
++    /// `WS-TIME-NOW-GRP` group (`src/base/cobol_src/BNK1UAC.cbl:168`).
+     pub fn ws_time_now_grp(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[2])
+     }
+@@ -160,7 +160,7 @@ impl WsTimeData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `WS-TIME-NOW-GRP-HH` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:168`).
++    /// `WS-TIME-NOW-GRP-HH` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:169`).
+     pub fn ws_time_now_grp_hh(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[3])
+     }
+@@ -188,7 +188,7 @@ impl WsTimeData {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `WS-TIME-NOW-GRP-MM` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:169`).
++    /// `WS-TIME-NOW-GRP-MM` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:170`).
+     pub fn ws_time_now_grp_mm(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[4])
+     }
+@@ -216,7 +216,7 @@ impl WsTimeData {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[4], value)
+     }
+ 
+-    /// `WS-TIME-NOW-GRP-SS` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:170`).
++    /// `WS-TIME-NOW-GRP-SS` PIC 9(2) (`src/base/cobol_src/BNK1UAC.cbl:171`).
+     pub fn ws_time_now_grp_ss(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[5])
+     }
+diff --git a/src/generated/records/ws_u_time.rs b/src/generated/records/ws_u_time.rs
+index 4adf0e0..32754de 100644
+--- a/src/generated/records/ws_u_time.rs
++++ b/src/generated/records/ws_u_time.rs
+@@ -16,7 +16,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 8,
+     kind: Kind::Numeric(Pic::new(15, 0, true, Usage::Comp3).with_sign_style(SIGN)),
+     views: &[],
+-    line: 148,
++    line: 149,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -26,7 +26,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-U-TIME` (`src/base/cobol_src/BNK1UAC.cbl:148`), 8 bytes.
++/// `01 WS-U-TIME` (`src/base/cobol_src/BNK1UAC.cbl:149`), 8 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsUTime {
+     bytes: [u8; 8],
+@@ -70,7 +70,7 @@ impl WsUTime {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `WS-U-TIME` PIC S9(15) COMP-3 (`src/base/cobol_src/BNK1UAC.cbl:148`).
++    /// `WS-U-TIME` PIC S9(15) COMP-3 (`src/base/cobol_src/BNK1UAC.cbl:149`).
+     pub fn ws_u_time(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index 87ba45c..fe0b3f6 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -62,33 +62,33 @@ pub struct Storage {
+     pub ws_converted_val4: ws_converted_val4::WsConvertedVal4,
+     /// `01 INT-RT-CONVERT` (`src/base/cobol_src/BNK1UAC.cbl:116`, WORKING-STORAGE), 6 bytes.
+     pub int_rt_convert: int_rt_convert::IntRtConvert,
+-    /// `01 WS-COMM-AREA` (`src/base/cobol_src/BNK1UAC.cbl:121`, WORKING-STORAGE), 99 bytes.
++    /// `01 WS-COMM-AREA` (`src/base/cobol_src/BNK1UAC.cbl:121`, WORKING-STORAGE), 107 bytes.
+     pub ws_comm_area: ws_comm_area::WsCommArea,
+-    /// `01 COMPANY-NAME-FULL` (`src/base/cobol_src/BNK1UAC.cbl:136`, WORKING-STORAGE), 32 bytes.
++    /// `01 COMPANY-NAME-FULL` (`src/base/cobol_src/BNK1UAC.cbl:137`, WORKING-STORAGE), 32 bytes.
+     pub company_name_full: company_name_full::CompanyNameFull,
+-    /// `01 INTRTI-COMP-1` (`src/base/cobol_src/BNK1UAC.cbl:138`, WORKING-STORAGE), 4 bytes.
++    /// `01 INTRTI-COMP-1` (`src/base/cobol_src/BNK1UAC.cbl:139`, WORKING-STORAGE), 4 bytes.
+     pub intrti_comp_1: intrti_comp_1::IntrtiComp1,
+-    /// `01 INTRT-PIC9` (`src/base/cobol_src/BNK1UAC.cbl:140`, WORKING-STORAGE), 7 bytes.
++    /// `01 INTRT-PIC9` (`src/base/cobol_src/BNK1UAC.cbl:141`, WORKING-STORAGE), 7 bytes.
+     pub intrt_pic9: intrt_pic9::IntrtPic9,
+-    /// `01 WS-NUM-COUNT-POINT` (`src/base/cobol_src/BNK1UAC.cbl:142`, WORKING-STORAGE), 4 bytes.
++    /// `01 WS-NUM-COUNT-POINT` (`src/base/cobol_src/BNK1UAC.cbl:143`, WORKING-STORAGE), 4 bytes.
+     pub ws_num_count_point: ws_num_count_point::WsNumCountPoint,
+-    /// `01 WS-NUM-COUNT-TOTAL` (`src/base/cobol_src/BNK1UAC.cbl:143`, WORKING-STORAGE), 4 bytes.
++    /// `01 WS-NUM-COUNT-TOTAL` (`src/base/cobol_src/BNK1UAC.cbl:144`, WORKING-STORAGE), 4 bytes.
+     pub ws_num_count_total: ws_num_count_total::WsNumCountTotal,
+-    /// `01 AVAILABLE-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:145`, WORKING-STORAGE), 14 bytes.
++    /// `01 AVAILABLE-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:146`, WORKING-STORAGE), 14 bytes.
+     pub available_balance_display: available_balance_display::AvailableBalanceDisplay,
+-    /// `01 ACTUAL-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:146`, WORKING-STORAGE), 14 bytes.
++    /// `01 ACTUAL-BALANCE-DISPLAY` (`src/base/cobol_src/BNK1UAC.cbl:147`, WORKING-STORAGE), 14 bytes.
+     pub actual_balance_display: actual_balance_display::ActualBalanceDisplay,
+-    /// `01 WS-U-TIME` (`src/base/cobol_src/BNK1UAC.cbl:148`, WORKING-STORAGE), 8 bytes.
++    /// `01 WS-U-TIME` (`src/base/cobol_src/BNK1UAC.cbl:149`, WORKING-STORAGE), 8 bytes.
+     pub ws_u_time: ws_u_time::WsUTime,
+-    /// `01 WS-ORIG-DATE` (`src/base/cobol_src/BNK1UAC.cbl:149`, WORKING-STORAGE), 10 bytes.
++    /// `01 WS-ORIG-DATE` (`src/base/cobol_src/BNK1UAC.cbl:150`, WORKING-STORAGE), 10 bytes.
+     pub ws_orig_date: ws_orig_date::WsOrigDate,
+-    /// `01 WS-ORIG-DATE-GRP-X` (`src/base/cobol_src/BNK1UAC.cbl:157`, WORKING-STORAGE), 10 bytes.
++    /// `01 WS-ORIG-DATE-GRP-X` (`src/base/cobol_src/BNK1UAC.cbl:158`, WORKING-STORAGE), 10 bytes.
+     pub ws_orig_date_grp_x: ws_orig_date_grp_x::WsOrigDateGrpX,
+-    /// `01 WS-TIME-DATA` (`src/base/cobol_src/BNK1UAC.cbl:165`, WORKING-STORAGE), 6 bytes.
++    /// `01 WS-TIME-DATA` (`src/base/cobol_src/BNK1UAC.cbl:166`, WORKING-STORAGE), 6 bytes.
+     pub ws_time_data: ws_time_data::WsTimeData,
+-    /// `01 WS-ABEND-PGM` (`src/base/cobol_src/BNK1UAC.cbl:172`, WORKING-STORAGE), 8 bytes.
++    /// `01 WS-ABEND-PGM` (`src/base/cobol_src/BNK1UAC.cbl:173`, WORKING-STORAGE), 8 bytes.
+     pub ws_abend_pgm: ws_abend_pgm::WsAbendPgm,
+-    /// `01 ABNDINFO-REC` (`src/base/cobol_src/BNK1UAC.cbl:174`, WORKING-STORAGE), 681 bytes.
++    /// `01 ABNDINFO-REC` (`src/base/cobol_src/BNK1UAC.cbl:175`, WORKING-STORAGE), 681 bytes.
+     pub abndinfo_rec: abndinfo_rec::AbndinfoRec,
+ }
+ 
+@@ -286,7 +286,7 @@ impl Storage {
+         self.ws_stuff5 = ws_stuff5::WsStuff5::from_bytes(&bytes).expect("same length");
+     }
+ 
+-    /// `01 WS-ORIG-DATE-GRP` (`src/base/cobol_src/BNK1UAC.cbl:150`, WORKING-STORAGE): `01 WS-ORIG-DATE-GRP REDEFINES WS-ORIG-DATE`, a view of the first 10 bytes of `ws_orig_date`.
++    /// `01 WS-ORIG-DATE-GRP` (`src/base/cobol_src/BNK1UAC.cbl:151`, WORKING-STORAGE): `01 WS-ORIG-DATE-GRP REDEFINES WS-ORIG-DATE`, a view of the first 10 bytes of `ws_orig_date`.
+     pub fn ws_orig_date_grp(&self) -> ws_orig_date_grp::WsOrigDateGrp {
+         ws_orig_date_grp::WsOrigDateGrp::from_bytes(&self.ws_orig_date.as_bytes()[..10])
+             .expect("cobc's length")
 diff --git a/src/lib.rs b/src/lib.rs
-index 09d376d..39d9e89 100644
+index 09d376d..75b6cc6 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -829,11 +829,11 @@ impl Program<'_> {
+@@ -57,6 +57,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1UAC in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1UAC");
+     let mut program = Program {
+         cics,
+         commarea: commarea.to_vec(),
+@@ -81,7 +82,7 @@ impl Program<'_> {
+ 
+     /// The items of DFHCOMMAREA.
+     fn comm(&self) -> WsCommArea {
+-        WsCommArea::from_bytes(&passed::<99>(&self.commarea)).expect("its length")
++        WsCommArea::from_bytes(&passed::<COMMAREA>(&self.commarea)).expect("its length")
+     }
+ 
+     /// LINK to a program with these in DFHCOMMAREA, the pointer NULL.
+@@ -282,7 +283,7 @@ impl Program<'_> {
+     ///            EXEC CICS
+     ///               RETURN TRANSID('OUAC')
+     ///               COMMAREA(WS-COMM-AREA)
+-    ///               LENGTH(99)
++    ///               LENGTH(LENGTH OF WS-COMM-AREA)
+     ///               RESP(WS-CICS-RESP)
+     ///               RESP2(WS-CICS-RESP2)
+     ///            END-EXEC.
+@@ -313,7 +314,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -517,7 +518,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -829,11 +830,11 @@ impl Program<'_> {
      ///            MOVE NSTMTMMI TO WS-NSTMTMMI.
      ///            MOVE NSTMTYYI TO WS-NSTMTYYI.
      ///
@@ -19,7 +1019,7 @@ index 09d376d..39d9e89 100644
      ///               MOVE 'Incorrect date for NEXT STATEMENT.      '
      ///                  TO MESSAGEO
      ///               MOVE 'N' TO VALID-DATA-SW
-@@ -926,9 +926,10 @@ impl Program<'_> {
+@@ -926,9 +927,10 @@ impl Program<'_> {
          {
              self.refuse(b"Incorrect date for LAST STATEMENT.");
          }
@@ -33,3 +1033,57 @@ index 09d376d..39d9e89 100644
              self.refuse(b"Incorrect date for NEXT STATEMENT.");
          }
          Ok(())
+@@ -989,7 +991,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1200,7 +1202,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1363,7 +1365,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1440,7 +1442,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1517,7 +1519,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1610,7 +1612,7 @@ impl Program<'_> {
+     ///                      ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

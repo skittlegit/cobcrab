@@ -2,12 +2,12 @@
   "program": "DBCRFUN",
   "rule": null,
   "cite": null,
-  "why": "When a debit or credit cannot be recorded, the caller gets the failure with the code of a success. The patch gives the code the program meant.",
+  "why": "When a debit or credit cannot be recorded, the caller gets the failure with the code of a success. The patch gives the code the program meant. It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "DBCRFUN.patch.json",
-  "patch_sha256": "492c7182cc6d0d46a580689218e8738b36d3ef38f2e880a8ed66a4c0d61a6284",
+  "patch_sha256": "79426db29ae22b315b0cc57358bbefda0da8666e36226d815ae5fb3723845686",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "492c7182cc6d0d46a580689218e8738b36d3ef38f2e880a8ed66a4c0d61a6284"
+    "on": "2026-12-28",
+    "patch_sha256": "79426db29ae22b315b0cc57358bbefda0da8666e36226d815ae5fb3723845686"
   }
 }

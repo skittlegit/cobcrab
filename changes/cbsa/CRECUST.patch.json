@@ -1,20 +1,13 @@
 {
  "program": "CRECUST",
- "why": "After a SYSIDERR the program tried the READ or REWRITE of the control record again, but never looked at what came of it: it went on with a number from an empty record, or with one that was not saved. It now asks after the retries too. FETCH ANY for the credit checks knew only the answers that it expects, and INVREQ with a RESP2 that CICS never gives: after any other it asked again at once, without a limit. It now fails with code D, as for INVREQ.",
+ "why": "After a SYSIDERR the program tried the READ or REWRITE of the control record again, but never looked at what came of it: it went on with a number from an empty record, or with one that was not saved. It now asks after the retries too. FETCH ANY for the credit checks knew only the answers that it expects, and INVREQ with a RESP2 that CICS never gives: after any other it asked again at once, without a limit. It now fails with code D, as for INVREQ. Only nine letters of the title were compared, so any word that begins with Professor would do; ten are now. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
   {
    "file": "CRECUST.cbl",
-   "line": 1372,
-   "end": 1380,
-   "before": "             END-PERFORM\n           ELSE\n             IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n               MOVE 'N' TO COMM-SUCCESS\n               MOVE '4' TO COMM-FAIL-CODE\n               PERFORM DEQ-NAMED-COUNTER\n               PERFORM GET-ME-OUT-OF-HERE\n             END-IF\n           END-IF.",
-   "after": "             END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n             MOVE 'N' TO COMM-SUCCESS\n             MOVE '4' TO COMM-FAIL-CODE\n             PERFORM DEQ-NAMED-COUNTER\n             PERFORM GET-ME-OUT-OF-HERE\n           END-IF."
-  },
-  {
-   "file": "CRECUST.cbl",
-   "line": 1403,
-   "end": 1412,
-   "before": "              END-PERFORM\n           ELSE\n              IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n                 MOVE 'N' TO COMM-SUCCESS\n                 MOVE '4' TO COMM-FAIL-CODE\n\n                 PERFORM DEQ-NAMED-COUNTER\n                 PERFORM GET-ME-OUT-OF-HERE\n              END-IF\n           END-IF",
-   "after": "              END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n              MOVE 'N' TO COMM-SUCCESS\n              MOVE '4' TO COMM-FAIL-CODE\n\n              PERFORM DEQ-NAMED-COUNTER\n              PERFORM GET-ME-OUT-OF-HERE\n           END-IF"
+   "line": 347,
+   "end": 347,
+   "before": "       01 WS-UNSTR-TITLE               PIC X(9)  VALUE ' '.",
+   "after": "       01 WS-UNSTR-TITLE               PIC X(10) VALUE ' '."
   },
   {
    "file": "CRECUST.cbl",
@@ -29,6 +22,27 @@
    "end": 821,
    "before": "                    DISPLAY '   INVREQ (no data) was returned'",
    "after": "                    DISPLAY '   No data was returned'"
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 1283,
+   "end": 1283,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 1372,
+   "end": 1380,
+   "before": "             END-PERFORM\n           ELSE\n             IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n               MOVE 'N' TO COMM-SUCCESS\n               MOVE '4' TO COMM-FAIL-CODE\n               PERFORM DEQ-NAMED-COUNTER\n               PERFORM GET-ME-OUT-OF-HERE\n             END-IF\n           END-IF.",
+   "after": "             END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT = DFHRESP(NORMAL)\n             MOVE 'N' TO COMM-SUCCESS\n             MOVE '4' TO COMM-FAIL-CODE\n             PERFORM DEQ-NAMED-COUNTER\n             PERFORM GET-ME-OUT-OF-HERE\n           END-IF."
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 1403,
+   "end": 1412,
+   "before": "              END-PERFORM\n           ELSE\n              IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n                 MOVE 'N' TO COMM-SUCCESS\n                 MOVE '4' TO COMM-FAIL-CODE\n\n                 PERFORM DEQ-NAMED-COUNTER\n                 PERFORM GET-ME-OUT-OF-HERE\n              END-IF\n           END-IF",
+   "after": "              END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n              MOVE 'N' TO COMM-SUCCESS\n              MOVE '4' TO COMM-FAIL-CODE\n\n              PERFORM DEQ-NAMED-COUNTER\n              PERFORM GET-ME-OUT-OF-HERE\n           END-IF"
   }
  ],
  "never": [
@@ -49,6 +63,15 @@
    "after": "^FETCH ANY resp=(?!NOTFINISHED resp2=52$|NOTFND resp2=1$)",
    "then": "^FETCH ANY",
    "unless": "^(PUT CONTAINER|RUN|task) "
+  },
+  {
+   "why": "It takes a word that only begins with Professor for a title.",
+   "after": "^task \\d+ \\S+ CRECUST .*commarea=\"(\\\\x..|.){20}Professor[^ \"\\\\]",
+   "then": "^(ENQ|READ|RUN|PUT CONTAINER|GET COUNTER|ASKTIME) ?"
   }
- ]
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
 }

@@ -1937,17 +1937,33 @@ impl Cics {
     }
 
     /// CALL 'DSNTIAC', which writes the message of a SQLCODE in lines of
-    /// `lrecl` bytes: its return code. The length is a fullword, 72 to 240;
-    /// with any other it is 8 and nothing is written. The messages
-    /// themselves are not modelled.
-    pub fn dsntiac(&mut self, lrecl: [u8; 4]) -> i32 {
+    /// `lrecl` bytes into an `area` that long: its return code. The length of
+    /// a line is a fullword, 72 to 240; with any other the code is 8. With an
+    /// area of less than 240 bytes it is 12. Nothing is written then. What it
+    /// writes otherwise is `dsntiac_text`.
+    pub fn dsntiac(&mut self, lrecl: [u8; 4], area: i64) -> i32 {
         let length = i32::from_be_bytes(lrecl);
-        assert!(
-            !(72..=240).contains(&length),
-            "DSNTIAC with a valid length ({length}): its messages are not in the model"
-        );
-        self.event(format!("CALL DSNTIAC lrecl={length} code=8"));
-        8
+        let code = match length {
+            72..=240 if area >= 240 => 0,
+            72..=240 => 12,
+            _ => 8,
+        };
+        self.event(format!("CALL DSNTIAC lrecl={length} code={code}"));
+        code
+    }
+
+    /// The message DSNTIAC writes, as far as it is modelled: a blank, as in
+    /// every line, its number, the SQLCODE and what kind it is. The text of each code, the lines after it
+    /// and the other fields of the SQLCA are not in the model.
+    pub fn dsntiac_text(&self) -> Vec<u8> {
+        let code = self.db.sqlca.code();
+        let (number, kind) = match code {
+            0 => ("DSNT400I", "SUCCESSFUL EXECUTION"),
+            100 => ("DSNT404I", "NOT FOUND:"),
+            1.. => ("DSNT404I", "WARNING:"),
+            _ => ("DSNT408I", "ERROR:"),
+        };
+        format!(" {number} SQLCODE = {code:03}, {kind}").into_bytes()
     }
 
     /// WRITEQ TD: recorded.

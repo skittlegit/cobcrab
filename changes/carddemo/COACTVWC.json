@@ -1,0 +1,13 @@
+{
+  "program": "COACTVWC",
+  "rule": null,
+  "cite": null,
+  "why": "It looks up a customer although it did not find the account.",
+  "patch": "COACTVWC.patch.json",
+  "patch_sha256": "0e4fc19eabcb885f36a42806fe4d9ab96461bcf1bac38c3e961e22fc530f4906",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "0e4fc19eabcb885f36a42806fe4d9ab96461bcf1bac38c3e961e22fc530f4906"
+  }
+}

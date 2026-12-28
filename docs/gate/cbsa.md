@@ -13,34 +13,34 @@ was checked on it, what a person decided, and what nobody checked.
 | Program | State | Same as the original | Rule checked | Finding | Decision |
 | --- | --- | --- | --- | --- | --- |
 | ABNDPROC | ready | yes, on 108 runs | none |  |  |
-| BANKDATA | ready | yes, on 32 runs and the estate's data | none |  |  |
-| BNK1CAC | ready | yes, on 345 runs | none |  |  |
-| BNK1CCA | ready | yes, on 258 runs | none |  |  |
-| BNK1CCS | ready | yes, on 417 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| BNK1CRA | ready | yes, on 221 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| BNK1DAC | ready | yes, on 230 runs | none |  |  |
-| BNK1DCS | ready | yes, on 394 runs | none |  |  |
-| BNK1TFN | ready | yes, on 237 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| BNK1UAC | ready | yes, on 244 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| BNKMENU | ready | yes, on 177 runs | none |  |  |
-| CRDTAGY1 | ready | yes, on 114 runs | none |  |  |
-| CRDTAGY2 | ready | yes, on 121 runs | none |  |  |
-| CRDTAGY3 | ready | yes, on 125 runs | none |  |  |
-| CRDTAGY4 | ready | yes, on 97 runs | none |  |  |
-| CRDTAGY5 | ready | yes, on 107 runs | none |  |  |
-| CREACC | ready | yes, on 315 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
+| BANKDATA | ready | yes, on 32 runs and the estate's data | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1CAC | ready | yes, on 345 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1CCA | ready | yes, on 258 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1CCS | ready | yes, on 417 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1CRA | ready | yes, on 221 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1DAC | ready | yes, on 230 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1DCS | ready | yes, on 394 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1TFN | ready | yes, on 237 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNK1UAC | ready | yes, on 244 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| BNKMENU | ready | yes, on 177 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CRDTAGY1 | ready | yes, on 114 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CRDTAGY2 | ready | yes, on 121 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CRDTAGY3 | ready | yes, on 125 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CRDTAGY4 | ready | yes, on 97 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CRDTAGY5 | ready | yes, on 107 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| CREACC | ready | yes, on 315 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
 | CRECUST | ready | yes, on 346 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
-| DBCRFUN | ready | yes, on 184 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| DELACC | ready | yes, on 152 runs | none |  |  |
-| DELCUS | ready | yes, on 268 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
+| DBCRFUN | ready | yes, on 184 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| DELACC | ready | yes, on 152 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| DELCUS | ready | yes, on 268 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
 | GETCOMPY | ready | yes, on 86 runs | none |  |  |
 | GETSCODE | ready | yes, on 91 runs | none |  |  |
-| INQACC | ready | yes, on 203 runs | none |  |  |
-| INQACCCU | ready | yes, on 211 runs | none |  |  |
-| INQCUST | ready | yes, on 220 runs | none |  |  |
+| INQACC | ready | yes, on 203 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| INQACCCU | ready | yes, on 211 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| INQCUST | ready | yes, on 220 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
 | UPDACC | ready | yes, on 150 runs | none |  |  |
-| UPDCUST | ready | yes, on 152 runs | none |  |  |
-| XFRFUN | ready | yes, on 290 runs | none |  |  |
+| UPDCUST | ready | yes, on 152 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
+| XFRFUN | ready | yes, on 290 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
 
 *Same* means the same output, exit code and files, byte for byte, as the
 original built with GnuCOBOL. The ports are faithful: they keep the
@@ -72,7 +72,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 91 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 2/2 paragraphs, 10/11 statements |
-| budget | yes | CPU 0.013 s against cobc's 0.031 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 17 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.022 s against cobc's 0.037 s (0.61x, budget 1.5x); peak 3.2 MiB against 6.9 (budget 64); 17 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BANKDATA
 
@@ -84,7 +84,22 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (CONTROL 0 records, ACCOUNT 0 records, PARM '1,10000,1,1000000000000000') |
 | rule inputs | n/a | not checked: rules are bound to CardDemo's programs only |
 | coverage | yes | 16/16 paragraphs, 412/457 statements |
-| budget | yes | CPU 0.587 s against cobc's 0.716 s (0.82x, budget 1.5x); peak 27.4 MiB against 55.3 (budget 64); 33 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.643 s against cobc's 0.829 s (0.78x, budget 1.5x); peak 27.2 MiB against 54.1 (budget 64); 33 runs, GnuCOBOL 3.2 on x86 |
+
+## BANKDATA, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: One of the fifty surnames for made-up customers is written over by another, so it never comes up. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 32 new scenarios |
+| shadow | yes | equal on the estate's data (CONTROL 0 records, ACCOUNT 0 records, PARM '1,10000,1,1000000000000000') |
+| fixed | yes | the original has the defect in 4 of 66 runs, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing besides the defect, over 66 runs |
+| rule inputs | n/a | not checked: rules are bound to CardDemo's programs only |
+| coverage | yes | 16/16 paragraphs, 411/456 statements |
+| budget | yes | CPU 0.740 s against cobc's 0.813 s (0.91x, budget 1.5x); peak 27.3 MiB against 54.9 (budget 64); 33 runs, GnuCOBOL 3.2 on x86 |
 
 ## BNK1CAC
 
@@ -96,7 +111,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 134 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/17 paragraphs, 303/388 statements |
-| budget | yes | CPU 0.565 s against cobc's 0.935 s (0.60x, budget 1.5x); peak 4.2 MiB against 8.3 (budget 64); 211 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.584 s against cobc's 0.914 s (0.64x, budget 1.5x); peak 4.3 MiB against 8.3 (budget 64); 211 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## BNK1CAC, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 261 new sessions |
+| second reader | yes | equal on 134 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 49 of 395 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 395 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 16/17 paragraphs, 322/388 statements |
+| budget | yes | CPU 0.720 s against cobc's 1.210 s (0.60x, budget 1.5x); peak 4.3 MiB against 8.3 (budget 64); 261 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCA
 
@@ -108,7 +138,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 115 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/17 paragraphs, 207/233 statements |
-| budget | yes | CPU 0.329 s against cobc's 0.544 s (0.60x, budget 1.5x); peak 4.2 MiB against 7.7 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.352 s against cobc's 0.590 s (0.60x, budget 1.5x); peak 4.2 MiB against 7.7 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## BNK1CCA, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 150 new sessions |
+| second reader | yes | equal on 115 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 70 of 265 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 265 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 16/17 paragraphs, 207/233 statements |
+| budget | yes | CPU 0.424 s against cobc's 0.647 s (0.65x, budget 1.5x); peak 4.2 MiB against 7.8 (budget 64); 150 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCS
 
@@ -120,22 +165,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 131 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 21/22 paragraphs, 527/571 statements |
-| budget | yes | CPU 0.546 s against cobc's 1.100 s (0.50x, budget 1.5x); peak 3.8 MiB against 7.7 (budget 64); 286 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.561 s against cobc's 1.104 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 286 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCS, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: Pressing a PA key on the create customer screen and then PF3 ends in an abend in place of the menu. The patch keeps the terminal's setting that PF3 restores. |
+| approved | yes | Deepak Aeleni, 2026-12-28: Pressing a PA key on the create customer screen and then PF3 ends in an abend in place of the menu. The patch keeps the terminal's setting that PF3 restores. CLEAR asks for a map that does not exist, which abends under CICS. It refuses mr, mrs, miss and professor in small letters and takes the other titles. And it hands CICS 243 bytes more than its commarea has. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 345 new sessions |
+| held out | yes | equal on 368 new sessions |
 | second reader | yes | equal on 131 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 32 of 476 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 32 sessions of 32, over 476 sessions |
+| fixed | yes | the original has the defect in 185 of 499 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 105 sessions of 185, over 499 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
-| coverage | yes | 21/22 paragraphs, 528/571 statements |
-| budget | yes | CPU 0.607 s against cobc's 1.209 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 345 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| coverage | yes | 21/22 paragraphs, 541/581 statements |
+| budget | yes | CPU 0.649 s against cobc's 1.297 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 368 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CRA
 
@@ -147,22 +192,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 107 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 274/316 statements |
-| budget | yes | CPU 0.205 s against cobc's 0.373 s (0.55x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 114 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.207 s against cobc's 0.407 s (0.51x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 114 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CRA, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234. |
+| approved | yes | Deepak Aeleni, 2026-12-28: An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 119 new sessions |
 | second reader | yes | equal on 107 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 8 of 226 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 8, over 226 sessions |
+| fixed | yes | the original has the defect in 62 of 226 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 62, over 226 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 274/316 statements |
-| budget | yes | CPU 0.185 s against cobc's 0.343 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 119 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.210 s against cobc's 0.424 s (0.49x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 119 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1DAC
 
@@ -174,7 +219,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 295/344 statements |
-| budget | yes | CPU 0.158 s against cobc's 0.342 s (0.46x, budget 1.5x); peak 3.7 MiB against 7.4 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.141 s against cobc's 0.281 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.4 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## BNK1DAC, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 110 new sessions |
+| second reader | yes | equal on 122 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 55 of 232 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 232 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 20/21 paragraphs, 295/344 statements |
+| budget | yes | CPU 0.152 s against cobc's 0.266 s (0.57x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 110 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1DCS
 
@@ -186,7 +246,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 144 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 33/34 paragraphs, 597/646 statements |
-| budget | yes | CPU 0.530 s against cobc's 0.925 s (0.57x, budget 1.5x); peak 4.2 MiB against 7.8 (budget 64); 250 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.526 s against cobc's 0.892 s (0.59x, budget 1.5x); peak 4.1 MiB against 7.9 (budget 64); 250 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## BNK1DCS, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: It takes Professors, or any other word that begins with Professor, for a title. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 275 new sessions |
+| second reader | yes | equal on 144 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 111 of 419 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 1 sessions of 111, over 419 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 33/34 paragraphs, 597/646 statements |
+| budget | yes | CPU 0.474 s against cobc's 0.749 s (0.63x, budget 1.5x); peak 4.1 MiB against 7.9 (budget 64); 275 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1TFN
 
@@ -198,22 +273,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 121 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 279/348 statements |
-| budget | yes | CPU 0.179 s against cobc's 0.349 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.8 (budget 64); 116 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.156 s against cobc's 0.324 s (0.48x, budget 1.5x); peak 3.6 MiB against 7.7 (budget 64); 116 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1TFN, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234. |
+| approved | yes | Deepak Aeleni, 2026-12-28: An amount with three decimals is accepted if one of them is a 9: 1.239 becomes 1.23. The patch refuses it, as it does 1.234. It hands CICS one byte more than its commarea has. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 167 new sessions |
 | second reader | yes | equal on 121 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 8 of 288 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 8, over 288 sessions |
+| fixed | yes | the original has the defect in 66 of 288 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 66, over 288 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 296/348 statements |
-| budget | yes | CPU 0.188 s against cobc's 0.359 s (0.52x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 167 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.230 s against cobc's 0.448 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 167 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1UAC
 
@@ -225,22 +300,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 100 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 396/440 statements |
-| budget | yes | CPU 0.153 s against cobc's 0.285 s (0.54x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 144 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.152 s against cobc's 0.306 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 144 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1UAC, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: An account can be given a next statement date in month 13 or on day 0. The patch refuses it, as the program does for the last statement date. |
+| approved | yes | Deepak Aeleni, 2026-12-28: An account can be given a next statement date in month 13 or on day 0. The patch refuses it, as the program does for the last statement date. Its commarea is shorter than what it writes there, so each inquiry and update writes past its end, over whatever is next in storage. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
-| held out | yes | equal on 154 new sessions |
+| held out | yes | equal on 153 new sessions |
 | second reader | yes | equal on 100 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 5 of 254 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 5 sessions of 5, over 254 sessions |
+| fixed | yes | the original has the defect in 249 of 253 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 5 sessions of 249, over 253 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 398/440 statements |
-| budget | yes | CPU 0.164 s against cobc's 0.320 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 154 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.161 s against cobc's 0.322 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 153 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNKMENU
 
@@ -252,7 +327,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 91 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/17 paragraphs, 340/365 statements |
-| budget | yes | CPU 0.155 s against cobc's 0.353 s (0.44x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.095 s against cobc's 0.246 s (0.39x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## BNKMENU, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 86 new sessions |
+| second reader | yes | equal on 91 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 95 of 177 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 177 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 15/17 paragraphs, 340/365 statements |
+| budget | yes | CPU 0.059 s against cobc's 0.139 s (0.43x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY1
 
@@ -264,7 +354,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 102 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.020 s against cobc's 0.034 s (0.59x, budget 1.5x); peak 3.2 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.013 s against cobc's 0.025 s (0.51x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRDTAGY1, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 14 new sessions |
+| second reader | yes | equal on 102 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 44 of 116 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 116 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 42/42 statements |
+| budget | yes | CPU 0.014 s against cobc's 0.026 s (0.53x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 14 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY2
 
@@ -276,7 +381,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 109 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.019 s against cobc's 0.043 s (0.43x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.013 s against cobc's 0.027 s (0.48x, budget 1.5x); peak 3.3 MiB against 7.2 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRDTAGY2, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 14 new sessions |
+| second reader | yes | equal on 109 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 45 of 123 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 123 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 42/42 statements |
+| budget | yes | CPU 0.012 s against cobc's 0.026 s (0.46x, budget 1.5x); peak 3.3 MiB against 7.2 (budget 64); 14 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY3
 
@@ -288,7 +408,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 113 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.56x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.008 s against cobc's 0.017 s (0.48x, budget 1.5x); peak 3.2 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRDTAGY3, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 14 new sessions |
+| second reader | yes | equal on 113 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 55 of 127 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 127 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 42/42 statements |
+| budget | yes | CPU 0.009 s against cobc's 0.022 s (0.41x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 14 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY4
 
@@ -300,7 +435,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 85 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.017 s against cobc's 0.032 s (0.54x, budget 1.5x); peak 3.2 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.007 s against cobc's 0.018 s (0.40x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRDTAGY4, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 14 new sessions |
+| second reader | yes | equal on 85 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 44 of 99 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 99 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 42/42 statements |
+| budget | yes | CPU 0.009 s against cobc's 0.020 s (0.47x, budget 1.5x); peak 3.3 MiB against 7.2 (budget 64); 14 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY5
 
@@ -312,7 +462,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 95 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.011 s against cobc's 0.019 s (0.58x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.009 s against cobc's 0.023 s (0.38x, budget 1.5x); peak 3.2 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRDTAGY5, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 14 new sessions |
+| second reader | yes | equal on 95 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 41 of 109 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original only where the defect shows, over 109 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 42/42 statements |
+| budget | yes | CPU 0.010 s against cobc's 0.024 s (0.42x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 14 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CREACC
 
@@ -324,22 +489,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 99 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 22/22 paragraphs, 290/290 statements |
-| budget | yes | CPU 0.450 s against cobc's 0.616 s (0.73x, budget 1.5x); peak 5.0 MiB against 8.9 (budget 64); 216 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.457 s against cobc's 0.651 s (0.70x, budget 1.5x); peak 4.8 MiB against 9.0 (budget 64); 216 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CREACC, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: When a new account cannot be written, the count of accounts and the next account number go up all the same. The patch undoes them. |
+| approved | yes | Deepak Aeleni, 2026-12-28: When a new account cannot be written, the count of accounts and the next account number go up all the same. The patch undoes them. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 222 new sessions |
 | second reader | yes | equal on 99 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 21 of 321 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 21 sessions of 21, over 321 sessions |
+| fixed | yes | the original has the defect in 67 of 321 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 21 sessions of 67, over 321 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 22/22 paragraphs, 291/291 statements |
-| budget | yes | CPU 0.439 s against cobc's 0.611 s (0.72x, budget 1.5x); peak 4.9 MiB against 8.9 (budget 64); 222 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.509 s against cobc's 0.765 s (0.67x, budget 1.5x); peak 5.0 MiB against 8.9 (budget 64); 222 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRECUST
 
@@ -351,22 +516,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 111 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 24/24 paragraphs, 292/339 statements |
-| budget | yes | CPU 0.318 s against cobc's 0.621 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.293 s against cobc's 0.592 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRECUST, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-28: When the record that counts customers cannot be read or saved after a retry, a new customer still gets a number: 1, or one the next customer gets again. And when CICS gives an answer it does not expect about the credit checks, the program asks again at once, without a limit, and can hang. The patch refuses the new customer, as the program does for every other error there. |
+| approved | yes | Deepak Aeleni, 2026-12-28: When the record that counts customers cannot be read or saved after a retry, a new customer still gets a number: 1, or one the next customer gets again. And when CICS gives an answer it does not expect about the credit checks, the program asks again at once, without a limit, and can hang. The patch refuses the new customer, as the program does for every other error there. It takes Professors, or any other word that begins with Professor, for a title. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 235 new sessions |
 | second reader | yes | equal on 111 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 42 of 346 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 42 sessions of 42, over 346 sessions |
+| fixed | yes | the original has the defect in 65 of 346 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 43 sessions of 65, over 346 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 24/24 paragraphs, 300/339 statements |
-| budget | yes | CPU 0.305 s against cobc's 0.672 s (0.45x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.261 s against cobc's 0.542 s (0.48x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DBCRFUN
 
@@ -378,22 +543,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 108 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 13/14 paragraphs, 142/146 statements |
-| budget | yes | CPU 0.083 s against cobc's 0.155 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 76 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.071 s against cobc's 0.150 s (0.47x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 76 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DBCRFUN, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: When a debit or credit cannot be recorded, the caller gets the failure with the code of a success. The patch gives the code the program meant. |
+| approved | yes | Deepak Aeleni, 2026-12-28: When a debit or credit cannot be recorded, the caller gets the failure with the code of a success. The patch gives the code the program meant. It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 78 new sessions |
 | second reader | yes | equal on 108 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 34 of 186 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 34 sessions of 34, over 186 sessions |
+| fixed | yes | the original has the defect in 82 of 186 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 41 sessions of 82, over 186 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
-| coverage | yes | 13/14 paragraphs, 142/146 statements |
-| budget | yes | CPU 0.094 s against cobc's 0.188 s (0.50x, budget 1.5x); peak 3.5 MiB against 7.1 (budget 64); 78 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| coverage | yes | 13/14 paragraphs, 145/147 statements |
+| budget | yes | CPU 0.087 s against cobc's 0.157 s (0.55x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 78 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELACC
 
@@ -405,7 +570,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 110 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 12/12 paragraphs, 132/132 statements |
-| budget | yes | CPU 0.039 s against cobc's 0.078 s (0.50x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.046 s against cobc's 0.085 s (0.54x, budget 1.5x); peak 3.4 MiB against 7.1 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## DELACC, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: When Db2 cannot read the account, the abend is in no log: its record is filled in and never written. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 45 new sessions |
+| second reader | yes | equal on 110 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 42 of 155 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 17 sessions of 42, over 155 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 12/12 paragraphs, 133/133 statements |
+| budget | yes | CPU 0.085 s against cobc's 0.172 s (0.50x, budget 1.5x); peak 3.4 MiB against 7.1 (budget 64); 45 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELCUS
 
@@ -417,22 +597,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 14/14 paragraphs, 138/138 statements |
-| budget | yes | CPU 0.262 s against cobc's 0.376 s (0.70x, budget 1.5x); peak 4.4 MiB against 8.4 (budget 64); 146 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.258 s against cobc's 0.402 s (0.64x, budget 1.5x); peak 4.5 MiB against 8.2 (budget 64); 146 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELCUS, with the approved fix
 
 | Check | Passed | Detail |
 | --- | --- | --- |
-| approved | yes | Deepak Aeleni, 2026-12-27: Deleting a customer succeeds even when the customer's accounts could not be read or deleted, which leaves accounts without a customer. It also reports success for a customer that is not there (number 0). The patch deletes everything or nothing, and says that it failed. |
+| approved | yes | Deepak Aeleni, 2026-12-28: Deleting a customer succeeds even when the customer's accounts could not be read or deleted, which leaves accounts without a customer. It also reports success for a customer that is not there (number 0). The patch deletes everything or nothing, and says that it failed. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
 | builds | yes | build, fmt and clippy clean |
 | goldens | yes | cargo test passes |
 | held out | yes | equal on 182 new sessions |
 | second reader | yes | equal on 122 sessions written from the COBOL |
-| fixed | yes | the original has the defect in 87 of 304 sessions, the patched COBOL in none |
-| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 87 sessions of 87, over 304 sessions |
+| fixed | yes | the original has the defect in 129 of 304 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 87 sessions of 129, over 304 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 14/14 paragraphs, 148/149 statements |
-| budget | yes | CPU 0.289 s against cobc's 0.427 s (0.68x, budget 1.5x); peak 4.3 MiB against 8.3 (budget 64); 182 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.312 s against cobc's 0.472 s (0.66x, budget 1.5x); peak 4.4 MiB against 8.3 (budget 64); 182 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## GETCOMPY
 
@@ -444,7 +624,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 78 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 1/1 paragraphs, 2/3 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.027 s (0.36x, budget 1.5x); peak 2.5 MiB against 6.6 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.005 s against cobc's 0.013 s (0.38x, budget 1.5x); peak 2.5 MiB against 6.8 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## GETSCODE
 
@@ -456,7 +636,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 83 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 1/1 paragraphs, 2/3 statements |
-| budget | yes | CPU 0.006 s against cobc's 0.012 s (0.45x, budget 1.5x); peak 2.5 MiB against 6.7 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.004 s against cobc's 0.011 s (0.39x, budget 1.5x); peak 2.4 MiB against 6.8 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQACC
 
@@ -468,7 +648,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 123 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/16 paragraphs, 221/225 statements |
-| budget | yes | CPU 0.076 s against cobc's 0.160 s (0.47x, budget 1.5x); peak 3.6 MiB against 7.1 (budget 64); 80 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.094 s against cobc's 0.182 s (0.51x, budget 1.5x); peak 3.6 MiB against 7.1 (budget 64); 80 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## INQACC, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 84 new sessions |
+| second reader | yes | equal on 123 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 109 of 207 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 5 sessions of 109, over 207 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 15/16 paragraphs, 224/226 statements |
+| budget | yes | CPU 0.129 s against cobc's 0.240 s (0.54x, budget 1.5x); peak 3.6 MiB against 7.2 (budget 64); 84 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQACCCU
 
@@ -480,7 +675,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 114 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 13/14 paragraphs, 180/184 statements |
-| budget | yes | CPU 0.092 s against cobc's 0.159 s (0.58x, budget 1.5x); peak 3.8 MiB against 7.2 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.092 s against cobc's 0.170 s (0.54x, budget 1.5x); peak 3.7 MiB against 7.2 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## INQACCCU, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 97 new sessions |
+| second reader | yes | equal on 114 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 45 of 211 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 45, over 211 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 13/14 paragraphs, 183/185 statements |
+| budget | yes | CPU 0.107 s against cobc's 0.177 s (0.60x, budget 1.5x); peak 3.9 MiB against 7.2 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQCUST
 
@@ -492,7 +702,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/16 paragraphs, 159/160 statements |
-| budget | yes | CPU 0.155 s against cobc's 0.235 s (0.66x, budget 1.5x); peak 3.9 MiB against 8.0 (budget 64); 98 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.147 s against cobc's 0.220 s (0.67x, budget 1.5x); peak 3.9 MiB against 8.2 (budget 64); 98 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## INQCUST, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: When CICS cannot end the browse for the last customer, the program answers that all went well. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 101 new sessions |
+| second reader | yes | equal on 122 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 55 of 223 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 1 sessions of 55, over 223 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 15/16 paragraphs, 159/160 statements |
+| budget | yes | CPU 0.153 s against cobc's 0.228 s (0.67x, budget 1.5x); peak 3.9 MiB against 8.1 (budget 64); 101 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## UPDACC
 
@@ -504,7 +729,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 108 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 53/53 statements |
-| budget | yes | CPU 0.038 s against cobc's 0.077 s (0.49x, budget 1.5x); peak 3.4 MiB against 7.0 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.059 s against cobc's 0.125 s (0.47x, budget 1.5x); peak 3.4 MiB against 6.8 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## UPDCUST
 
@@ -516,7 +741,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 93 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 59/59 statements |
-| budget | yes | CPU 0.042 s against cobc's 0.092 s (0.46x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.043 s against cobc's 0.097 s (0.44x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## UPDCUST, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: It takes Professors, or any other word that begins with Professor, for a title. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 59 new sessions |
+| second reader | yes | equal on 93 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 2 of 152 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 2 sessions of 2, over 152 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 4/4 paragraphs, 59/59 statements |
+| budget | yes | CPU 0.041 s against cobc's 0.103 s (0.40x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## XFRFUN
 
@@ -528,4 +768,19 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 135 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 17/18 paragraphs, 380/424 statements |
-| budget | yes | CPU 0.131 s against cobc's 0.247 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 155 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.149 s against cobc's 0.283 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.3 (budget 64); 155 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## XFRFUN, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: When the account to pay into cannot be read, the program goes on and tries to update it with blanks. It takes a deadlock for a timeout and never knows a timeout. Its log leaves out what Db2 said. It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 158 new sessions |
+| second reader | yes | equal on 135 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 157 of 295 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 69 sessions of 157, over 295 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 17/18 paragraphs, 402/425 statements |
+| budget | yes | CPU 0.128 s against cobc's 0.242 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.3 (budget 64); 158 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

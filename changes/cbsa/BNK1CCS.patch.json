@@ -1,6 +1,6 @@
 {
  "program": "BNK1CCS",
- "why": "After a PA key the program returned a commarea it had never filled, so the terminal's setting was lost, and leaving the screen with PF3 set the terminal to 0, which CICS refuses: abend HBNK. The patch hands the commarea on as it came.",
+ "why": "After a PA key the program returned a commarea it had never filled, so the terminal's setting was lost, and leaving the screen with PF3 set the terminal to 0, which CICS refuses: abend HBNK. The patch hands the commarea on as it came. CLEAR sent a map with the mapset's name, which there is not. The titles mr, mrs, miss and professor in small letters were refused, though the others were taken. The commarea was returned with a length of 248, of five bytes. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
   {
    "file": "BNK1CCS.cbl",
@@ -8,6 +8,118 @@
    "end": 195,
    "before": "              WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3\n                 CONTINUE",
    "after": "              WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3\n                 MOVE DFHCOMMAREA TO WS-COMM-AREA"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 236,
+   "end": 237,
+   "before": "                 EXEC CICS SEND MAP('BNK1CCM')\n                           MAPONLY",
+   "after": "                 EXEC CICS SEND MAP('BNK1CC')\n                           MAPSET('BNK1CCM')\n                           MAPONLY"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 279,
+   "end": 279,
+   "before": "              LENGTH(248)",
+   "after": "              LENGTH(LENGTH OF WS-COMM-AREA)"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 310,
+   "end": 310,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 441,
+   "end": 441,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 536,
+   "end": 536,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 618,
+   "end": 618,
+   "before": "                 WHEN 'mr________'",
+   "after": "                 WHEN 'mr________'\n                    MOVE 'Mr' TO CUSTTITI\n                    CONTINUE\n                 WHEN 'mr        '"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 632,
+   "end": 632,
+   "before": "                 WHEN 'mrs_______'",
+   "after": "                 WHEN 'mrs_______'\n                    MOVE 'Mrs' TO CUSTTITI\n                    CONTINUE\n                 WHEN 'mrs       '"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 647,
+   "end": 647,
+   "before": "                 WHEN 'miss______'",
+   "after": "                 WHEN 'miss______'\n                    MOVE 'Miss' TO CUSTTITI\n                    CONTINUE\n                 WHEN 'miss      '"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 704,
+   "end": 704,
+   "before": "                 WHEN 'PROFESSOR_'",
+   "after": "                 WHEN 'professor_'\n                    MOVE 'Professor' TO CUSTTITI\n                    CONTINUE\n                 WHEN 'professor '\n                    MOVE 'Professor' TO CUSTTITI\n                    CONTINUE\n                 WHEN 'PROFESSOR_'"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1010,
+   "end": 1010,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1160,
+   "end": 1160,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1243,
+   "end": 1243,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1322,
+   "end": 1322,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1401,
+   "end": 1401,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1480,
+   "end": 1480,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CCS.cbl",
+   "line": 1560,
+   "end": 1560,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
   }
  ],
  "never": [
@@ -15,6 +127,19 @@
    "why": "It loses the terminal's setting.",
    "after": "^task .* aid=PA[123] commarea=\"(?P<given>(?:\\\\x..|[^\"\\\\]){5})",
    "then": "^RETURN transid=\"OCCS\" commarea=\"(?!{given})"
+  },
+  {
+   "why": "It asks for a map that there is not.",
+   "then": "^SEND MAP map=BNK1CCM "
+  },
+  {
+   "why": "It refuses a title for its small letters.",
+   "after": "typed(?!.* CUSTNO2=\"[^\"]).* CUSTTIT=\"(mr *|mrs *|miss *|professor[ _]*)\"",
+   "then": "^SEND MAP map=BNK1CC .*Valid titles are"
   }
- ]
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
 }

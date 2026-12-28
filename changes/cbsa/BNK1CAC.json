@@ -1,0 +1,13 @@
+{
+  "program": "BNK1CAC",
+  "rule": null,
+  "cite": null,
+  "why": "Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "BNK1CAC.patch.json",
+  "patch_sha256": "a31366442ee275f6595fa3148acbd7b12b71ff8e1dae25513e8d6898eae6ac37",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "a31366442ee275f6595fa3148acbd7b12b71ff8e1dae25513e8d6898eae6ac37"
+  }
+}

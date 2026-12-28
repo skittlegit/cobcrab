@@ -1,0 +1,13 @@
+{
+  "program": "COTRTLIC",
+  "rule": null,
+  "cite": null,
+  "why": "After an error of Db2 it shows a failure of its own message routine and not Db2's message. F10 can act on another type than the row that was marked.",
+  "patch": "COTRTLIC.patch.json",
+  "patch_sha256": "289eb0332b5a68750947177c7f4b248271752e17faab20f3454e1d235d8c799c",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "289eb0332b5a68750947177c7f4b248271752e17faab20f3454e1d235d8c799c"
+  }
+}

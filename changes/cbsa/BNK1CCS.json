@@ -2,12 +2,12 @@
   "program": "BNK1CCS",
   "rule": null,
   "cite": null,
-  "why": "Pressing a PA key on the create customer screen and then PF3 ends in an abend in place of the menu. The patch keeps the terminal's setting that PF3 restores.",
+  "why": "Pressing a PA key on the create customer screen and then PF3 ends in an abend in place of the menu. The patch keeps the terminal's setting that PF3 restores. CLEAR asks for a map that does not exist, which abends under CICS. It refuses mr, mrs, miss and professor in small letters and takes the other titles. And it hands CICS 243 bytes more than its commarea has. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
   "patch": "BNK1CCS.patch.json",
-  "patch_sha256": "1f2413bfe1783d84d7dde140ed36b940b75dcd35d12f1a1076b6bb315c2928a6",
+  "patch_sha256": "2504ccf666887cb4d2f46e2643d5879c647d4355b5dd97e92d410ca42e029442",
   "approved": {
     "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "1f2413bfe1783d84d7dde140ed36b940b75dcd35d12f1a1076b6bb315c2928a6"
+    "on": "2026-12-28",
+    "patch_sha256": "2504ccf666887cb4d2f46e2643d5879c647d4355b5dd97e92d410ca42e029442"
   }
 }

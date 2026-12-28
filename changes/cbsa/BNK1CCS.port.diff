@@ -1,8 +1,115 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 5f6e550..97abae6 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -93,41 +93,41 @@ No PARM and no USING.
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+ | PREMIERE | src/base/cobol_src/BNK1CCS.cbl:158-158 | `premiere` |
+-| A010 | src/base/cobol_src/BNK1CCS.cbl:159-343 | `a010` |
+-| A999 | src/base/cobol_src/BNK1CCS.cbl:345-346 | `a999` |
+-| PROCESS-MAP | src/base/cobol_src/BNK1CCS.cbl:349-349 | `process_map` |
+-| PM010 | src/base/cobol_src/BNK1CCS.cbl:350-374 | `pm010` |
+-| PM999 | src/base/cobol_src/BNK1CCS.cbl:376-377 | `pm999` |
+-| RECEIVE-MAP | src/base/cobol_src/BNK1CCS.cbl:380-380 | `receive_map` |
+-| RM010 | src/base/cobol_src/BNK1CCS.cbl:381-570 | `rm010` |
+-| RM999 | src/base/cobol_src/BNK1CCS.cbl:572-573 | `rm999` |
+-| EDIT-DATA | src/base/cobol_src/BNK1CCS.cbl:576-576 | `edit_data` |
+-| ED010 | src/base/cobol_src/BNK1CCS.cbl:577-931 | `ed010` |
+-| ED999 | src/base/cobol_src/BNK1CCS.cbl:933-934 | `ed999` |
+-| CRE-CUST-DATA | src/base/cobol_src/BNK1CCS.cbl:937-937 | `cre_cust_data` |
+-| CCD010 | src/base/cobol_src/BNK1CCS.cbl:938-1093 | `ccd010` |
+-| CCD999 | src/base/cobol_src/BNK1CCS.cbl:1095-1096 | `ccd999` |
+-| STORE-TERM-DEF | src/base/cobol_src/BNK1CCS.cbl:1099-1099 | `store_term_def` |
+-| STD010 | src/base/cobol_src/BNK1CCS.cbl:1100-1195 | `std010` |
+-| STD999 | src/base/cobol_src/BNK1CCS.cbl:1197-1198 | `std999` |
+-| RESTORE-TERM-DEF | src/base/cobol_src/BNK1CCS.cbl:1201-1201 | `restore_term_def` |
+-| RTD010 | src/base/cobol_src/BNK1CCS.cbl:1202-1274 | `rtd010` |
+-| RTD999 | src/base/cobol_src/BNK1CCS.cbl:1276-1277 | `rtd999` |
+-| SEND-MAP | src/base/cobol_src/BNK1CCS.cbl:1280-1280 | `send_map` |
+-| SM010 | src/base/cobol_src/BNK1CCS.cbl:1281-1515 | `sm010` |
+-| SM999 | src/base/cobol_src/BNK1CCS.cbl:1517-1518 | `sm999` |
+-| SEND-TERMINATION-MSG | src/base/cobol_src/BNK1CCS.cbl:1521-1521 | `send_termination_msg` |
+-| STM010 | src/base/cobol_src/BNK1CCS.cbl:1522-1593 | `stm010` |
+-| STM999 | src/base/cobol_src/BNK1CCS.cbl:1595-1596 | `stm999` |
+-| ABEND-THIS-TASK | src/base/cobol_src/BNK1CCS.cbl:1599-1599 | `abend_this_task` |
+-| ATT010 | src/base/cobol_src/BNK1CCS.cbl:1600-1620 | `att010` |
+-| ATT999 | src/base/cobol_src/BNK1CCS.cbl:1622-1623 | `att999` |
+-| POPULATE-TIME-DATE | src/base/cobol_src/BNK1CCS.cbl:1626-1626 | `populate_time_date` |
+-| PTD10 | src/base/cobol_src/BNK1CCS.cbl:1627-1638 | `ptd10` |
+-| PTD999 | src/base/cobol_src/BNK1CCS.cbl:1640-1641 | `ptd999` |
+-| HANDLE-ABEND | src/base/cobol_src/BNK1CCS.cbl:1644-1644 | `handle_abend` |
+-| HA010 | src/base/cobol_src/BNK1CCS.cbl:1645-1657 | `ha010` |
+-| HA999 | src/base/cobol_src/BNK1CCS.cbl:1659-1660 | `ha999` |
++| A010 | src/base/cobol_src/BNK1CCS.cbl:159-344 | `a010` |
++| A999 | src/base/cobol_src/BNK1CCS.cbl:346-347 | `a999` |
++| PROCESS-MAP | src/base/cobol_src/BNK1CCS.cbl:350-350 | `process_map` |
++| PM010 | src/base/cobol_src/BNK1CCS.cbl:351-375 | `pm010` |
++| PM999 | src/base/cobol_src/BNK1CCS.cbl:377-378 | `pm999` |
++| RECEIVE-MAP | src/base/cobol_src/BNK1CCS.cbl:381-381 | `receive_map` |
++| RM010 | src/base/cobol_src/BNK1CCS.cbl:382-571 | `rm010` |
++| RM999 | src/base/cobol_src/BNK1CCS.cbl:573-574 | `rm999` |
++| EDIT-DATA | src/base/cobol_src/BNK1CCS.cbl:577-577 | `edit_data` |
++| ED010 | src/base/cobol_src/BNK1CCS.cbl:578-947 | `ed010` |
++| ED999 | src/base/cobol_src/BNK1CCS.cbl:949-950 | `ed999` |
++| CRE-CUST-DATA | src/base/cobol_src/BNK1CCS.cbl:953-953 | `cre_cust_data` |
++| CCD010 | src/base/cobol_src/BNK1CCS.cbl:954-1109 | `ccd010` |
++| CCD999 | src/base/cobol_src/BNK1CCS.cbl:1111-1112 | `ccd999` |
++| STORE-TERM-DEF | src/base/cobol_src/BNK1CCS.cbl:1115-1115 | `store_term_def` |
++| STD010 | src/base/cobol_src/BNK1CCS.cbl:1116-1211 | `std010` |
++| STD999 | src/base/cobol_src/BNK1CCS.cbl:1213-1214 | `std999` |
++| RESTORE-TERM-DEF | src/base/cobol_src/BNK1CCS.cbl:1217-1217 | `restore_term_def` |
++| RTD010 | src/base/cobol_src/BNK1CCS.cbl:1218-1290 | `rtd010` |
++| RTD999 | src/base/cobol_src/BNK1CCS.cbl:1292-1293 | `rtd999` |
++| SEND-MAP | src/base/cobol_src/BNK1CCS.cbl:1296-1296 | `send_map` |
++| SM010 | src/base/cobol_src/BNK1CCS.cbl:1297-1531 | `sm010` |
++| SM999 | src/base/cobol_src/BNK1CCS.cbl:1533-1534 | `sm999` |
++| SEND-TERMINATION-MSG | src/base/cobol_src/BNK1CCS.cbl:1537-1537 | `send_termination_msg` |
++| STM010 | src/base/cobol_src/BNK1CCS.cbl:1538-1609 | `stm010` |
++| STM999 | src/base/cobol_src/BNK1CCS.cbl:1611-1612 | `stm999` |
++| ABEND-THIS-TASK | src/base/cobol_src/BNK1CCS.cbl:1615-1615 | `abend_this_task` |
++| ATT010 | src/base/cobol_src/BNK1CCS.cbl:1616-1636 | `att010` |
++| ATT999 | src/base/cobol_src/BNK1CCS.cbl:1638-1639 | `att999` |
++| POPULATE-TIME-DATE | src/base/cobol_src/BNK1CCS.cbl:1642-1642 | `populate_time_date` |
++| PTD10 | src/base/cobol_src/BNK1CCS.cbl:1643-1654 | `ptd10` |
++| PTD999 | src/base/cobol_src/BNK1CCS.cbl:1656-1657 | `ptd999` |
++| HANDLE-ABEND | src/base/cobol_src/BNK1CCS.cbl:1660-1660 | `handle_abend` |
++| HA010 | src/base/cobol_src/BNK1CCS.cbl:1661-1673 | `ha010` |
++| HA999 | src/base/cobol_src/BNK1CCS.cbl:1675-1676 | `ha999` |
+ 
+ ## Commands
+ 
 diff --git a/src/lib.rs b/src/lib.rs
-index eafc04f..13e578b 100644
+index eafc04f..2d98885 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -175,7 +175,7 @@ impl Program<'_> {
+@@ -31,13 +31,13 @@ const SCREEN: Screen = Screen {
+ /// underscores after it, and with blanks. As it is here and in capitals, it
+ /// may be with either.
+ const TITLES: [(&str, bool, bool); 10] = [
+-    ("Mr", true, false),
+-    ("Mrs", true, false),
+-    ("Miss", true, false),
++    ("Mr", true, true),
++    ("Mrs", true, true),
++    ("Miss", true, true),
+     ("Ms", true, true),
+     ("Dr", true, true),
+     ("Drs", true, true),
+-    ("Professor", false, false),
++    ("Professor", true, true),
+     ("Lord", true, true),
+     ("Lady", true, true),
+     ("Sir", true, true),
+@@ -58,6 +58,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1CCS in a task: what the region calls.
+ pub fn run(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1CCS");
+     let mut program = Program {
+         cics,
+         commarea: commarea.to_vec(),
+@@ -175,7 +176,7 @@ impl Program<'_> {
      ///       *       If a PA key is pressed, just carry on
      ///       *
      ///               WHEN EIBAID = DFHPA1 OR DFHPA2 OR DFHPA3
@@ -11,7 +118,35 @@ index eafc04f..13e578b 100644
      ///
      ///       *
      ///       *       When Pf3 is pressed, return to the main menu
-@@ -341,8 +341,7 @@ impl Program<'_> {
+@@ -216,7 +217,8 @@ impl Program<'_> {
+     ///       *       When CLEAR is pressed
+     ///       *
+     ///               WHEN EIBAID = DFHCLEAR
+-    ///                  EXEC CICS SEND MAP('BNK1CCM')
++    ///                  EXEC CICS SEND MAP('BNK1CC')
++    ///                            MAPSET('BNK1CCM')
+     ///                            MAPONLY
+     ///                            ERASE
+     ///                            FREEKB
+@@ -259,7 +261,7 @@ impl Program<'_> {
+     ///            EXEC CICS
+     ///               RETURN TRANSID('OCCS')
+     ///               COMMAREA(WS-COMM-AREA)
+-    ///               LENGTH(248)
++    ///               LENGTH(LENGTH OF WS-COMM-AREA)
+     ///               RESP(WS-CICS-RESP)
+     ///               RESP2(WS-CICS-RESP2)
+     ///            END-EXEC.
+@@ -290,7 +292,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -341,8 +343,7 @@ impl Program<'_> {
              w.set_ws_comm_term(&term.expect("a fullword"));
          } else {
              match self.cics.eib.key() {
@@ -21,3 +156,146 @@ index eafc04f..13e578b 100644
                  "PF3" => {
                      self.restore_term_def()?;
                      next(self.cics, b"OMEN", b"", true)?;
+@@ -353,9 +354,8 @@ impl Program<'_> {
+                     ended(self.cics)?;
+                 }
+                 "CLEAR" => {
+-                    // SEND MAP MAPONLY, of a map that has the mapset's name.
+                     let flags = ["ERASE", "FREEKB", "MAPONLY"];
+-                    let resp = self.cics.send_map(b"BNK1CCM", b"", b"", &flags);
++                    let resp = self.cics.send_map(b"BNK1CC", b"BNK1CCM", b"", &flags);
+                     self.cics.unhandled(resp)?;
+                     self.restore_term_def()?;
+                     next(self.cics, b"OCCS", self.s.ws_comm_area.as_bytes(), false)?;
+@@ -372,7 +372,6 @@ impl Program<'_> {
+                 }
+             }
+         }
+-        // LENGTH(248), of the five bytes that WS-COMM-AREA has.
+         next(self.cics, b"OCCS", self.s.ws_comm_area.as_bytes(), false)?;
+         self.check(
+             "A010 -RETURN TRANSID(OCCS) FAIL",
+@@ -501,7 +500,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -596,7 +595,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -705,6 +704,9 @@ impl Program<'_> {
+     ///                  WHEN 'mr________'
+     ///                     MOVE 'Mr' TO CUSTTITI
+     ///                     CONTINUE
++    ///                  WHEN 'mr        '
++    ///                     MOVE 'Mr' TO CUSTTITI
++    ///                     CONTINUE
+     ///                  WHEN 'MRS_______'
+     ///                     MOVE 'Mrs' TO CUSTTITI
+     ///                     CONTINUE
+@@ -719,6 +721,9 @@ impl Program<'_> {
+     ///                  WHEN 'mrs_______'
+     ///                     MOVE 'Mrs' TO CUSTTITI
+     ///                     CONTINUE
++    ///                  WHEN 'mrs       '
++    ///                     MOVE 'Mrs' TO CUSTTITI
++    ///                     CONTINUE
+     ///                  WHEN 'MISS______'
+     ///                     MOVE 'Miss' TO CUSTTITI
+     ///                     CONTINUE
+@@ -734,6 +739,9 @@ impl Program<'_> {
+     ///                  WHEN 'miss______'
+     ///                     MOVE 'Miss' TO CUSTTITI
+     ///                     CONTINUE
++    ///                  WHEN 'miss      '
++    ///                     MOVE 'Miss' TO CUSTTITI
++    ///                     CONTINUE
+     ///                  WHEN 'MS________'
+     ///                     MOVE 'Ms' TO CUSTTITI
+     ///                     CONTINUE
+@@ -788,6 +796,12 @@ impl Program<'_> {
+     ///                  WHEN 'drs_______'
+     ///                     MOVE 'Drs' TO CUSTTITI
+     ///                     CONTINUE
++    ///                  WHEN 'professor_'
++    ///                     MOVE 'Professor' TO CUSTTITI
++    ///                     CONTINUE
++    ///                  WHEN 'professor '
++    ///                     MOVE 'Professor' TO CUSTTITI
++    ///                     CONTINUE
+     ///                  WHEN 'PROFESSOR_'
+     ///                     MOVE 'Professor' TO CUSTTITI
+     ///                     CONTINUE
+@@ -1196,7 +1210,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1413,7 +1427,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1515,7 +1529,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -1614,7 +1628,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1693,7 +1707,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1772,7 +1786,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1875,7 +1889,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///

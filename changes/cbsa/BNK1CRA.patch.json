@@ -1,7 +1,56 @@
 {
  "program": "BNK1CRA",
- "why": "The check for more than two decimals counts the digits after the point, but AFTER '.' belongs to the count of the 9s only, in text where the point is already cut off, so it counts none. The patch takes the AFTER out.",
+ "why": "The check for more than two decimals counts the digits after the point, but AFTER '.' belongs to the count of the 9s only, in text where the point is already cut off, so it counts none. The patch takes the AFTER out. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
  "edits": [
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 297,
+   "end": 297,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 404,
+   "end": 404,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 545,
+   "end": 545,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 684,
+   "end": 684,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 759,
+   "end": 759,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 835,
+   "end": 835,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "BNK1CRA.cbl",
+   "line": 913,
+   "end": 913,
+   "before": "                     WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                     WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
   {
    "file": "BNK1CRA.cbl",
    "line": 1114,
@@ -16,5 +65,9 @@
    "after": "typed.* AMT=\" *\\d*\\.\\d{3,} *\"",
    "then": "^LINK program=DBCRFUN"
   }
- ]
+ ],
+ "check": {
+  "file": "abend.check.py",
+  "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+ }
 }

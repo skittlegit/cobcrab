@@ -158,6 +158,11 @@ def test_a_batch_defect_names_its_check_by_hash(tmp_path):
     named = {"file": judge.name, "sha256": changes.source_digest(judge)}
     record = _defect(tmp_path, keeps={}, check=named)
     assert changes.load(record).content["check"] == named
+    both = _defect(tmp_path / "e", keeps={}, check=[named | {"file": "PROG.check.py"}])
+    with pytest.raises(ValueError, match="is missing"):
+        changes.load(both)
+    shutil.copy2(judge, tmp_path / "e" / judge.name)
+    assert changes.check_paths(changes.load(both)) == [tmp_path / "e" / judge.name]
     judge.write_text("def defect(run): return ['x']\n")
     with pytest.raises(ValueError, match="has changed since the patch"):
         changes.load(record)

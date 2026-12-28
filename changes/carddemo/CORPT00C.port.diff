@@ -1,0 +1,150 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 9fd5208..019746f 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -77,15 +77,15 @@ CALLs: CSUTLDTC.
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+ | MAIN-PARA | cbl/CORPT00C.cbl:163-207 | `main_para` |
+-| PROCESS-ENTER-KEY | cbl/CORPT00C.cbl:208-461 | `process_enter_key` |
+-| SUBMIT-JOB-TO-INTRDR | cbl/CORPT00C.cbl:462-514 | `submit_job_to_intrdr` |
+-| WIRTE-JOBSUB-TDQ | cbl/CORPT00C.cbl:515-539 | `wirte_jobsub_tdq` |
+-| RETURN-TO-PREV-SCREEN | cbl/CORPT00C.cbl:540-555 | `return_to_prev_screen` |
+-| SEND-TRNRPT-SCREEN | cbl/CORPT00C.cbl:556-584 | `send_trnrpt_screen` |
+-| RETURN-TO-CICS | cbl/CORPT00C.cbl:585-595 | `return_to_cics` |
+-| RECEIVE-TRNRPT-SCREEN | cbl/CORPT00C.cbl:596-608 | `receive_trnrpt_screen` |
+-| POPULATE-HEADER-INFO | cbl/CORPT00C.cbl:609-632 | `populate_header_info` |
+-| INITIALIZE-ALL-FIELDS | cbl/CORPT00C.cbl:633-649 | `initialize_all_fields` |
++| PROCESS-ENTER-KEY | cbl/CORPT00C.cbl:208-473 | `process_enter_key` |
++| SUBMIT-JOB-TO-INTRDR | cbl/CORPT00C.cbl:474-526 | `submit_job_to_intrdr` |
++| WIRTE-JOBSUB-TDQ | cbl/CORPT00C.cbl:527-551 | `wirte_jobsub_tdq` |
++| RETURN-TO-PREV-SCREEN | cbl/CORPT00C.cbl:552-567 | `return_to_prev_screen` |
++| SEND-TRNRPT-SCREEN | cbl/CORPT00C.cbl:568-596 | `send_trnrpt_screen` |
++| RETURN-TO-CICS | cbl/CORPT00C.cbl:597-607 | `return_to_cics` |
++| RECEIVE-TRNRPT-SCREEN | cbl/CORPT00C.cbl:608-620 | `receive_trnrpt_screen` |
++| POPULATE-HEADER-INFO | cbl/CORPT00C.cbl:621-644 | `populate_header_info` |
++| INITIALIZE-ALL-FIELDS | cbl/CORPT00C.cbl:645-661 | `initialize_all_fields` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 471a912..6e67b9c 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -14,7 +14,7 @@ pub mod generated;
+ use cobol_cics::resp;
+ pub use cobol_cics::{Abend, Cics, Leave};
+ use cobol_record::cobol_decimal::{move_alphanumeric, Field, Pic, Store, Usage};
+-use cobol_record::functions::{date_of_integer, integer_of_date, numval};
++use cobol_record::functions::{date_of_integer, integer_of_date, numval, test_numval_c};
+ use cobol_record::runtime::{before_space, blank, literal, string_into};
+ use generated::records::corpt0ai::Corpt0ai;
+ use generated::records::corpt0ao::Corpt0ao;
+@@ -112,6 +112,9 @@ impl Program<'_> {
+     /// `COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C (...)` and the MOVE back: the
+     /// field as two digits, whatever was typed.
+     fn two_digits(&mut self, typed: &[u8]) -> Vec<u8> {
++        if test_numval_c(typed) != 0 {
++            return typed.to_vec();
++        }
+         let number = whole_part(typed, 2);
+         self.s.ws_variables.set_ws_num_99(&number);
+         self.s.ws_variables.ws_num_99_stored().bytes
+@@ -119,6 +122,9 @@ impl Program<'_> {
+ 
+     /// Likewise through WS-NUM-9999, for a year.
+     fn four_digits(&mut self, typed: &[u8]) -> Vec<u8> {
++        if test_numval_c(typed) != 0 {
++            return typed.to_vec();
++        }
+         let number = whole_part(typed, 4);
+         self.s.ws_variables.set_ws_num_9999(&number);
+         self.s.ws_variables.ws_num_9999_stored().bytes
+@@ -270,20 +276,25 @@ impl Program<'_> {
+         let digits = self.four_digits(&typed);
+         self.s.corpt0ai.set_edtyyyyi(&digits);
+ 
+-        // They are digits now, so the NOT NUMERIC tests, all the years have,
+-        // never hold.
+-        if self.s.corpt0ai.sdtmmi() > b"12" {
++        let digits = |item: &[u8]| item.iter().all(u8::is_ascii_digit);
++        if !digits(self.s.corpt0ai.sdtmmi()) || self.s.corpt0ai.sdtmmi() > b"12" {
+             self.reject(b"Start Date - Not a valid Month...", Corpt0ai::set_sdtmml)?;
+         }
+-        if self.s.corpt0ai.sdtddi() > b"31" {
++        if !digits(self.s.corpt0ai.sdtddi()) || self.s.corpt0ai.sdtddi() > b"31" {
+             self.reject(b"Start Date - Not a valid Day...", Corpt0ai::set_sdtddl)?;
+         }
+-        if self.s.corpt0ai.edtmmi() > b"12" {
++        if !digits(self.s.corpt0ai.sdtyyyyi()) {
++            self.reject(b"Start Date - Not a valid Year...", Corpt0ai::set_sdtyyyyl)?;
++        }
++        if !digits(self.s.corpt0ai.edtmmi()) || self.s.corpt0ai.edtmmi() > b"12" {
+             self.reject(b"End Date - Not a valid Month...", Corpt0ai::set_edtmml)?;
+         }
+-        if self.s.corpt0ai.edtddi() > b"31" {
++        if !digits(self.s.corpt0ai.edtddi()) || self.s.corpt0ai.edtddi() > b"31" {
+             self.reject(b"End Date - Not a valid Day...", Corpt0ai::set_edtddl)?;
+         }
++        if !digits(self.s.corpt0ai.edtyyyyi()) {
++            self.reject(b"End Date - Not a valid Year...", Corpt0ai::set_edtyyyyl)?;
++        }
+ 
+         let i = &self.s.corpt0ai;
+         let v = &mut self.s.ws_variables;
+@@ -499,29 +510,41 @@ impl Program<'_> {
+     ///                            CONTINUE
+     ///                    END-EVALUATE
+     ///
+-    ///                    COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
++    ///                    IF FUNCTION TEST-NUMVAL-C(SDTMMI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
+     ///                                          (SDTMMI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-99      TO SDTMMI OF CORPT0AI
++    ///                        MOVE WS-NUM-99 TO SDTMMI OF CORPT0AI
++    ///                    END-IF
+     ///
+-    ///                    COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
++    ///                    IF FUNCTION TEST-NUMVAL-C(SDTDDI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
+     ///                                          (SDTDDI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-99      TO SDTDDI OF CORPT0AI
++    ///                        MOVE WS-NUM-99 TO SDTDDI OF CORPT0AI
++    ///                    END-IF
+     ///
+-    ///                    COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C
+-    ///                                            (SDTYYYYI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-9999      TO SDTYYYYI OF CORPT0AI
++    ///                    IF FUNCTION TEST-NUMVAL-C(SDTYYYYI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C
++    ///                                          (SDTYYYYI OF CORPT0AI)
++    ///                        MOVE WS-NUM-9999 TO SDTYYYYI OF CORPT0AI
++    ///                    END-IF
+     ///
+-    ///                    COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
++    ///                    IF FUNCTION TEST-NUMVAL-C(EDTMMI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
+     ///                                          (EDTMMI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-99      TO EDTMMI OF CORPT0AI
++    ///                        MOVE WS-NUM-99 TO EDTMMI OF CORPT0AI
++    ///                    END-IF
+     ///
+-    ///                    COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
++    ///                    IF FUNCTION TEST-NUMVAL-C(EDTDDI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C
+     ///                                          (EDTDDI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-99      TO EDTDDI OF CORPT0AI
++    ///                        MOVE WS-NUM-99 TO EDTDDI OF CORPT0AI
++    ///                    END-IF
+     ///
+-    ///                    COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C
+-    ///                                            (EDTYYYYI OF CORPT0AI)
+-    ///                    MOVE WS-NUM-9999      TO EDTYYYYI OF CORPT0AI
++    ///                    IF FUNCTION TEST-NUMVAL-C(EDTYYYYI OF CORPT0AI) = 0
++    ///                        COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C
++    ///                                          (EDTYYYYI OF CORPT0AI)
++    ///                        MOVE WS-NUM-9999 TO EDTYYYYI OF CORPT0AI
++    ///                    END-IF
+     ///
+     ///                    IF SDTMMI OF CORPT0AI IS NOT NUMERIC OR
+     ///                       SDTMMI OF CORPT0AI > '12'

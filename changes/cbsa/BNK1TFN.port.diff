@@ -20,9 +20,97 @@ index fecdfab..532d329 100644
  ## Commands
  
 diff --git a/src/lib.rs b/src/lib.rs
-index d09f981..1b174f9 100644
+index d09f981..2e81b2d 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
+@@ -38,6 +38,7 @@ pub struct Program<'a> {
+ 
+ /// Run BNK1TFN in a task: what the region calls.
+ pub fn run(cics: &mut Cics, _commarea: &[u8]) -> Result<(), Abend> {
++    cbsa::put_right("BNK1TFN");
+     let mut program = Program {
+         cics,
+         s: Storage::new(b""),
+@@ -172,7 +173,7 @@ impl Program<'_> {
+     ///             EXEC CICS
+     ///                RETURN TRANSID('OTFN')
+     ///                COMMAREA(WS-COMMAREA)
+-    ///                LENGTH(29)
++    ///                LENGTH(LENGTH OF WS-COMMAREA)
+     ///                RESP(WS-CICS-RESP)
+     ///                RESP2(WS-CICS-RESP2)
+     ///             END-EXEC.
+@@ -203,7 +204,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -262,7 +263,6 @@ impl Program<'_> {
+                 }
+             }
+         }
+-        // LENGTH(29), one more than WS-COMMAREA has.
+         next(self.cics, b"OTFN", self.s.ws_commarea.as_bytes(), false)?;
+         // It says OCCS, another screen's transaction.
+         self.check("A010", "RETURN TRANSID(OCCS)")
+@@ -367,7 +367,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -553,7 +553,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
+@@ -796,7 +796,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -871,7 +871,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -947,7 +947,7 @@ impl Program<'_> {
+     ///                        ':' DELIMITED BY SIZE,
+     ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                         ':' DELIMITED BY SIZE,
+-    ///                         WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                         WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                         INTO ABND-TIME
+     ///                  END-STRING
+     ///
+@@ -1039,7 +1039,7 @@ impl Program<'_> {
+     ///                     ':' DELIMITED BY SIZE,
+     ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE,
+     ///                      ':' DELIMITED BY SIZE,
+-    ///                      WS-TIME-NOW-GRP-MM DELIMITED BY SIZE
++    ///                      WS-TIME-NOW-GRP-SS DELIMITED BY SIZE
+     ///                      INTO ABND-TIME
+     ///               END-STRING
+     ///
 @@ -1272,7 +1272,6 @@ impl Program<'_> {
      ///                     WS-NUM-COUNT-TOTAL FOR ALL '7'
      ///                     WS-NUM-COUNT-TOTAL FOR ALL '8'

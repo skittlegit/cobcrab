@@ -1,0 +1,51 @@
+{
+ "program": "INQACCCU",
+ "why": "The check for a lost connection compared SQLCODE with 923; Db2 gives -923. Every abend record it writes has the minutes again where the seconds belong; it now has the seconds.",
+ "edits": [
+  {
+   "file": "INQACCCU.cbl",
+   "line": 297,
+   "end": 297,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACCCU.cbl",
+   "line": 400,
+   "end": 400,
+   "before": "                        WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                        WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACCCU.cbl",
+   "line": 539,
+   "end": 539,
+   "before": "                       WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                       WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  },
+  {
+   "file": "INQACCCU.cbl",
+   "line": 664,
+   "end": 664,
+   "before": "              WHEN 923",
+   "after": "              WHEN -923\n                 MOVE SQLCODE TO SQLCODE-DISPLAY"
+  },
+  {
+   "file": "INQACCCU.cbl",
+   "line": 769,
+   "end": 769,
+   "before": "                          WS-TIME-NOW-GRP-MM DELIMITED BY SIZE",
+   "after": "                          WS-TIME-NOW-GRP-SS DELIMITED BY SIZE"
+  }
+ ],
+ "check": [
+  {
+   "file": "abend.check.py",
+   "sha256": "3cd3b0393a026fa6228683ceb00ee5dc80b835d3511f17929f8bc5dd0dc0d9d1"
+  },
+  {
+   "file": "storm.check.py",
+   "sha256": "4e31c2617094964af7d51c36af0c70a7f4a5568489a0282a568bee5f1944c470"
+  }
+ ]
+}

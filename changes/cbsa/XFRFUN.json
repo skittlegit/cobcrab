@@ -1,0 +1,13 @@
+{
+  "program": "XFRFUN",
+  "rule": null,
+  "cite": null,
+  "why": "When the account to pay into cannot be read, the program goes on and tries to update it with blanks. It takes a deadlock for a timeout and never knows a timeout. Its log leaves out what Db2 said. It never says that the connection to Db2 is lost, though it checks for it. Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "XFRFUN.patch.json",
+  "patch_sha256": "316fc6b2f61a38ed6aa356ceac656d1053f31afda923dca460841e2cd4174861",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "316fc6b2f61a38ed6aa356ceac656d1053f31afda923dca460841e2cd4174861"
+  }
+}

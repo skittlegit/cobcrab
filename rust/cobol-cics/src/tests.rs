@@ -270,7 +270,15 @@ fn deletes(cics: &mut Cics, commarea: &[u8]) -> Result<(), Abend> {
         b'R' => assert_eq!(cics.syncpoint(true), 0),
         _ => {}
     }
-    assert_eq!(cics.dsntiac(*b"\0\x48DS"), 8);
+    assert_eq!(cics.dsntiac(*b"\0\x48DS", 720), 8);
+    if commarea[2] == b'x' {
+        assert_eq!(cics.dsntiac([0, 0, 0, 72], 720), 0);
+        assert_eq!(cics.dsntiac([0, 0, 0, 72], 0), 12);
+        assert_eq!(
+            cics.dsntiac_text(),
+            b" DSNT400I SQLCODE = 000, SUCCESSFUL EXECUTION"
+        );
+    }
     cics.return_(None, b"")?;
     Ok(())
 }

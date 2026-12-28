@@ -58,8 +58,8 @@ def _online(change, root, spec, work):
         runs.append(tester.judged(b, asked, work / f"r{n}", cuts[n]))
     ctx = online.context(patched, program.of(patched, change.program))
     # What only the exploration shows is the whole gate's to find.
-    judge = changes.check_path(change)
-    checks = online.fix_checks(ctx, change.content, *runs, judge, cuts[0], every=False)
+    judges = changes.check_paths(change)
+    checks = online.fix_checks(ctx, change.content, *runs, judges, cuts[0], every=False)
     same = {
         fixed: tester.check(kept, builds[1], binary, work / f"p{fixed}")
         for fixed, binary in _ports(change.program, estate_, work)

@@ -1,0 +1,34 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 7f08ef1..811c269 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -917,7 +917,7 @@ impl Program<'_> {
+     ///            PERFORM 9300-GETACCTDATA-BYACCT
+     ///               THRU 9300-GETACCTDATA-BYACCT-EXIT
+     ///
+-    ///            IF DID-NOT-FIND-ACCT-IN-ACCTDAT
++    ///            IF FLG-ACCTFILTER-NOT-OK
+     ///               GO TO 9000-READ-ACCT-EXIT
+     ///            END-IF
+     ///
+@@ -926,7 +926,7 @@ impl Program<'_> {
+     ///            PERFORM 9400-GETCUSTDATA-BYCUST
+     ///               THRU 9400-GETCUSTDATA-BYCUST-EXIT
+     ///
+-    ///            IF DID-NOT-FIND-CUST-IN-CUSTDAT
++    ///            IF FLG-CUSTFILTER-NOT-OK
+     ///               GO TO 9000-READ-ACCT-EXIT
+     ///            END-IF
+     ///
+@@ -942,8 +942,9 @@ impl Program<'_> {
+             return Ok(());
+         }
+         self.p9300_getacctdata_byacct()?;
+-        // DID-NOT-FIND-ACCT-IN-ACCTDAT is never set, so the customer is
+-        // read even for an account that is not there.
++        if self.acct_flag() == b"0" {
++            return Ok(());
++        }
+         self.s
+             .ws_misc_storage
+             .move_ws_card_rid_cust_id(&mut self.s.carddemo_commarea.cdemo_cust_id_stored());

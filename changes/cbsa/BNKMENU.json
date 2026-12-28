@@ -1,0 +1,13 @@
+{
+  "program": "BNKMENU",
+  "rule": null,
+  "cite": null,
+  "why": "Every record it writes of an abend gives a wrong time: the minutes stand again where the seconds should.",
+  "patch": "BNKMENU.patch.json",
+  "patch_sha256": "e7370c5a75ce6778b715dcfa0468aa52af2829dd74a769e555f26c7849c65d84",
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "e7370c5a75ce6778b715dcfa0468aa52af2829dd74a769e555f26c7849c65d84"
+  }
+}
