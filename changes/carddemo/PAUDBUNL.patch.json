@@ -1,0 +1,45 @@
+{
+ "program": "PAUDBUNL",
+ "why": "An account whose number is not numeric was left out with all its authorizations, and nothing said so. It is now unloaded as it is: the test is gone, and its number goes to the second file by its bytes. A record that cannot be written stops the run. A failed call shows the 14 bytes of the key feedback, not 255 from there on.",
+ "edits": [
+  {
+   "file": "PAUDBUNL.CBL",
+   "line": 230,
+   "end": 233,
+   "before": "                    MOVE PA-ACCT-ID           TO ROOT-SEG-KEY           02190356\n      *             DISPLAY 'WRITING FIRST FILE'                        02190456\n                    IF PA-ACCT-ID IS NUMERIC                            02190556\n                    WRITE OPFIL1-REC                                    02190656",
+   "after": "      *             THE KEY AS IT IS, A NUMBER OR NOT\n                    MOVE PENDING-AUTH-SUMMARY (1:6)\n                                              TO OPFIL2-REC (1:6)\n                    WRITE OPFIL1-REC\n                    IF WS-OUTFL1-STATUS NOT = SPACES AND '00'\n                       DISPLAY 'ERROR IN WRITING OPFILE1:'\n                                WS-OUTFL1-STATUS\n                       PERFORM 9999-ABEND\n                    END-IF"
+  },
+  {
+   "file": "PAUDBUNL.CBL",
+   "line": 236,
+   "end": 237,
+   "before": "                    UNTIL  WS-END-OF-CHILD-SEG='Y'                      02190956\n                    END-IF                                              02191056",
+   "after": "                    UNTIL  WS-END-OF-CHILD-SEG='Y'"
+  },
+  {
+   "file": "PAUDBUNL.CBL",
+   "line": 271,
+   "end": 271,
+   "before": "                    WRITE OPFIL2-REC                                    02470030",
+   "after": "                    WRITE OPFIL2-REC\n                    IF WS-OUTFL2-STATUS NOT = SPACES AND '00'\n                       DISPLAY 'ERROR IN WRITING OPFILE2:'\n                                WS-OUTFL2-STATUS\n                       PERFORM 9999-ABEND\n                    END-IF"
+  },
+  {
+   "file": "PAUDBUNL.CBL",
+   "line": 245,
+   "end": 245,
+   "before": "                  DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB           02240048",
+   "after": "                  DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB (1:14)"
+  },
+  {
+   "file": "PAUDBUNL.CBL",
+   "line": 281,
+   "end": 281,
+   "before": "                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB               02531048",
+   "after": "                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)"
+  }
+ ],
+ "check": {
+  "file": "PAUDBUNL.check.py",
+  "sha256": "6c8a4579627bf5426b1311648f837ea5c20046bf4120cbfdd7e63deb32b8ac97"
+ }
+}

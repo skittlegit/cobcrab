@@ -220,6 +220,16 @@ pub fn packed_operand(bytes: &[u8]) -> i64 {
 /// the end of its own table, and what it stores is no function of the two
 /// numbers: here that byte is FF.
 pub fn packed_added(target: &[u8], addend: &[u8]) -> Vec<u8> {
+    packed_sum(target, addend, false)
+}
+
+/// What `SUBTRACT less FROM target` leaves: libcob adds `less` with its sign
+/// turned over. Measured (`tests/packed_subtracted.txt`).
+pub fn packed_subtracted(target: &[u8], less: &[u8]) -> Vec<u8> {
+    packed_sum(target, less, true)
+}
+
+fn packed_sum(target: &[u8], addend: &[u8], turned: bool) -> Vec<u8> {
     const MINUS: u8 = 0x0D;
     let size = target.len().max(addend.len()) + 2;
     let sign = |x: &[u8]| x.last().expect("a COMP-3 item has a byte") & 0x0F;
@@ -250,6 +260,11 @@ pub fn packed_added(target: &[u8], addend: &[u8]) -> Vec<u8> {
         _ => 0xFF,
     };
     let (to_digits, from_digits) = (digits(target, to), digits(addend, from));
+    let from = match turned {
+        true if from == MINUS => 0x0C,
+        true => MINUS,
+        false => from,
+    };
     let same = to == from || (to != MINUS && from != MINUS);
     let (large, small, minus) = if same || from_digits > to_digits {
         (&from_digits, &to_digits, from == MINUS)

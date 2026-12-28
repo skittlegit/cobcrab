@@ -1,0 +1,66 @@
+{
+ "program": "PAUDBLOD",
+ "why": "3100-INSERT-CHILD-SEG lacked an END-IF, so its test of a GU that failed was inside the branch of one that did not: an authorization whose account is not in the database was dropped, and the run ended with return code 0. With the END-IF the run says so and stops with 16. One whose account number is no number was passed over before that; it is now looked for as any other, by its bytes. A file that cannot be read stops the run, which went on reading it for ever.",
+ "edits": [
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 171,
+   "end": 171,
+   "before": "            ENTRY 'DLITCBL'                 USING PAUTBPCB.             01225033",
+   "after": "            ENTRY 'DLITCBL'                 USING IO-PCB-MASK\n                                                  PAUTBPCB."
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 235,
+   "end": 235,
+   "before": "                  DISPLAY 'ERROR READING ROOT SEG INFILE'               02042953",
+   "after": "                  DISPLAY 'ERROR READING ROOT SEG INFILE'\n                  PERFORM 9999-ABEND"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 275,
+   "end": 277,
+   "before": "               IF ROOT-SEG-KEY IS NUMERIC                               02354162\n      *        DISPLAY 'GNGTO ROOT SEG KEY'                             02355067\n               MOVE ROOT-SEG-KEY  TO QUAL-SSA-KEY-VALUE                 02355260",
+   "after": "      *        THE KEY AS IT IS, A NUMBER OR NOT\n               MOVE INFIL2-REC (1:6) TO ROOT-QUAL-SSA (20:6)"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 281,
+   "end": 282,
+   "before": "               PERFORM 3100-INSERT-CHILD-SEG THRU 3100-EXIT             02356054\n               END-IF                                                   02356162",
+   "after": "               PERFORM 3100-INSERT-CHILD-SEG THRU 3100-EXIT"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 287,
+   "end": 287,
+   "before": "                  DISPLAY 'ERROR READING CHILD SEG INFILE'              02359253",
+   "after": "                  DISPLAY 'ERROR READING CHILD SEG INFILE'\n                  PERFORM 9999-ABEND"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 309,
+   "end": 309,
+   "before": "                  PERFORM 3200-INSERT-IMS-CALL  THRU 3200-EXIT          02430353",
+   "after": "                  PERFORM 3200-INSERT-IMS-CALL  THRU 3200-EXIT\n               END-IF"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 311,
+   "end": 312,
+   "before": "                  DISPLAY 'ROOT GU CALL FAIL:' PAUT-PCB-STATUS          02530053\n                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB               02531048",
+   "after": "                  DISPLAY 'ROOT GU CALL FAIL:' PAUT-PCB-STATUS\n                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)"
+  },
+  {
+   "file": "PAUDBLOD.CBL",
+   "line": 333,
+   "end": 334,
+   "before": "                  DISPLAY 'INSERT CALL FAIL FOR CHILD:' PAUT-PCB-STATUS 02612566\n                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB               02612666",
+   "after": "                  DISPLAY 'INSERT CALL FAIL FOR CHILD:' PAUT-PCB-STATUS\n                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)"
+  }
+ ],
+ "check": {
+  "file": "PAUDBLOD.check.py",
+  "sha256": "3945ec051533dc3fd47649d2f5d419cbd70dd991358b6c12d1c86c1c8c12f210"
+ }
+}

@@ -1,0 +1,381 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 37cab96..a9872d1 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -113,14 +113,14 @@ CALLs: MQCLOSE, MQGET, MQOPEN, MQPUT.
+ | 2400-OPEN-OUTPUT-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:255-287 | `p2400_open_output_queue` |
+ | 2100-OPEN-ERROR-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:289-322 | `p2100_open_error_queue` |
+ | 4000-MAIN-PROCESS | app-vsam-mq/cbl/COACCT01.cbl:325-331 | `p4000_main_process` |
+-| 3000-GET-REQUEST | app-vsam-mq/cbl/COACCT01.cbl:334-388 | `p3000_get_request` |
+-| 4000-PROCESS-REQUEST-REPLY | app-vsam-mq/cbl/COACCT01.cbl:390-460 | `p4000_process_request_reply` |
+-| 4100-PUT-REPLY | app-vsam-mq/cbl/COACCT01.cbl:462-499 | `p4100_put_reply` |
+-| 9000-ERROR | app-vsam-mq/cbl/COACCT01.cbl:501-537 | `p9000_error` |
+-| 8000-TERMINATION | app-vsam-mq/cbl/COACCT01.cbl:538-550 | `p8000_termination` |
+-| 5000-CLOSE-INPUT-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:552-573 | `p5000_close_input_queue` |
+-| 5100-CLOSE-OUTPUT-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:574-595 | `p5100_close_output_queue` |
+-| 5200-CLOSE-ERROR-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:597-619 | `p5200_close_error_queue` |
++| 3000-GET-REQUEST | app-vsam-mq/cbl/COACCT01.cbl:334-389 | `p3000_get_request` |
++| 4000-PROCESS-REQUEST-REPLY | app-vsam-mq/cbl/COACCT01.cbl:391-461 | `p4000_process_request_reply` |
++| 4100-PUT-REPLY | app-vsam-mq/cbl/COACCT01.cbl:463-501 | `p4100_put_reply` |
++| 9000-ERROR | app-vsam-mq/cbl/COACCT01.cbl:503-540 | `p9000_error` |
++| 8000-TERMINATION | app-vsam-mq/cbl/COACCT01.cbl:541-553 | `p8000_termination` |
++| 5000-CLOSE-INPUT-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:555-576 | `p5000_close_input_queue` |
++| 5100-CLOSE-OUTPUT-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:577-598 | `p5100_close_output_queue` |
++| 5200-CLOSE-ERROR-QUEUE | app-vsam-mq/cbl/COACCT01.cbl:600-621 | `p5200_close_error_queue` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index b34f181..3d8e1ba 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -95,6 +95,12 @@ cobol_record::unit! {
+     pub struct MqpmoOptions;
+ }
+ 
++cobol_record::unit! {
++    /// The unit of `MQMD-MSGTYPE`: `MQMD-MSGTYPE`, `MQMT-REPLY`, `MQMT-
++    /// DATAGRAM` here; 2 link(s) in all.
++    pub struct MqmdMsgtype;
++}
++
+ cobol_record::unit! {
+     /// The unit of `MQCCSI-Q-MGR`: `MQMD-CODEDCHARSETID`, `MQCCSI-Q-MGR` here;
+     /// 2 link(s) in all.
+@@ -107,6 +113,12 @@ cobol_record::unit! {
+     pub struct WsCicsResp1Cd;
+ }
+ 
++cobol_record::unit! {
++    /// The unit of `WS-CICS-RESP2-CD`: `WS-CICS-RESP2-CD`, `WS-CICS-RESP2-CD-D`
++    /// here; 1 link(s) in all.
++    pub struct WsCicsResp2Cd;
++}
++
+ cobol_record::unit! {
+     /// The unit of `WS-KEY`: `WS-KEY`, `WS-CARD-RID-ACCT-ID` here; 1 link(s) in
+     /// all.
+@@ -118,12 +130,6 @@ cobol_record::unit! {
+     pub struct MqMsgCount;
+ }
+ 
+-cobol_record::unit! {
+-    /// The unit of `WS-CICS-RESP2-CD`: `WS-CICS-RESP2-CD` here; 0 link(s) in
+-    /// all.
+-    pub struct WsCicsResp2Cd;
+-}
+-
+ impl records::ws_acct_response::WsAcctResponse {
+     /// `WS-ACCT-CURR-BAL` as a [`AcctCurrBal`].
+     pub fn ws_acct_curr_bal_unit(&self) -> Result<AcctCurrBal, RecordError> {
+@@ -411,6 +417,26 @@ impl records::mq_constants::MqConstants {
+         self.set_mqpmo_fail_if_quiescing(&value.0)
+     }
+ 
++    /// `MQMT-REPLY` as a [`MqmdMsgtype`].
++    pub fn mqmt_reply_unit(&self) -> Result<MqmdMsgtype, RecordError> {
++        self.mqmt_reply().map(MqmdMsgtype)
++    }
++
++    /// `MOVE value TO MQMT-REPLY`, a value of its class.
++    pub fn set_mqmt_reply_unit(&mut self, value: &MqmdMsgtype) {
++        self.set_mqmt_reply(&value.0)
++    }
++
++    /// `MQMT-DATAGRAM` as a [`MqmdMsgtype`].
++    pub fn mqmt_datagram_unit(&self) -> Result<MqmdMsgtype, RecordError> {
++        self.mqmt_datagram().map(MqmdMsgtype)
++    }
++
++    /// `MOVE value TO MQMT-DATAGRAM`, a value of its class.
++    pub fn set_mqmt_datagram_unit(&mut self, value: &MqmdMsgtype) {
++        self.set_mqmt_datagram(&value.0)
++    }
++
+     /// `MQCCSI-Q-MGR` as a [`MqccsiQMgr`].
+     pub fn mqccsi_q_mgr_unit(&self) -> Result<MqccsiQMgr, RecordError> {
+         self.mqccsi_q_mgr().map(MqccsiQMgr)
+@@ -573,6 +599,16 @@ impl records::mq_put_message_options::MqPutMessageOptions {
+ }
+ 
+ impl records::mq_message_descriptor::MqMessageDescriptor {
++    /// `MQMD-MSGTYPE` as a [`MqmdMsgtype`].
++    pub fn mqmd_msgtype_unit(&self) -> Result<MqmdMsgtype, RecordError> {
++        self.mqmd_msgtype().map(MqmdMsgtype)
++    }
++
++    /// `MOVE value TO MQMD-MSGTYPE`, a value of its class.
++    pub fn set_mqmd_msgtype_unit(&mut self, value: &MqmdMsgtype) {
++        self.set_mqmd_msgtype(&value.0)
++    }
++
+     /// `MQMD-CODEDCHARSETID` as a [`MqccsiQMgr`].
+     pub fn mqmd_codedcharsetid_unit(&self) -> Result<MqccsiQMgr, RecordError> {
+         self.mqmd_codedcharsetid().map(MqccsiQMgr)
+@@ -614,6 +650,16 @@ impl records::ws_cics_resp_cds::WsCicsRespCds {
+     pub fn set_ws_cics_resp2_cd_unit(&mut self, value: &WsCicsResp2Cd) {
+         self.set_ws_cics_resp2_cd(&value.0)
+     }
++
++    /// `WS-CICS-RESP2-CD-D` as a [`WsCicsResp2Cd`].
++    pub fn ws_cics_resp2_cd_d_unit(&self) -> Result<WsCicsResp2Cd, RecordError> {
++        self.ws_cics_resp2_cd_d().map(WsCicsResp2Cd)
++    }
++
++    /// `MOVE value TO WS-CICS-RESP2-CD-D`, a value of its class.
++    pub fn set_ws_cics_resp2_cd_d_unit(&mut self, value: &WsCicsResp2Cd) {
++        self.set_ws_cics_resp2_cd_d(&value.0)
++    }
+ }
+ 
+ impl records::request_msg_copy::RequestMsgCopy {
+diff --git a/src/lib.rs b/src/lib.rs
+index a2dabd1..4627378 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -24,6 +24,9 @@ use std::ops::Range;
+ 
+ /// The connection a CICS program has without MQCONN.
+ const HCONN: i32 = 0;
++/// MQMT-REPLY and MQMT-DATAGRAM.
++const MT_REPLY: i32 = 2;
++const MT_DATAGRAM: i32 = 8;
+ /// MQMI-NONE and MQCI-NONE: any message.
+ const NONE: [u8; 24] = [0; 24];
+ 
+@@ -85,18 +88,22 @@ impl Program<'_> {
+ 
+     /// MQCLOSE, if it was opened; false if that failed. It stays open to
+     /// the program either way, which keeps the handle.
+-    fn close(&mut self, queue: Option<i32>) -> bool {
++    fn close(&mut self, queue: Option<i32>, name: &[u8]) {
+         let Some(mut handle) = queue else {
+-            return true;
++            return;
+         };
+         let done = self.cics.mqclose(HCONN, &mut handle, 0); // MQCO-NONE
+         self.note(done);
+-        done.comp_code == CC_OK
++        if done.comp_code != CC_OK {
++            self.say(name, b"MQCLOSE ERR");
++            self.cics.display(&[self.s.mq_err_display.as_bytes()]);
++        }
+     }
+ 
+     /// MQPUT of MQ-BUFFER, all 1000 bytes, in the unit of work.
+-    fn put(&mut self, queue: Option<i32>) -> Answer {
++    fn put(&mut self, queue: Option<i32>, message_type: i32) -> Answer {
+         let md = &mut self.s.mq_message_descriptor;
++        md.set_mqmd_msgtype(&literal(message_type));
+         md.set_mqmd_format(b"MQSTR");
+         md.set_mqmd_codedcharsetid(&literal(0)); // MQCCSI-Q-MGR
+         let pmo = &mut self.s.mq_put_message_options;
+@@ -126,14 +133,6 @@ impl Program<'_> {
+         e.set_mq_appl_return_message(message);
+     }
+ 
+-    /// The queues that were opened, closed in turn: false at the first that
+-    /// fails, the input queue on the error queue only.
+-    fn close_all(&mut self) -> Result<bool, Leave> {
+-        Ok(self.p5000_close_input_queue()
+-            && self.p5100_close_output_queue()
+-            && self.p5200_close_error_queue()?)
+-    }
+-
+     /// The reply to a request it cannot answer.
+     fn refuse(&mut self, parts: &[&[u8]]) -> Result<(), Leave> {
+         let said = [&b"INVALID REQUEST PARAMETERS "[..], &parts.concat()].concat();
+@@ -166,9 +165,9 @@ impl Program<'_> {
+     /// 016200       MOVE MQTM-QNAME  TO INPUT-QUEUE-NAME
+     /// 016300       MOVE 'CARD.DEMO.REPLY.ACCT' TO REPLY-QUEUE-NAME
+     /// 016400     ELSE
+-    /// 016500       MOVE 'CICS RETREIVE' TO MQ-ERROR-PARA
+-    /// 016600       MOVE WS-CICS-RESP1-CD TO WS-CICS-RESP1-CD-D
+-    /// 016700       MOVE WS-CICS-RESP2-CD TO WS-CICS-RESP2-CD
++    ///              MOVE 'CICS RETREIVE' TO MQ-ERROR-PARA
++    ///              MOVE WS-CICS-RESP1-CD TO WS-CICS-RESP1-CD-D
++    ///              MOVE WS-CICS-RESP2-CD TO WS-CICS-RESP2-CD-D
+     /// 016800       STRING 'RESP: ', WS-CICS-RESP1-CD-D , WS-CICS-RESP2-CD-D,
+     /// 016900              'END' DELIMITED BY SIZE
+     /// 017000              INTO MQ-APPL-RETURN-MESSAGE
+@@ -206,7 +205,7 @@ impl Program<'_> {
+         } else {
+             let codes = &mut self.s.ws_cics_resp_cds;
+             codes.set_ws_cics_resp1_cd_d(&literal(resp));
+-            // RESP2 is moved to itself: the message shows its VALUE, not it.
++            codes.set_ws_cics_resp2_cd_d(&literal(self.cics.eib.resp2()));
+             let shown = [
+                 &b"RESP: "[..],
+                 &codes.as_bytes()[at(&CODES, "WS-CICS-RESP1-CD-D")],
+@@ -410,8 +409,9 @@ impl Program<'_> {
+     /// 031000     MOVE SPACES                          TO MQ-MSG-ID
+     /// 031100     MOVE INPUT-QUEUE-NAME                TO MQ-QUEUE
+     /// 031200     MOVE INPUT-QUEUE-HANDLE              TO MQ-HOBJ
+-    /// 031300     MOVE 1000                            TO MQ-BUFFER-LENGTH
+-    /// 031400     MOVE MQMI-NONE         TO MQMD-MSGID
++    ///            MOVE 1000                            TO MQ-BUFFER-LENGTH
++    ///            MOVE SPACES                          TO MQ-BUFFER
++    ///            MOVE MQMI-NONE         TO MQMD-MSGID
+     /// 031500     MOVE MQCI-NONE         TO MQMD-CORRELID
+     /// 031500     INITIALIZE REQUEST-MSG-COPY  REPLACING NUMERIC BY ZEROES
+     /// 031600
+@@ -469,7 +469,7 @@ impl Program<'_> {
+         ));
+         self.s.request_msg_copy.set_ws_key(&literal(0));
+ 
+-        // The buffer keeps what it held past the end of a shorter message.
++        self.s.mq_buffer.set_mq_buffer(b"");
+         let mut length = 0;
+         let got = self.cics.mqget(
+             HCONN,
+@@ -631,8 +631,9 @@ impl Program<'_> {
+     /// 037700     MOVE REPLY-MESSAGE                TO MQ-BUFFER
+     /// 037800     MOVE 1000                         TO MQ-BUFFER-LENGTH
+     /// 037900     MOVE SAVE-MSGID                   TO MQMD-MSGID
+-    /// 038000     MOVE SAVE-CORELID                 TO MQMD-CORRELID
+-    /// 038100     MOVE MQFMT-STRING                 TO MQMD-FORMAT
++    ///            MOVE SAVE-CORELID                 TO MQMD-CORRELID
++    ///            MOVE MQMT-REPLY                   TO MQMD-MSGTYPE
++    ///            MOVE MQFMT-STRING                 TO MQMD-FORMAT
+     /// 038200
+     /// 038300     COMPUTE MQMD-CODEDCHARSETID      =  MQCCSI-Q-MGR
+     /// 038400
+@@ -668,7 +669,7 @@ impl Program<'_> {
+         let md = &mut self.s.mq_message_descriptor;
+         md.set_mqmd_msgid(&self.save_msgid);
+         md.set_mqmd_correlid(&self.save_correlid);
+-        let put = self.put(self.output);
++        let put = self.put(self.output, MT_REPLY);
+         self.note(put);
+         if put.comp_code != CC_OK {
+             let name = self.s.queue_info.reply_queue_name().to_vec();
+@@ -687,9 +688,10 @@ impl Program<'_> {
+     /// 041300
+     /// 041600
+     /// 041700     MOVE MQ-ERR-DISPLAY               TO ERROR-MESSAGE,
+-    /// 041800     MOVE ERROR-MESSAGE                TO MQ-BUFFER
+-    /// 041900     MOVE 1000                         TO MQ-BUFFER-LENGTH
+-    /// 042200     MOVE MQFMT-STRING                 TO MQMD-FORMAT
++    ///            MOVE ERROR-MESSAGE                TO MQ-BUFFER
++    ///            MOVE 1000                         TO MQ-BUFFER-LENGTH
++    ///            MOVE MQMT-DATAGRAM                TO MQMD-MSGTYPE
++    ///            MOVE MQFMT-STRING                 TO MQMD-FORMAT
+     /// 042300
+     /// 042400     COMPUTE MQMD-CODEDCHARSETID      =  MQCCSI-Q-MGR
+     /// 042500
+@@ -723,7 +725,7 @@ impl Program<'_> {
+     fn p9000_error(&mut self) -> Result<(), Leave> {
+         let message = self.s.mq_err_display.as_bytes();
+         self.s.mq_buffer.set_mq_buffer(message);
+-        let put = self.put(self.error);
++        let put = self.put(self.error, MT_DATAGRAM);
+         self.note(put);
+         if put.comp_code != CC_OK {
+             let name = self.s.queue_info.error_queue_name().to_vec();
+@@ -752,10 +754,9 @@ impl Program<'_> {
+     /// 046400     GOBACK.
+     /// ```
+     fn p8000_termination(&mut self) -> Result<(), Leave> {
+-        // A CLOSE that fails performs this paragraph again, and it never comes
+-        // back: it closes every queue once more, and one that is closed
+-        // already fails for good. Then the original never ends, nor does this.
+-        while !self.close_all()? {}
++        self.p5000_close_input_queue();
++        self.p5100_close_output_queue();
++        self.p5200_close_error_queue();
+         self.cics.return_(None, b"")?;
+         Err(Leave::Ended)
+     }
+@@ -781,24 +782,20 @@ impl Program<'_> {
+     /// 048100         WHEN OTHER
+     /// 048200              MOVE MQ-CONDITION-CODE TO MQ-APPL-CONDITION-CODE
+     /// 048300              MOVE MQ-REASON-CODE    TO MQ-APPL-REASON-CODE
+-    /// 048400              MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
+-    /// 048500              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
+-    /// 048600              PERFORM 8000-TERMINATION
+-    /// 048700     END-EVALUATE.
++    ///                     MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
++    ///                     MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
++    ///                     DISPLAY MQ-ERR-DISPLAY
++    ///            END-EVALUATE.
+     /// ```
+-    fn p5000_close_input_queue(&mut self) -> bool {
+-        let done = self.close(self.input);
+-        if !done {
+-            let name = self.s.queue_info.input_queue_name().to_vec();
+-            self.say(&name, b"MQCLOSE ERR");
+-        }
+-        done
++    fn p5000_close_input_queue(&mut self) {
++        let name = self.s.queue_info.input_queue_name().to_vec();
++        self.close(self.input, &name);
+     }
+ 
+     /// `5100-CLOSE-OUTPUT-QUEUE` (`app-vsam-mq/cbl/COACCT01.cbl:574-595`).
+     ///
+     /// ```text
+-    /// 048800 5100-CLOSE-OUTPUT-QUEUE.
++    ///        5100-CLOSE-OUTPUT-QUEUE.
+     /// 048900     MOVE REPLY-QUEUE-NAME            TO MQ-QUEUE
+     /// 049000     MOVE OUTPUT-QUEUE-HANDLE         TO MQ-HOBJ
+     /// 049100     COMPUTE MQ-OPTIONS = MQCO-NONE
+@@ -816,25 +813,20 @@ impl Program<'_> {
+     /// 050300         WHEN OTHER
+     /// 050400              MOVE MQ-CONDITION-CODE TO MQ-APPL-CONDITION-CODE
+     /// 050500              MOVE MQ-REASON-CODE    TO MQ-APPL-REASON-CODE
+-    /// 050600              MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
+-    /// 050700              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
+-    /// 050800              PERFORM 8000-TERMINATION
+-    /// 050900     END-EVALUATE.
++    ///                     MOVE REPLY-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
++    ///                     MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
++    ///                     DISPLAY MQ-ERR-DISPLAY
++    ///            END-EVALUATE.
+     /// ```
+-    fn p5100_close_output_queue(&mut self) -> bool {
+-        let done = self.close(self.output);
+-        if !done {
+-            // It names the input queue, not its own.
+-            let name = self.s.queue_info.input_queue_name().to_vec();
+-            self.say(&name, b"MQCLOSE ERR");
+-        }
+-        done
++    fn p5100_close_output_queue(&mut self) {
++        let name = self.s.queue_info.reply_queue_name().to_vec();
++        self.close(self.output, &name);
+     }
+ 
+     /// `5200-CLOSE-ERROR-QUEUE` (`app-vsam-mq/cbl/COACCT01.cbl:597-619`).
+     ///
+     /// ```text
+-    /// 051100 5200-CLOSE-ERROR-QUEUE.
++    ///        5200-CLOSE-ERROR-QUEUE.
+     /// 051200     MOVE ERROR-QUEUE-NAME          TO MQ-QUEUE
+     /// 051300     MOVE ERROR-QUEUE-HANDLE         TO MQ-HOBJ
+     /// 051400     COMPUTE MQ-OPTIONS = MQCO-NONE
+@@ -852,19 +844,13 @@ impl Program<'_> {
+     /// 052600         WHEN OTHER
+     /// 052700              MOVE MQ-CONDITION-CODE TO MQ-APPL-CONDITION-CODE
+     /// 052800              MOVE MQ-REASON-CODE    TO MQ-APPL-REASON-CODE
+-    /// 052900              MOVE ERROR-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
+-    /// 053000              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
+-    /// 053100              PERFORM 9000-ERROR
+-    /// 053200              PERFORM 8000-TERMINATION
++    ///                     MOVE ERROR-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME
++    ///                     MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE
++    ///                     DISPLAY MQ-ERR-DISPLAY
+     /// 053300     END-EVALUATE.
+     /// ```
+-    fn p5200_close_error_queue(&mut self) -> Result<bool, Leave> {
+-        let done = self.close(self.error);
+-        if !done {
+-            let name = self.s.queue_info.error_queue_name().to_vec();
+-            self.say(&name, b"MQCLOSE ERR");
+-            self.p9000_error()?;
+-        }
+-        Ok(done)
++    fn p5200_close_error_queue(&mut self) {
++        let name = self.s.queue_info.error_queue_name().to_vec();
++        self.close(self.error, &name);
+     }
+ }

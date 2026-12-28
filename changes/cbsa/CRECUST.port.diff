@@ -1,34 +1,101 @@
 diff --git a/BRIEF.md b/BRIEF.md
-index e694f67..13ff636 100644
+index e694f67..79e12e3 100644
 --- a/BRIEF.md
 +++ b/BRIEF.md
-@@ -183,14 +183,14 @@ CALLs: CEEDAYS, CEELOCT.
- | GMOFH010 | src/base/cobol_src/CRECUST.cbl:1330-1335 | `gmofh010` |
- | GMOFH999 | src/base/cobol_src/CRECUST.cbl:1337-1338 | `gmofh999` |
- | GET-LAST-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1341-1341 | `get_last_customer_vsam` |
+@@ -168,22 +168,22 @@ CALLs: CEEDAYS, CEELOCT.
+ | UN010 | src/base/cobol_src/CRECUST.cbl:547-555 | `un010` |
+ | UN999 | src/base/cobol_src/CRECUST.cbl:557-558 | `un999` |
+ | CREDIT-CHECK | src/base/cobol_src/CRECUST.cbl:563-563 | `credit_check` |
+-| CC010 | src/base/cobol_src/CRECUST.cbl:564-1062 | `cc010` |
+-| CC999 | src/base/cobol_src/CRECUST.cbl:1065-1066 | `cc999` |
+-| WRITE-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1069-1069 | `write_customer_vsam` |
+-| WCV010 | src/base/cobol_src/CRECUST.cbl:1070-1173 | `wcv010` |
+-| WCV999 | src/base/cobol_src/CRECUST.cbl:1175-1176 | `wcv999` |
+-| WRITE-PROCTRAN | src/base/cobol_src/CRECUST.cbl:1179-1179 | `write_proctran` |
+-| WP010 | src/base/cobol_src/CRECUST.cbl:1180-1181 | `wp010` |
+-| WP999 | src/base/cobol_src/CRECUST.cbl:1183-1184 | `wp999` |
+-| WRITE-PROCTRAN-DB2 | src/base/cobol_src/CRECUST.cbl:1187-1187 | `write_proctran_db2` |
+-| WPD010 | src/base/cobol_src/CRECUST.cbl:1188-1323 | `wpd010` |
+-| WPD999 | src/base/cobol_src/CRECUST.cbl:1325-1326 | `wpd999` |
+-| GET-ME-OUT-OF-HERE | src/base/cobol_src/CRECUST.cbl:1329-1329 | `get_me_out_of_here` |
+-| GMOFH010 | src/base/cobol_src/CRECUST.cbl:1330-1335 | `gmofh010` |
+-| GMOFH999 | src/base/cobol_src/CRECUST.cbl:1337-1338 | `gmofh999` |
+-| GET-LAST-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1341-1341 | `get_last_customer_vsam` |
 -| GLCV010 | src/base/cobol_src/CRECUST.cbl:1342-1416 | `glcv010` |
--| GLCV999 | src/base/cobol_src/CRECUST.cbl:1418-1419 | `glcv999` |
--| DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1422-1422 | `date_of_birth_check` |
--| DOBC010 | src/base/cobol_src/CRECUST.cbl:1423-1475 | `dobc010` |
--| DOBC999 | src/base/cobol_src/CRECUST.cbl:1477-1478 | `dobc999` |
--| POPULATE-TIME-DATE2 | src/base/cobol_src/CRECUST.cbl:1481-1481 | `populate_time_date2` |
--| PTD2010 | src/base/cobol_src/CRECUST.cbl:1482-1494 | `ptd2010` |
--| PTD2999 | src/base/cobol_src/CRECUST.cbl:1496-1497 | `ptd2999` |
-+| GLCV010 | src/base/cobol_src/CRECUST.cbl:1342-1414 | `glcv010` |
-+| GLCV999 | src/base/cobol_src/CRECUST.cbl:1416-1417 | `glcv999` |
-+| DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1420-1420 | `date_of_birth_check` |
-+| DOBC010 | src/base/cobol_src/CRECUST.cbl:1421-1473 | `dobc010` |
-+| DOBC999 | src/base/cobol_src/CRECUST.cbl:1475-1476 | `dobc999` |
-+| POPULATE-TIME-DATE2 | src/base/cobol_src/CRECUST.cbl:1479-1479 | `populate_time_date2` |
-+| PTD2010 | src/base/cobol_src/CRECUST.cbl:1480-1492 | `ptd2010` |
-+| PTD2999 | src/base/cobol_src/CRECUST.cbl:1494-1495 | `ptd2999` |
++| CC010 | src/base/cobol_src/CRECUST.cbl:564-1064 | `cc010` |
++| CC999 | src/base/cobol_src/CRECUST.cbl:1067-1068 | `cc999` |
++| WRITE-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1071-1071 | `write_customer_vsam` |
++| WCV010 | src/base/cobol_src/CRECUST.cbl:1072-1175 | `wcv010` |
++| WCV999 | src/base/cobol_src/CRECUST.cbl:1177-1178 | `wcv999` |
++| WRITE-PROCTRAN | src/base/cobol_src/CRECUST.cbl:1181-1181 | `write_proctran` |
++| WP010 | src/base/cobol_src/CRECUST.cbl:1182-1183 | `wp010` |
++| WP999 | src/base/cobol_src/CRECUST.cbl:1185-1186 | `wp999` |
++| WRITE-PROCTRAN-DB2 | src/base/cobol_src/CRECUST.cbl:1189-1189 | `write_proctran_db2` |
++| WPD010 | src/base/cobol_src/CRECUST.cbl:1190-1325 | `wpd010` |
++| WPD999 | src/base/cobol_src/CRECUST.cbl:1327-1328 | `wpd999` |
++| GET-ME-OUT-OF-HERE | src/base/cobol_src/CRECUST.cbl:1331-1331 | `get_me_out_of_here` |
++| GMOFH010 | src/base/cobol_src/CRECUST.cbl:1332-1337 | `gmofh010` |
++| GMOFH999 | src/base/cobol_src/CRECUST.cbl:1339-1340 | `gmofh999` |
++| GET-LAST-CUSTOMER-VSAM | src/base/cobol_src/CRECUST.cbl:1343-1343 | `get_last_customer_vsam` |
++| GLCV010 | src/base/cobol_src/CRECUST.cbl:1344-1416 | `glcv010` |
+ | GLCV999 | src/base/cobol_src/CRECUST.cbl:1418-1419 | `glcv999` |
+ | DATE-OF-BIRTH-CHECK | src/base/cobol_src/CRECUST.cbl:1422-1422 | `date_of_birth_check` |
+ | DOBC010 | src/base/cobol_src/CRECUST.cbl:1423-1475 | `dobc010` |
+@@ -314,4 +314,4 @@ had when the row is not there, or the statement fails.
  
- ## Commands
- 
+ | At | Statement | Reads | Sets |
+ | --- | --- | --- | --- |
+-| src/base/cobol_src/CRECUST.cbl:1226 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
++| src/base/cobol_src/CRECUST.cbl:1228 | `INSERT INTO PROCTRAN ( PROCTRAN_EYECATCHER, PROCTRAN_SORTCODE, PROCTRAN_NUMBER, PROCTRAN_DATE, PROCTRAN_TIME, PROCTRAN_REF, PROCTRAN_TYPE, PROCTRAN_DESC, PROCTRAN_AMOUNT ) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ? )` | HV-PROCTRAN-EYECATCHER CHAR 4, HV-PROCTRAN-SORT-CODE CHAR 6, HV-PROCTRAN-ACC-NUMBER CHAR 8, HV-PROCTRAN-DATE CHAR 10, HV-PROCTRAN-TIME CHAR 6, HV-PROCTRAN-REF CHAR 12, HV-PROCTRAN-TYPE CHAR 3, HV-PROCTRAN-DESC CHAR 40, HV-PROCTRAN-AMOUNT DECIMAL 12 2 |  |
 diff --git a/src/lib.rs b/src/lib.rs
-index e6d592b..29d36ff 100644
+index e6d592b..add4547 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
+@@ -737,11 +737,13 @@ impl Program<'_> {
+     ///                     END-IF
+     ///                  END-IF
+     ///       *
+-    ///       *          Check to see if the response was INVREQ
+-    ///       *          this means that the parent never had any children
++    ///       *          Check to see if it was any other error, such as INVREQ:
++    ///       *          the parent never had any children
+     ///       *
+-    ///                  IF WS-CICS-RESP = DFHRESP(INVREQ) AND
+-    ///                  WS-CICS-RESP2 = 1
++    ///                  IF (WS-CICS-RESP NOT = DFHRESP(NOTFINISHED) OR
++    ///                  WS-CICS-RESP2 NOT = 52) AND
++    ///                  (WS-CICS-RESP NOT = DFHRESP(NOTFND) OR
++    ///                  WS-CICS-RESP2 NOT = 1)
+     ///
+     ///                     MOVE 0 TO COMM-CREDIT-SCORE
+     ///
+@@ -756,7 +758,7 @@ impl Program<'_> {
+     ///
+     ///                     DISPLAY 'EXEC CICS FETCH ANY failed. RESP='
+     ///                        WS-CICS-RESP ' RESP2=' WS-CICS-RESP2
+-    ///                     DISPLAY '   INVREQ (no data) was returned'
++    ///                     DISPLAY '   No data was returned'
+     ///                     DISPLAY '   Exiting CRECUST. COMMAREA='
+     ///                        DFHCOMMAREA
+     ///                     PERFORM GET-ME-OUT-OF-HERE
+@@ -1060,15 +1062,13 @@ impl Program<'_> {
+                         self.score(total, agencies);
+                         return Ok(());
+                     }
+-                    // CICS has RESP2 52 or 241 for it, so this is never so.
+-                    (resp::INVREQ, 1) => {
++                    _ => {
+                         self.no_score(b"D");
+                         self.exiting(
+                             "EXEC CICS FETCH ANY failed.",
+-                            Some("   INVREQ (no data) was returned"),
++                            Some("   No data was returned"),
+                         )?;
+                     }
+-                    _ => {} // and once more, without a limit
+                 }
+                 continue;
+             };
 @@ -1560,13 +1560,12 @@ impl Program<'_> {
      ///                END-EXEC
      ///

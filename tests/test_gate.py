@@ -462,9 +462,6 @@ def test_a_change_for_another_program_is_refused():
     defect.program = "X"
     with pytest.raises(ValueError, match="needs a check"):
         gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
-    spec.online, defect.content = True, {"check": {}}
-    with pytest.raises(ValueError, match="keeps or never"):
-        gate.gate(spec, None, None, Path(), rules="none bound", change=defect)
 
 
 def _ran(name: str, out: bytes, stdout: bytes = b"") -> Golden:
@@ -485,8 +482,8 @@ def test_a_batch_fix_is_judged_by_its_own_check(tmp_path):
         path=tmp_path / "P.json", content={"check": {"file": "P.check.py"}}
     )
 
-    def marks(was, now):
-        return [c.mark for c in gate.fix_checks(change, was, now)]
+    def marks(was, now, cut=()):
+        return [c.mark for c in gate.fix_checks(change, was, now, cut)]
 
     bad, good, other = _ran("a", b"1X2"), _ran("a", b"12"), _ran("b", b"3")
     assert marks([bad, other], [good, other]) == ["pass", "pass"]
@@ -495,6 +492,17 @@ def test_a_batch_fix_is_judged_by_its_own_check(tmp_path):
     assert marks([bad], [_ran("a", b"13")]) == ["pass", "FAIL"]
     # A run without the defect must stay as it was, DISPLAYs included.
     assert marks([bad, other], [good, _ran("b", b"3", b"hi")]) == ["pass", "FAIL"]
+    # A run the original never ended, and the patched COBOL does.
+    change.content["ends"] = "goes on for ever"
+    assert marks([bad], [good, other], ["b"]) == ["pass", "pass"]
+    assert marks([bad], [good], ["b"]) == ["FAIL", "pass"]
+    # One that cannot be compared has to be without the defect, no more.
+    del change.content["ends"]
+    judge = tmp_path / "P.check.py"
+    judge.write_text(judge.read_text() + "def apart(run): return run.name == 'b'\n")
+    differs, worse = _ran("b", b"4"), _ran("b", b"X")
+    assert marks([bad, other], [good, differs]) == ["pass", "pass"]
+    assert marks([bad, other], [good, worse]) == ["FAIL", "pass"]
 
 
 def test_a_program_without_a_rule_says_so():

@@ -1,0 +1,309 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index bb568bb..88412b7 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -55,7 +55,7 @@ Run in an IMS region, USING PAUTBPCB, PASFLPCB, PADFLPCB: see DL/I.
+ | PAUTSUM0 | PAUTSUM0 | segment | sequential | INPUT | 100 | ACCNTID (0, 6) |  | PENDING-AUTH-SUMMARY |
+ | PAUTDTL1 | PAUTDTL1 | segment | dynamic | INPUT | 206 | PAUT9CTS (0, 14) |  | PENDING-AUTH-DETAILS |
+ | PASFLDBD | PASFILOP | gsam | sequential | OUTPUT | 100 |  |  |  |
+-| PADFLDBD | PADFILOP | gsam | sequential | OUTPUT | 200 |  |  |  |
++| PADFLDBD | PADFILOP | gsam | sequential | OUTPUT | 206 |  |  |  |
+ 
+ ## Storage
+ 
+@@ -84,18 +84,18 @@ Run in an IMS region, USING PAUTBPCB, PASFLPCB, PADFLPCB: see DL/I.
+ | MAIN-PARA | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:164-181 | `main_para` |
+ | 1000-INITIALIZE | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:182-211 | `p1000_initialize` |
+ | 1000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:212-215 | `p1000_exit` |
+-| 2000-FIND-NEXT-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:216-257 | `p2000_find_next_auth_summary` |
+-| 2000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:258-262 | `p2000_exit` |
+-| 3000-FIND-NEXT-AUTH-DTL | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:263-295 | `p3000_find_next_auth_dtl` |
+-| 3000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:296-299 | `p3000_exit` |
+-| 3100-INSERT-PARENT-SEG-GSAM | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:300-315 | `p3100_insert_parent_seg_gsam` |
+-| 3100-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:316-318 | `p3100_exit` |
+-| 3200-INSERT-CHILD-SEG-GSAM | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:319-334 | `p3200_insert_child_seg_gsam` |
+-| 3200-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:335-337 | `p3200_exit` |
+-| 4000-FILE-CLOSE | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:338-353 | `p4000_file_close` |
+-| 4000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:354-356 | `p4000_exit` |
+-| 9999-ABEND | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:357-364 | `p9999_abend` |
+-| 9999-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:365-366 | `p9999_exit` |
++| 2000-FIND-NEXT-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:216-256 | `p2000_find_next_auth_summary` |
++| 2000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:257-261 | `p2000_exit` |
++| 3000-FIND-NEXT-AUTH-DTL | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:262-294 | `p3000_find_next_auth_dtl` |
++| 3000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:295-298 | `p3000_exit` |
++| 3100-INSERT-PARENT-SEG-GSAM | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:299-314 | `p3100_insert_parent_seg_gsam` |
++| 3100-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:315-317 | `p3100_exit` |
++| 3200-INSERT-CHILD-SEG-GSAM | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:318-333 | `p3200_insert_child_seg_gsam` |
++| 3200-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:334-336 | `p3200_exit` |
++| 4000-FILE-CLOSE | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:337-352 | `p4000_file_close` |
++| 4000-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:353-355 | `p4000_exit` |
++| 9999-ABEND | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:356-363 | `p9999_abend` |
++| 9999-EXIT | app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL:364-365 | `p9999_exit` |
+ 
+ ## Commands
+ 
+@@ -122,7 +122,8 @@ batch (DLI) region with the PSB DLIGSAMP. Its PCBs, by number:
+   LINKAGE record of PCB `n`; an ISRT to a GSAM PCB has no SSA (`None`).
+   Fill each mask with `self.ims.pcb(n, mask)` before the first statement.
+ - `EXEC DLI` is `self.ims.command(name, n, &[path], area)?`, `path` a
+-  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE.
+-  It returns DIBSTAT. CHKP has PCB 0, no path and no area.
++  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE
++  (`Ssa::past` where it says `>`).
++  It returns DIBSTAT. CHKP and ROLB have PCB 0, no path and no area.
+ - `Err(code)` is an abend: `Stop::Abend(code)`. The model has backed out.
+ - The database is written when `Program` is dropped, whatever RETURN-CODE is.
+diff --git a/src/generated/files.rs b/src/generated/files.rs
+index 1cef305..b8e2ba9 100644
+--- a/src/generated/files.rs
++++ b/src/generated/files.rs
+@@ -59,7 +59,7 @@ segment PAUTSUM0 100 ACCNTID 0 6
+ segment PAUTDTL1 200 PAUT9CTS 0 8
+ pcb db DBPAUTP0 GOTP
+ pcb gsam PASFLDBD LS PASFILOP 100
+-pcb gsam PADFLDBD LS PADFILOP 200
++pcb gsam PADFLDBD LS PADFILOP 206
+ ";
+ 
+ /// The database: each segment type is a file, read here and written back
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index 4b408b0..48678b4 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -8,24 +8,24 @@
+ //! values of one class, so mixing classes does not compile. A product
+ //! or quotient goes through the fields (`.0`).
+ //!
+-//! For instance, two `PaAcctId` values add:
++//! For instance, two `WsAuthSmryProcCnt` values add:
+ //!
+ //! ```
+ //! use cobol_record::cobol_decimal::Store;
+ //! use cobol_record::units::Unit;
+-//! use dbunldgs::generated::units::{PaAcctId, WsAuthSmryProcCnt};
+-//! fn post(total: &mut PaAcctId, amount: &PaAcctId) {
++//! use dbunldgs::generated::units::{WsAuthSmryProcCnt, WsNoSumryRead};
++//! fn post(total: &mut WsAuthSmryProcCnt, amount: &WsAuthSmryProcCnt) {
+ //!     total.add(amount, Store::TRUNCATE).unwrap();
+ //! }
+ //! ```
+ //!
+-//! but adding a `WsAuthSmryProcCnt` to a `PaAcctId` does not compile:
++//! but adding a `WsNoSumryRead` to a `WsAuthSmryProcCnt` does not compile:
+ //!
+ //! ```compile_fail
+ //! use cobol_record::cobol_decimal::Store;
+ //! use cobol_record::units::Unit;
+-//! use dbunldgs::generated::units::{PaAcctId, WsAuthSmryProcCnt};
+-//! fn post(total: &mut PaAcctId, amount: &WsAuthSmryProcCnt) {
++//! use dbunldgs::generated::units::{WsAuthSmryProcCnt, WsNoSumryRead};
++//! fn post(total: &mut WsAuthSmryProcCnt, amount: &WsNoSumryRead) {
+ //!     total.add(amount, Store::TRUNCATE).unwrap();
+ //! }
+ //! ```
+@@ -36,12 +36,6 @@ use cobol_record::RecordError;
+ 
+ use super::records;
+ 
+-cobol_record::unit! {
+-    /// The unit of `PA-ACCT-ID`: `ROOT-SEG-KEY`, `PA-ACCT-ID` here; 1 link(s)
+-    /// in all.
+-    pub struct PaAcctId;
+-}
+-
+ cobol_record::unit! {
+     /// The unit of `WS-AUTH-SMRY-PROC-CNT`: `WS-AUTH-SMRY-PROC-CNT` here; 0
+     /// link(s) in all.
+@@ -54,30 +48,6 @@ cobol_record::unit! {
+     pub struct WsNoSumryRead;
+ }
+ 
+-impl records::opfil2_rec::Opfil2Rec {
+-    /// `ROOT-SEG-KEY` as a [`PaAcctId`].
+-    pub fn root_seg_key_unit(&self) -> Result<PaAcctId, RecordError> {
+-        self.root_seg_key().map(PaAcctId)
+-    }
+-
+-    /// `MOVE value TO ROOT-SEG-KEY`, a value of its class.
+-    pub fn set_root_seg_key_unit(&mut self, value: &PaAcctId) {
+-        self.set_root_seg_key(&value.0)
+-    }
+-}
+-
+-impl records::pending_auth_summary::PendingAuthSummary {
+-    /// `PA-ACCT-ID` as a [`PaAcctId`].
+-    pub fn pa_acct_id_unit(&self) -> Result<PaAcctId, RecordError> {
+-        self.pa_acct_id().map(PaAcctId)
+-    }
+-
+-    /// `MOVE value TO PA-ACCT-ID`, a value of its class.
+-    pub fn set_pa_acct_id_unit(&mut self, value: &PaAcctId) {
+-        self.set_pa_acct_id(&value.0)
+-    }
+-}
+-
+ impl records::ws_variables::WsVariables {
+     /// `WS-AUTH-SMRY-PROC-CNT` as a [`WsAuthSmryProcCnt`].
+     pub fn ws_auth_smry_proc_cnt_unit(&self) -> Result<WsAuthSmryProcCnt, RecordError> {
+diff --git a/src/lib.rs b/src/lib.rs
+index 12e8007..aa7a625 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -17,10 +17,9 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - an authorization is written without its account's number, which the program
+-//!   does move to a record of its own, but never writes: nothing can load the
+-//!   file again;
+-//! - an account whose number is not numeric is left out, with all it has;
++//! - an authorization has its account's number in front of it, as PAUDBLOD
++//!   reads it;
++//! - an account number is a key, and need not be a number;
+ //! - it ends with return code 16, not an abend, on a DL/I status it does not
+ //!   expect; what it wrote until then stays.
+ 
+@@ -61,13 +60,6 @@ impl From<i32> for End {
+     }
+ }
+ 
+-/// `item IS NUMERIC` for a signed COMP-3 one, as cobc tests it.
+-fn numeric(packed: &[u8]) -> bool {
+-    let (last, whole) = packed.split_last().expect("a COMP-3 item has a byte");
+-    let digits = whole.iter().all(|b| b >> 4 <= 9 && b & 0x0F <= 9);
+-    digits && last >> 4 <= 9 && matches!(last & 0x0F, 0x0C | 0x0D | 0x0F)
+-}
+-
+ /// The program: its output, clock, files, database and storage.
+ pub struct Program<W: Write> {
+     out: W,
+@@ -212,15 +204,14 @@ impl<W: Write> Program<W> {
+     ///                     MOVE PENDING-AUTH-SUMMARY TO OPFIL1-REC
+     ///                     INITIALIZE ROOT-SEG-KEY
+     ///                     INITIALIZE CHILD-SEG-REC
+-    ///                     MOVE PA-ACCT-ID           TO ROOT-SEG-KEY
+-    ///       *             DISPLAY 'WRITING FIRST FILE'
+-    ///                     IF PA-ACCT-ID IS NUMERIC
++    ///       *             THE KEY AS IT IS, A NUMBER OR NOT
++    ///                     MOVE PENDING-AUTH-SUMMARY (1:6)
++    ///                                               TO OPFIL2-REC (1:6)
+     ///       *             WRITE OPFIL1-REC
+     ///                     PERFORM 3100-INSERT-PARENT-SEG-GSAM THRU 3100-EXIT
+     ///                     INITIALIZE WS-END-OF-CHILD-SEG
+     ///                     PERFORM 3000-FIND-NEXT-AUTH-DTL THRU 3000-EXIT
+     ///                     UNTIL  WS-END-OF-CHILD-SEG='Y'
+-    ///                     END-IF
+     ///                END-IF
+     ///                IF PAUT-PCB-STATUS = 'GB'
+     ///                     SET END-OF-AUTHDB     TO TRUE
+@@ -228,7 +219,7 @@ impl<W: Write> Program<W> {
+     ///                END-IF
+     ///                IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'GB'
+     ///                   DISPLAY 'AUTH SUM  GN FAILED  :' PAUT-PCB-STATUS
+-    ///                   DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB
++    ///                   DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB (1:14)
+     ///                     PERFORM 9999-ABEND
+     ///             .
+     /// ```
+@@ -243,18 +234,18 @@ impl<W: Write> Program<W> {
+         )?;
+         match self.s.pautbpcb.paut_pcb_status() {
+             b"  " => {
+-                if numeric(&self.s.pending_auth_summary.as_bytes()[..6]) {
+-                    self.p3100_insert_parent_seg_gsam()?;
+-                    self.end_of_child_seg = false;
+-                    while !self.end_of_child_seg {
+-                        self.p3000_find_next_auth_dtl()?;
+-                    }
++                let account = &self.s.pending_auth_summary.as_bytes()[..6];
++                self.s.opfil2_rec.as_bytes_mut()[..6].copy_from_slice(account);
++                self.p3100_insert_parent_seg_gsam()?;
++                self.end_of_child_seg = false;
++                while !self.end_of_child_seg {
++                    self.p3000_find_next_auth_dtl()?;
+                 }
+             }
+             b"GB" => self.end_of_root_seg = true,
+             _ => {
+                 let pcb = &self.s.pautbpcb;
+-                let (status, key) = (pcb.paut_pcb_status(), pcb.paut_keyfb());
++                let (status, key) = (pcb.paut_pcb_status(), &pcb.paut_keyfb()[..14]);
+                 let out = &mut self.out;
+                 display(out, &[b"AUTH SUM  GN FAILED  :", status])?;
+                 display(out, &[b"KEY FEEDBACK AREA    :", key])?;
+@@ -296,7 +287,7 @@ impl<W: Write> Program<W> {
+     ///                END-IF
+     ///                IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'GE'
+     ///                   DISPLAY 'GNP CALL FAILED  :' PAUT-PCB-STATUS
+-    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB
++    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)
+     ///                     PERFORM 9999-ABEND
+     ///                END-IF.
+     ///                INITIALIZE PAUT-PCB-STATUS.
+@@ -312,6 +303,8 @@ impl<W: Write> Program<W> {
+         )?;
+         match self.s.pautbpcb.paut_pcb_status() {
+             b"  " => {
++                let detail = self.s.pending_auth_details.as_bytes();
++                self.s.opfil2_rec.set_child_seg_rec(detail);
+                 self.p3200_insert_child_seg_gsam()?;
+             }
+             b"GE" => {
+@@ -320,7 +313,7 @@ impl<W: Write> Program<W> {
+             }
+             _ => {
+                 let pcb = &self.s.pautbpcb;
+-                let (status, key) = (pcb.paut_pcb_status(), pcb.paut_keyfb());
++                let (status, key) = (pcb.paut_pcb_status(), &pcb.paut_keyfb()[..14]);
+                 let out = &mut self.out;
+                 display(out, &[b"GNP CALL FAILED  :", status])?;
+                 display(out, &[b"KFB AREA IN CHILD:", key])?;
+@@ -346,7 +339,7 @@ impl<W: Write> Program<W> {
+     ///       *        DISPLAY '***************************'
+     ///                IF PASFL-PCB-STATUS NOT EQUAL TO SPACES
+     ///                   DISPLAY 'GSAM PARENT FAIL :' PASFL-PCB-STATUS
+-    ///                   DISPLAY 'KFB AREA IN GSAM:' PASFL-KEYFB
++    ///                   DISPLAY 'KFB AREA IN GSAM:' PASFL-KEYFB (1:8)
+     ///                   PERFORM 9999-ABEND
+     ///                END-IF.
+     /// ```
+@@ -357,7 +350,7 @@ impl<W: Write> Program<W> {
+         self.ims.call(b"ISRT", PASFLPCB, mask, from, None)?;
+         let status = self.s.pasflpcb.pasfl_pcb_status();
+         if status != b"  " {
+-            let key = self.s.pasflpcb.pasfl_keyfb();
++            let key = &self.s.pasflpcb.pasfl_keyfb()[..8];
+             let out = &mut self.out;
+             display(out, &[b"GSAM PARENT FAIL :", status])?;
+             display(out, &[b"KFB AREA IN GSAM:", key])?;
+@@ -373,7 +366,7 @@ impl<W: Write> Program<W> {
+     ///       *     DISPLAY 'IN 3200 INSERT-CHILD-SEG-GSAM'
+     ///             CALL 'CBLTDLI'       USING  FUNC-ISRT
+     ///                                         PADFLPCB
+-    ///                                         PENDING-AUTH-DETAILS.
++    ///                                         OPFIL2-REC.
+     ///       *        DISPLAY '***************************'
+     ///       *        DISPLAY ' AFTER CHILD GSAM IMS CALL'
+     ///       *        DISPLAY 'PADFL-DBDNAME : ' PADFL-DBDNAME
+@@ -382,18 +375,18 @@ impl<W: Write> Program<W> {
+     ///       *        DISPLAY '***************************'
+     ///                IF PADFL-PCB-STATUS NOT EQUAL TO SPACES
+     ///                   DISPLAY 'GSAM PARENT FAIL :' PADFL-PCB-STATUS
+-    ///                   DISPLAY 'KFB AREA IN GSAM:' PADFL-KEYFB
++    ///                   DISPLAY 'KFB AREA IN GSAM:' PADFL-KEYFB (1:8)
+     ///                   PERFORM 9999-ABEND
+     ///                END-IF.
+     /// ```
+     fn p3200_insert_child_seg_gsam(&mut self) -> Result<(), End> {
+         let s = &mut self.s;
+         let mask = s.padflpcb.as_bytes_mut();
+-        let from = s.pending_auth_details.as_bytes_mut();
++        let from = s.opfil2_rec.as_bytes_mut();
+         self.ims.call(b"ISRT", PADFLPCB, mask, from, None)?;
+         let status = self.s.padflpcb.padfl_pcb_status();
+         if status != b"  " {
+-            let key = self.s.padflpcb.padfl_keyfb();
++            let key = &self.s.padflpcb.padfl_keyfb()[..8];
+             let out = &mut self.out;
+             display(out, &[b"GSAM PARENT FAIL :", status])?;
+             display(out, &[b"KFB AREA IN GSAM:", key])?;

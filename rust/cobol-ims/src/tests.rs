@@ -138,6 +138,40 @@ fn a_checkpoint_keeps_the_changes_and_loses_the_position() {
 }
 
 #[test]
+fn a_gu_past_a_key_goes_on_after_a_checkpoint_the_root_there_or_gone() {
+    let past = |key: &[u8]| [Ssa::past("ROOT", key)];
+    let mut db = filled();
+    let mut area = [0; 4];
+    let mut seen = Vec::new();
+    let mut from = vec![0, 0];
+    while db.command("GU", 2, &past(&from), &mut area) == Ok(OK) {
+        seen.push(area.to_vec());
+        from = area[..2].to_vec();
+        if from == b"AA" {
+            let gone = db.command("DLET", 2, &[Ssa::all("ROOT")], &mut area);
+            assert_eq!(gone, Ok(OK));
+        }
+        db.command("CHKP", 0, &[], &mut []).unwrap();
+    }
+    assert_eq!(seen, [b"AAr1", b"BBr2", b"CCr3"]);
+    assert_eq!(db.command("GU", 2, &past(b"CC"), &mut area), Ok(*b"GE"));
+    // ROLB takes back what was not committed.
+    db.command("GU", 2, &past(&[0, 0]), &mut area).unwrap();
+    db.command("DLET", 2, &[Ssa::all("ROOT")], &mut area)
+        .unwrap();
+    assert_eq!(db.command("ROLB", 0, &[], &mut []), Ok(OK));
+    db.command("GU", 2, &past(&[0, 0]), &mut area).unwrap();
+    assert_eq!(&area, b"BBr2");
+    // What it found is held, and has its dependents after it.
+    db.command("GU", 2, &past(b"BB"), &mut area).unwrap();
+    let kept = db.command("REPL", 2, &[Ssa::all("ROOT")], &mut area);
+    assert_eq!(kept, Ok(OK));
+    let mut kid = [0; 5];
+    let under = db.command("GNP", 2, &[Ssa::all("KID")], &mut kid);
+    assert_eq!((under, &kid), (Ok(OK), b"x001y"));
+}
+
+#[test]
 fn a_dependent_without_its_root_is_no_database() {
     let mut db = Database::new(DEFINITION).unwrap();
     assert!(db.load(b"AAr1", b"BBx001y").is_err());

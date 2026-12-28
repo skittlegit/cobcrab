@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from cobcrab import changes, scaffold
+from cobcrab import changes, scaffold, tester
 from cobcrab.rules import EngineMissing, engine_root
 
 BEFORE = "           05 WS-BAL  PIC S9(9)V99.      "
@@ -171,6 +171,22 @@ def test_a_batch_defect_names_its_check_by_hash(tmp_path):
     record.write_text(json.dumps(away))
     with pytest.raises(ValueError, match="outside the record's folder"):
         changes.load(record)
+
+
+def test_a_defect_may_be_that_a_run_never_ends(tmp_path):
+    record = _defect(tmp_path, keeps={}, ends="It never ends.")
+    assert changes.load(record).content["ends"] == "It never ends."
+    for nothing in (" ", 3):
+        with pytest.raises(ValueError, match="ends needs the words"):
+            changes.load(_defect(tmp_path / str(nothing), keeps={}, ends=nothing))
+
+
+def test_a_change_may_bring_sessions_of_its_own(tmp_path):
+    change = changes.load(_defect(tmp_path))
+    assert changes.sessions(change) == []
+    asked = [{"name": "a-long-list", "session": "input - PF8\n", "images": {}}]
+    tester.save(tmp_path / "PROG.sessions.jsonl", {"why": "too long"}, asked)
+    assert changes.sessions(change) == asked
 
 
 def test_an_approval_is_void_once_the_patch_changes(tmp_path):

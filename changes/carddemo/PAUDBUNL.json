@@ -1,0 +1,9 @@
+{
+  "program": "PAUDBUNL",
+  "rule": null,
+  "cite": null,
+  "why": "The unload of the pending authorizations leaves out every account whose number is not a number, with all its authorizations, and says nothing: a reload would lose them. CardDemo's own database has one. The patch unloads them all.",
+  "patch": "PAUDBUNL.patch.json",
+  "patch_sha256": "312c6bc1c0933c4a480552cdf32c1f62a10f4c4c0e48a9273e48b02eb35c0cb7",
+  "approved": null
+}

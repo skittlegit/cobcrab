@@ -1,6 +1,6 @@
 {
  "program": "CRECUST",
- "why": "After a SYSIDERR the program tried the READ or REWRITE of the control record again, but never looked at what came of it: it went on with a number from an empty record, or with one that was not saved. It now asks after the retries too.",
+ "why": "After a SYSIDERR the program tried the READ or REWRITE of the control record again, but never looked at what came of it: it went on with a number from an empty record, or with one that was not saved. It now asks after the retries too. FETCH ANY for the credit checks knew only the answers that it expects, and INVREQ with a RESP2 that CICS never gives: after any other it asked again at once, without a limit. It now fails with code D, as for INVREQ.",
  "edits": [
   {
    "file": "CRECUST.cbl",
@@ -15,6 +15,20 @@
    "end": 1412,
    "before": "              END-PERFORM\n           ELSE\n              IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n                 MOVE 'N' TO COMM-SUCCESS\n                 MOVE '4' TO COMM-FAIL-CODE\n\n                 PERFORM DEQ-NAMED-COUNTER\n                 PERFORM GET-ME-OUT-OF-HERE\n              END-IF\n           END-IF",
    "after": "              END-PERFORM\n           END-IF\n           IF WS-CICS-RESP IS NOT EQUAL TO DFHRESP(NORMAL)\n              MOVE 'N' TO COMM-SUCCESS\n              MOVE '4' TO COMM-FAIL-CODE\n\n              PERFORM DEQ-NAMED-COUNTER\n              PERFORM GET-ME-OUT-OF-HERE\n           END-IF"
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 802,
+   "end": 806,
+   "before": "      *          Check to see if the response was INVREQ\n      *          this means that the parent never had any children\n      *\n                 IF WS-CICS-RESP = DFHRESP(INVREQ) AND\n                 WS-CICS-RESP2 = 1",
+   "after": "      *          Check to see if it was any other error, such as INVREQ:\n      *          the parent never had any children\n      *\n                 IF (WS-CICS-RESP NOT = DFHRESP(NOTFINISHED) OR\n                 WS-CICS-RESP2 NOT = 52) AND\n                 (WS-CICS-RESP NOT = DFHRESP(NOTFND) OR\n                 WS-CICS-RESP2 NOT = 1)"
+  },
+  {
+   "file": "CRECUST.cbl",
+   "line": 821,
+   "end": 821,
+   "before": "                    DISPLAY '   INVREQ (no data) was returned'",
+   "after": "                    DISPLAY '   No data was returned'"
   }
  ],
  "never": [
@@ -29,6 +43,12 @@
    "after": "^REWRITE dataset=CUSTOMER .*resp=(?!NORMAL)",
    "then": "^WRITE dataset=CUSTOMER",
    "unless": "^REWRITE dataset=CUSTOMER .*resp=NORMAL"
+  },
+  {
+   "why": "It asks again for a credit check after an error, without a limit.",
+   "after": "^FETCH ANY resp=(?!NOTFINISHED resp2=52$|NOTFND resp2=1$)",
+   "then": "^FETCH ANY",
+   "unless": "^(PUT CONTAINER|RUN|task) "
   }
  ]
 }

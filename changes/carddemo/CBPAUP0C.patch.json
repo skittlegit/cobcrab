@@ -1,0 +1,123 @@
+{
+ "program": "CBPAUP0C",
+ "why": "The run now ends, and leaves the summaries right. After a checkpoint it goes on with the first account past the last one it read, since a checkpoint loses the place in the database. It deletes a summary only when nothing is left under it, and reads it again first, since DLET takes only the segment read last; the same way it writes back a summary it has lowered. An error backs out what was done since the last checkpoint. The checkpoint counts of the card are numbers, and are compared as numbers. The age of an authorization is counted in days, not as the difference of two YYDDD.",
+ "edits": [
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 47,
+   "end": 47,
+   "before": "         05 WS-DAY-DIFF                PIC S9(4) COMP.",
+   "after": "         05 WS-DAY-DIFF                PIC S9(8) COMP.\n         05 WS-CURRENT-DAY-NO          PIC S9(8) COMP.\n         05 WS-DAY-NO                  PIC S9(8) COMP.\n         05 WS-DAY-YYDDD               PIC 9(05).\n         05 WS-DAY-YY                  PIC S9(4) COMP.\n         05 WS-DAY-DDD                 PIC S9(4) COMP.\n         05 WS-DAY-LEAPS               PIC S9(4) COMP.\n         05 WS-CHKP-FREQ               PIC 9(05).\n         05 WS-CHKP-DIS-FREQ           PIC 9(05)."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 70,
+   "end": 70,
+   "before": "           88 NOT-QUALIFIED-FOR-DELETE           VALUE 'N'.",
+   "after": "           88 NOT-QUALIFIED-FOR-DELETE           VALUE 'N'.\n         05 WS-AUTHS-LEFT-FLAG         PIC X(01) VALUE 'N'.\n           88 AUTHS-LEFT                         VALUE 'Y'.\n           88 NO-AUTHS-LEFT                      VALUE 'N'.\n         05 WS-SMRY-LOWERED-FLAG       PIC X(01) VALUE 'N'.\n           88 SMRY-LOWERED                       VALUE 'Y'.\n           88 SMRY-NOT-LOWERED                   VALUE 'N'.\n         05 WS-POSITION-FLAG           PIC X(01) VALUE 'N'.\n           88 POSITION-LOST                      VALUE 'Y'.\n           88 POSITION-KEPT                      VALUE 'N'."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 117,
+   "end": 117,
+   "before": "       COPY CIPAUSMY.",
+   "after": "       COPY CIPAUSMY.\n\n      *- THE SAME SEGMENT, READ AGAIN TO BE DELETED OR REPLACED\n       01 WS-SUMMARY-HELD             PIC X(100)."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 144,
+   "end": 146,
+   "before": "              PERFORM 3000-FIND-NEXT-AUTH-DTL     THRU 3000-EXIT\n\n              PERFORM UNTIL NO-MORE-AUTHS",
+   "after": "              SET NO-AUTHS-LEFT                  TO TRUE\n              SET SMRY-NOT-LOWERED               TO TRUE\n              PERFORM 3000-FIND-NEXT-AUTH-DTL     THRU 3000-EXIT\n\n              PERFORM UNTIL NO-MORE-AUTHS"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 156,
+   "end": 160,
+   "before": "              IF PA-APPROVED-AUTH-CNT <= 0 AND PA-APPROVED-AUTH-CNT <= 0\n                 PERFORM 6000-DELETE-AUTH-SUMMARY THRU 6000-EXIT\n              END-IF\n\n              IF WS-AUTH-SMRY-PROC-CNT > P-CHKP-FREQ",
+   "after": "              IF NO-AUTHS-LEFT AND PA-APPROVED-AUTH-CNT <= 0\n                               AND PA-DECLINED-AUTH-CNT <= 0\n                 PERFORM 6000-DELETE-AUTH-SUMMARY THRU 6000-EXIT\n              ELSE\n                 IF SMRY-LOWERED\n                    PERFORM 6500-REPLACE-AUTH-SUMMARY THRU 6500-EXIT\n                 END-IF\n              END-IF\n\n              IF WS-AUTH-SMRY-PROC-CNT >= WS-CHKP-FREQ"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 201,
+   "end": 206,
+   "before": "           IF P-CHKP-FREQ = SPACES OR 0 OR LOW-VALUES\n              MOVE 5                 TO P-CHKP-FREQ\n           END-IF\n           IF P-CHKP-DIS-FREQ = SPACES OR 0 OR LOW-VALUES\n              MOVE 10                TO P-CHKP-DIS-FREQ\n           END-IF",
+   "after": "           MOVE 5                    TO WS-CHKP-FREQ\n           IF P-CHKP-FREQ IS NUMERIC AND P-CHKP-FREQ NOT = '00000'\n              MOVE P-CHKP-FREQ       TO WS-CHKP-FREQ\n           END-IF\n           MOVE 10                   TO WS-CHKP-DIS-FREQ\n           IF P-CHKP-DIS-FREQ IS NUMERIC AND\n              P-CHKP-DIS-FREQ NOT = '00000'\n              MOVE P-CHKP-DIS-FREQ   TO WS-CHKP-DIS-FREQ\n           END-IF"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 208,
+   "end": 210,
+   "before": "              MOVE 'N'               TO P-DEBUG-FLAG\n           END-IF\n           .",
+   "after": "              MOVE 'N'               TO P-DEBUG-FLAG\n           END-IF\n\n           MOVE CURRENT-YYDDD        TO WS-DAY-YYDDD\n           PERFORM 4500-COUNT-DAYS   THRU 4500-EXIT\n           MOVE WS-DAY-NO            TO WS-CURRENT-DAY-NO\n           ."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 223,
+   "end": 229,
+   "before": "            EXEC DLI GN USING PCB(PAUT-PCB-NUM)\n                 SEGMENT (PAUTSUM0)\n                 INTO (PENDING-AUTH-SUMMARY)\n            END-EXEC\n\n            EVALUATE DIBSTAT\n               WHEN '  '",
+   "after": "            IF POSITION-LOST\n               SET POSITION-KEPT        TO TRUE\n               EXEC DLI GU USING PCB(PAUT-PCB-NUM)\n                    SEGMENT (PAUTSUM0)\n                    INTO (PENDING-AUTH-SUMMARY)\n                    WHERE (ACCNTID > PA-ACCT-ID)\n               END-EXEC\n            ELSE\n               EXEC DLI GN USING PCB(PAUT-PCB-NUM)\n                    SEGMENT (PAUTSUM0)\n                    INTO (PENDING-AUTH-SUMMARY)\n               END-EXEC\n            END-IF\n\n            EVALUATE DIBSTAT\n               WHEN '  '"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 234,
+   "end": 235,
+   "before": "               WHEN 'GB'\n                    SET END-OF-AUTHDB     TO TRUE",
+   "after": "               WHEN 'GB'\n               WHEN 'GE'\n                    SET END-OF-AUTHDB     TO TRUE"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 282,
+   "end": 285,
+   "before": "            COMPUTE WS-DAY-DIFF = CURRENT-YYDDD - WS-AUTH-DATE\n\n            IF WS-DAY-DIFF >= WS-EXPIRY-DAYS\n               SET QUALIFIED-FOR-DELETE       TO TRUE",
+   "after": "            MOVE WS-AUTH-DATE                 TO WS-DAY-YYDDD\n            PERFORM 4500-COUNT-DAYS           THRU 4500-EXIT\n            COMPUTE WS-DAY-DIFF = WS-CURRENT-DAY-NO - WS-DAY-NO\n\n            IF WS-DAY-DIFF >= WS-EXPIRY-DAYS\n               SET QUALIFIED-FOR-DELETE       TO TRUE\n               SET SMRY-LOWERED               TO TRUE"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 295,
+   "end": 300,
+   "before": "               SET NOT-QUALIFIED-FOR-DELETE   TO TRUE\n            END-IF\n\n            .\n       4000-EXIT.\n            EXIT.",
+   "after": "               SET NOT-QUALIFIED-FOR-DELETE   TO TRUE\n               SET AUTHS-LEFT                 TO TRUE\n            END-IF\n\n            .\n       4000-EXIT.\n            EXIT.\n      *\n      *----------------------------------------------------------------*\n       4500-COUNT-DAYS.\n      *----------------------------------------------------------------*\n      *    THE DAYS FROM THE START OF 2000 TO WS-DAY-YYDDD\n      *\n            DIVIDE WS-DAY-YYDDD BY 1000 GIVING WS-DAY-YY\n                                     REMAINDER WS-DAY-DDD\n            ADD 3 TO WS-DAY-YY GIVING WS-DAY-LEAPS\n            DIVIDE 4 INTO WS-DAY-LEAPS\n            COMPUTE WS-DAY-NO = WS-DAY-YY * 365 + WS-DAY-LEAPS\n                              + WS-DAY-DDD\n            .\n       4500-EXIT.\n            EXIT."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 332,
+   "end": 333,
+   "before": "               DISPLAY 'DEBUG: AUTH SMRY DLET : ' PA-ACCT-ID\n            END-IF",
+   "after": "               DISPLAY 'DEBUG: AUTH SMRY DLET : ' PA-ACCT-ID\n            END-IF\n\n            EXEC DLI GU USING PCB(PAUT-PCB-NUM)\n                 SEGMENT (PAUTSUM0)\n                 INTO (WS-SUMMARY-HELD)\n                 WHERE (ACCNTID = PA-ACCT-ID)\n            END-EXEC\n\n            IF DIBSTAT NOT = SPACES\n               DISPLAY 'AUTH SUMMARY REREAD FAILED :' DIBSTAT\n               DISPLAY 'AUTH APP ID                :' PA-ACCT-ID\n               PERFORM 9999-ABEND\n            END-IF"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 348,
+   "end": 349,
+   "before": "       6000-EXIT.\n            EXIT.",
+   "after": "       6000-EXIT.\n            EXIT.\n      *\n      *----------------------------------------------------------------*\n       6500-REPLACE-AUTH-SUMMARY.\n      *----------------------------------------------------------------*\n      *\n            EXEC DLI GU USING PCB(PAUT-PCB-NUM)\n                 SEGMENT (PAUTSUM0)\n                 INTO (WS-SUMMARY-HELD)\n                 WHERE (ACCNTID = PA-ACCT-ID)\n            END-EXEC\n\n            IF DIBSTAT = SPACES\n               EXEC DLI REPL USING PCB(PAUT-PCB-NUM)\n                    SEGMENT (PAUTSUM0)\n                    FROM (PENDING-AUTH-SUMMARY)\n               END-EXEC\n            END-IF\n\n            IF DIBSTAT NOT = SPACES\n               DISPLAY 'AUTH SUMMARY REPLACE FAILED:' DIBSTAT\n               DISPLAY 'AUTH APP ID                :' PA-ACCT-ID\n               PERFORM 9999-ABEND\n            END-IF\n            .\n       6500-EXIT.\n            EXIT."
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 355,
+   "end": 356,
+   "before": "           EXEC DLI CHKP ID(WK-CHKPT-ID)\n           END-EXEC",
+   "after": "           ADD 1                      TO WK-CHKPT-ID-CTR\n           EXEC DLI CHKP ID(WK-CHKPT-ID)\n           END-EXEC\n           SET POSITION-LOST          TO TRUE"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 360,
+   "end": 360,
+   "before": "              IF WS-NO-CHKP >= P-CHKP-DIS-FREQ",
+   "after": "              IF WS-NO-CHKP >= WS-CHKP-DIS-FREQ"
+  },
+  {
+   "file": "CBPAUP0C.cbl",
+   "line": 380,
+   "end": 380,
+   "before": "           DISPLAY 'CBPAUP0C ABENDING ...'",
+   "after": "           DISPLAY 'CBPAUP0C ABENDING ...'\n      *    WHAT WAS DONE SINCE THE LAST CHECKPOINT IS BACKED OUT\n           EXEC DLI ROLB\n           END-EXEC"
+  }
+ ],
+ "ends": "It goes on for ever after a checkpoint before the last account.",
+ "check": {
+  "file": "CBPAUP0C.check.py",
+  "sha256": "802368232b8134712234a2a7b2fa7bb4c5420c39dbd7d7eaed7a0aa73afd3ca0"
+ }
+}

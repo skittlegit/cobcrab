@@ -19,10 +19,16 @@ A change can also fix a **defect** that breaks no rule (X15). Its ``rule``
 and ``cite`` are null, and its patch is a file next to the record,
 ``<PROGRAM>.patch.json``. No rule judges it, so the patch says what the defect
 is. For an online program ``keeps`` names an item of a file that the program must
-never change, ``never`` what no session may do. For a batch program ``check``
-names a Python file next to the patch, by its sha256: ``defect(run)`` says
-what is wrong with a run, ``besides(was, now)`` what else differs in one that has
-it. The gate then runs the original and the patched COBOL and checks that the
+never change, ``never`` what no session may do. ``check`` names a Python file next
+to the patch, by its sha256. For a batch program its ``defect(run)`` says what is
+wrong with a run, ``besides(was, now)`` what else differs in one that has it, and
+``apart(run)``, if there, which of the others cannot be compared. For an
+online program ``DEFECTS`` are its defects in words, and ``defects(session)`` gives
+those a session shows, each with how many events come before it; what its
+``normal(event)`` takes out of both runs' events is None there. Sessions made for the
+fix can stand next to it, in ``<PROGRAM>.sessions.jsonl``. ``ends`` says, in
+words, that the original does not get to the end of some runs: it goes on for ever, or
+crashes. The gate then runs the original and the patched COBOL and checks that the
 patched one never does it and changes nothing else (``online.fix_checks``,
 ``gate.fix_checks``).
 
@@ -130,8 +136,10 @@ def load(path: Path, engine: Path | None = None) -> Change:
         )
     if defect:
         keeps, nevers = patch.get("keeps"), patch.get("never", [])
-        judge = patch.get("check")
-        if not (keeps or nevers or judge):
+        judge, ends = patch.get("check"), patch.get("ends")
+        if ends is not None and not (isinstance(ends, str) and ends.strip()):
+            raise ValueError(f"{path}: ends needs the words for what never ends")
+        if not (keeps or nevers or judge or ends):
             raise ValueError(
                 f"{path}: no rule judges this change, so its patch must say what "
                 "the program keeps, what it never does, or which check judges it"
@@ -158,6 +166,22 @@ def load(path: Path, engine: Path | None = None) -> Change:
             f"{path}: the rule engine's patch gate has not passed {record['program']}"
         )
     return Change(**record, path=path, content=patch)
+
+
+def check_path(change: Change) -> Path | None:
+    """The Python file that judges the change, if its patch names one."""
+
+    judge = change.content.get("check")
+    return change.path.parent / judge["file"] if judge else None
+
+
+def sessions(change: Change) -> list[dict[str, Any]]:
+    """The sessions made for the change, if there are any."""
+
+    from . import tester
+
+    own = change.path.with_name(f"{change.program}.sessions.jsonl")
+    return tester.load(own) if own.is_file() else []
 
 
 def approve(

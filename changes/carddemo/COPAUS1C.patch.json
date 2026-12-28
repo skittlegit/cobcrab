@@ -1,0 +1,80 @@
+{
+ "program": "COPAUS1C",
+ "why": "PF5 marks an authorization only if it is there; it sent an empty record to COPAUS2C, which kept it in Db2. If the mark is not saved, the screen shows the one before, and if COPAUS2C did not run it says so. An authorization that is gone gives a message, not a blank one, and PF8 on it stays there; it went to the first of the account. After an error it does not call the database again, which abended the task.",
+ "edits": [
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 51,
+   "end": 51,
+   "before": "         05 WS-AUTH-KEY                PIC  X(08).                              ",
+   "after": "         05 WS-AUTH-KEY                PIC  X(08).\n         05 WS-FRAUD-BEFORE            PIC  X(01)."
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 215,
+   "end": 218,
+   "before": "                                            TO WS-AUTH-KEY\n              PERFORM READ-AUTH-RECORD\n\n              IF IMS-PSB-SCHD",
+   "after": "                                            TO WS-AUTH-KEY\n              PERFORM SCHEDULE-PSB\n              IF ERR-FLG-OFF\n                 PERFORM READ-AUTH-RECORD\n              END-IF\n\n              IF IMS-PSB-SCHD"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 232,
+   "end": 242,
+   "before": "           MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY\n\n           PERFORM READ-AUTH-RECORD\n\n           IF PA-FRAUD-CONFIRMED\n              SET PA-FRAUD-REMOVED          TO TRUE\n              SET WS-REMOVE-FRAUD           TO TRUE\n           ELSE\n              SET PA-FRAUD-CONFIRMED        TO TRUE\n              SET WS-REPORT-FRAUD           TO TRUE\n           END-IF",
+   "after": "           MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY\n\n           PERFORM SCHEDULE-PSB\n           IF ERR-FLG-OFF\n              PERFORM READ-AUTH-RECORD\n           END-IF\n\n           IF AUTHS-NOT-EOF AND ERR-FLG-OFF\n              PERFORM CHANGE-FRAUD-MARK\n           ELSE\n              IF IMS-PSB-SCHD\n                 SET IMS-PSB-NOT-SCHD      TO TRUE\n                 PERFORM TAKE-SYNCPOINT\n              END-IF\n              SET SEND-ERASE-NO            TO TRUE\n           END-IF\n           .\n\n       CHANGE-FRAUD-MARK.\n\n           MOVE PA-AUTH-FRAUD            TO WS-FRAUD-BEFORE\n           IF PA-FRAUD-CONFIRMED\n              SET PA-FRAUD-REMOVED          TO TRUE\n              SET WS-REMOVE-FRAUD           TO TRUE\n           ELSE\n              SET PA-FRAUD-CONFIRMED        TO TRUE\n              SET WS-REPORT-FRAUD           TO TRUE\n           END-IF"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 257,
+   "end": 262,
+   "before": "                 MOVE WS-FRD-ACT-MSG     TO WS-MESSAGE\n                 PERFORM ROLL-BACK\n              END-IF\n           ELSE\n              PERFORM ROLL-BACK\n           END-IF",
+   "after": "                 MOVE WS-FRD-ACT-MSG     TO WS-MESSAGE\n                 PERFORM ROLL-BACK\n                 MOVE WS-FRAUD-BEFORE    TO PA-AUTH-FRAUD\n              END-IF\n           ELSE\n              MOVE 'Fraud mark not saved: COPAUS2C did not run...'\n                                         TO WS-MESSAGE\n              PERFORM ROLL-BACK\n              MOVE WS-FRAUD-BEFORE       TO PA-AUTH-FRAUD\n           END-IF"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 273,
+   "end": 274,
+   "before": "           PERFORM READ-AUTH-RECORD\n           PERFORM READ-NEXT-AUTH-RECORD",
+   "after": "           PERFORM SCHEDULE-PSB\n           IF ERR-FLG-OFF\n              PERFORM READ-AUTH-RECORD\n           END-IF\n           IF AUTHS-NOT-EOF AND ERR-FLG-OFF\n              PERFORM READ-NEXT-AUTH-RECORD\n              IF AUTHS-EOF\n                 MOVE 'Already at the last Authorization...'\n                                         TO WS-MESSAGE\n              END-IF\n           END-IF"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 282,
+   "end": 284,
+   "before": "              SET SEND-ERASE-NO          TO TRUE\n              MOVE 'Already at the last Authorization...'\n                                         TO WS-MESSAGE",
+   "after": "              SET SEND-ERASE-NO          TO TRUE"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 294,
+   "end": 295,
+   "before": "           IF ERR-FLG-OFF\n               MOVE PA-CARD-NUM               TO CARDNUMO",
+   "after": "           IF ERR-FLG-OFF AND AUTHS-NOT-EOF\n               MOVE PA-CARD-NUM               TO CARDNUMO"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 431,
+   "end": 436,
+   "before": "       READ-AUTH-RECORD.\n\n           PERFORM SCHEDULE-PSB\n\n\n           MOVE WS-ACCT-ID                TO PA-ACCT-ID",
+   "after": "       READ-AUTH-RECORD.\n\n           MOVE WS-ACCT-ID                TO PA-ACCT-ID"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 464,
+   "end": 465,
+   "before": "           IF AUTHS-NOT-EOF\n              EXEC DLI GNP USING PCB(PAUT-PCB-NUM)",
+   "after": "           IF AUTHS-NOT-EOF AND ERR-FLG-OFF\n              EXEC DLI GNP USING PCB(PAUT-PCB-NUM)"
+  },
+  {
+   "file": "COPAUS1C.cbl",
+   "line": 482,
+   "end": 489,
+   "before": "                     ' System error while reading Auth Details: Code:'\n                     IMS-RETURN-CODE\n                     DELIMITED BY SIZE\n                     INTO WS-MESSAGE\n                     END-STRING\n                     PERFORM SEND-AUTHVIEW-SCREEN\n              END-EVALUATE\n           END-IF",
+   "after": "                     ' System error while reading Auth Details: Code:'\n                     IMS-RETURN-CODE\n                     DELIMITED BY SIZE\n                     INTO WS-MESSAGE\n                     END-STRING\n                     PERFORM SEND-AUTHVIEW-SCREEN\n              END-EVALUATE\n           END-IF\n\n           IF AUTHS-EOF\n              MOVE 'Authorization not found...' TO WS-MESSAGE\n           END-IF"
+  }
+ ],
+ "check": {
+  "file": "COPAUS1C.check.py",
+  "sha256": "7690202465ccaafdf79cb197d6d352d350cb980929516e71e645b55f5ae3d93b"
+ }
+}

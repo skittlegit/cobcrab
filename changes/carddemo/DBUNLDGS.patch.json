@@ -1,0 +1,66 @@
+{
+ "program": "DBUNLDGS",
+ "why": "The authorizations went out without their account's number, which the program moved to a record of its own and never wrote, so nothing could load the file again. It now writes that record, 206 bytes, which is what PAUDBLOD reads, and the DBD of the GSAM data set says 206. An account whose number is not numeric was left out with all it has; it is now unloaded as it is. A failed call shows the bytes of the key feedback, not 255 from there on.",
+ "edits": [
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 239,
+   "end": 241,
+   "before": "                    MOVE PA-ACCT-ID           TO ROOT-SEG-KEY           02140000\n      *             DISPLAY 'WRITING FIRST FILE'                        02150000\n                    IF PA-ACCT-ID IS NUMERIC                            02160000",
+   "after": "      *             THE KEY AS IT IS, A NUMBER OR NOT\n                    MOVE PENDING-AUTH-SUMMARY (1:6)\n                                              TO OPFIL2-REC (1:6)"
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 246,
+   "end": 247,
+   "before": "                    UNTIL  WS-END-OF-CHILD-SEG='Y'                      02200000\n                    END-IF                                              02210000",
+   "after": "                    UNTIL  WS-END-OF-CHILD-SEG='Y'"
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 322,
+   "end": 323,
+   "before": "                                        PADFLPCB                        02721300\n                                        PENDING-AUTH-DETAILS.           02721400",
+   "after": "                                        PADFLPCB\n                                        OPFIL2-REC."
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 313,
+   "end": 313,
+   "before": "                  DISPLAY 'KFB AREA IN GSAM:' PASFL-KEYFB               02711601",
+   "after": "                  DISPLAY 'KFB AREA IN GSAM:' PASFL-KEYFB (1:8)"
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 332,
+   "end": 332,
+   "before": "                  DISPLAY 'KFB AREA IN GSAM:' PADFL-KEYFB               02722301",
+   "after": "                  DISPLAY 'KFB AREA IN GSAM:' PADFL-KEYFB (1:8)"
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 255,
+   "end": 255,
+   "before": "                  DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB           02290000",
+   "after": "                  DISPLAY 'KEY FEEDBACK AREA    :' PAUT-KEYFB (1:14)"
+  },
+  {
+   "file": "DBUNLDGS.CBL",
+   "line": 292,
+   "end": 292,
+   "before": "                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB               02650000",
+   "after": "                  DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)"
+  },
+  {
+   "file": "PADFLDBD.DBD",
+   "line": 27,
+   "end": 27,
+   "before": "DSG001 DATASET DD1=PADFILIP,DD2=PADFILOP,RECORD=(200),RECFM=F",
+   "after": "DSG001 DATASET DD1=PADFILIP,DD2=PADFILOP,RECORD=(206),RECFM=F"
+  }
+ ],
+ "check": {
+  "file": "DBUNLDGS.check.py",
+  "sha256": "0f7baba30cbd1860dda50fbb70f35b090a1fdb3dc31621060867ff604d1ac464"
+ }
+}

@@ -1,0 +1,514 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index e1319d0..0cde6b1 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -105,40 +105,40 @@ CALLs: MQCLOSE, MQGET, MQOPEN, MQPUT1.
+ | 1200-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:319-322 | `p1200_exit` |
+ | 2000-MAIN-PROCESS | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:323-346 | `p2000_main_process` |
+ | 2000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:347-350 | `p2000_exit` |
+-| 2100-EXTRACT-REQUEST-MSG | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:351-381 | `p2100_extract_request_msg` |
+-| 2100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:382-385 | `p2100_exit` |
+-| 3100-READ-REQUEST-MQ | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:386-433 | `p3100_read_request_mq` |
+-| 3100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:434-437 | `p3100_exit` |
+-| 5000-PROCESS-AUTH | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:438-467 | `p5000_process_auth` |
+-| 5000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:468-471 | `p5000_exit` |
+-| 5100-READ-XREF-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:472-515 | `p5100_read_xref_record` |
+-| 5100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:516-519 | `p5100_exit` |
+-| 5200-READ-ACCT-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:520-563 | `p5200_read_acct_record` |
+-| 5200-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:564-567 | `p5200_exit` |
+-| 5300-READ-CUST-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:568-611 | `p5300_read_cust_record` |
+-| 5300-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:612-615 | `p5300_exit` |
+-| 5500-READ-AUTH-SUMMRY | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:616-642 | `p5500_read_auth_summry` |
+-| 5500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:643-646 | `p5500_exit` |
+-| 5600-READ-PROFILE-DATA | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:647-652 | `p5600_read_profile_data` |
+-| 5600-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:653-656 | `p5600_exit` |
+-| 6000-MAKE-DECISION | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:657-733 | `p6000_make_decision` |
+-| 6000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:734-737 | `p6000_exit` |
+-| 7100-SEND-RESPONSE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:738-781 | `p7100_send_response` |
+-| 7100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:782-785 | `p7100_exit` |
+-| 8000-WRITE-AUTH-TO-DB | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:786-793 | `p8000_write_auth_to_db` |
+-| 8000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:794-797 | `p8000_exit` |
+-| 8400-UPDATE-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:798-849 | `p8400_update_summary` |
+-| 8400-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:850-853 | `p8400_exit` |
+-| 8500-INSERT-AUTH | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:854-934 | `p8500_insert_auth` |
+-| 8500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:935-939 | `p8500_exit` |
+-| 9000-TERMINATE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:940-949 | `p9000_terminate` |
+-| 9000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:950-952 | `p9000_exit` |
+-| 9100-CLOSE-REQUEST-QUEUE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:953-978 | `p9100_close_request_queue` |
+-| 9100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:979-982 | `p9100_exit` |
+-| 9500-LOG-ERROR | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:983-1011 | `p9500_log_error` |
+-| 9500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1012-1015 | `p9500_exit` |
+-| 9990-END-ROUTINE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1016-1023 | `p9990_end_routine` |
+-| 9990-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1024-1026 | `p9990_exit` |
++| 2100-EXTRACT-REQUEST-MSG | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:351-383 | `p2100_extract_request_msg` |
++| 2100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:384-387 | `p2100_exit` |
++| 3100-READ-REQUEST-MQ | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:388-435 | `p3100_read_request_mq` |
++| 3100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:436-439 | `p3100_exit` |
++| 5000-PROCESS-AUTH | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:440-472 | `p5000_process_auth` |
++| 5000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:473-476 | `p5000_exit` |
++| 5100-READ-XREF-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:477-520 | `p5100_read_xref_record` |
++| 5100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:521-524 | `p5100_exit` |
++| 5200-READ-ACCT-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:525-568 | `p5200_read_acct_record` |
++| 5200-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:569-572 | `p5200_exit` |
++| 5300-READ-CUST-RECORD | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:573-616 | `p5300_read_cust_record` |
++| 5300-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:617-620 | `p5300_exit` |
++| 5500-READ-AUTH-SUMMRY | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:621-647 | `p5500_read_auth_summry` |
++| 5500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:648-651 | `p5500_exit` |
++| 5600-READ-PROFILE-DATA | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:652-657 | `p5600_read_profile_data` |
++| 5600-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:658-661 | `p5600_exit` |
++| 6000-MAKE-DECISION | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:662-739 | `p6000_make_decision` |
++| 6000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:740-743 | `p6000_exit` |
++| 7100-SEND-RESPONSE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:744-787 | `p7100_send_response` |
++| 7100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:788-791 | `p7100_exit` |
++| 8000-WRITE-AUTH-TO-DB | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:792-799 | `p8000_write_auth_to_db` |
++| 8000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:800-803 | `p8000_exit` |
++| 8400-UPDATE-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:804-856 | `p8400_update_summary` |
++| 8400-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:857-860 | `p8400_exit` |
++| 8500-INSERT-AUTH | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:861-948 | `p8500_insert_auth` |
++| 8500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:949-953 | `p8500_exit` |
++| 9000-TERMINATE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:954-963 | `p9000_terminate` |
++| 9000-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:964-966 | `p9000_exit` |
++| 9100-CLOSE-REQUEST-QUEUE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:967-992 | `p9100_close_request_queue` |
++| 9100-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:993-996 | `p9100_exit` |
++| 9500-LOG-ERROR | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:997-1025 | `p9500_log_error` |
++| 9500-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1026-1029 | `p9500_exit` |
++| 9990-END-ROUTINE | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1030-1037 | `p9990_end_routine` |
++| 9990-EXIT | app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl:1038-1040 | `p9990_exit` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index f71f0a4..b12b9bd 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -39,9 +39,9 @@ use super::records;
+ cobol_record::unit! {
+     /// The unit of `ACCT-CURR-BAL`: `WS-AVAILABLE-AMT`, `WS-TRANSACTION-AMT`,
+     /// `WS-APPROVED-AMT`, `PA-CREDIT-LIMIT`, `PA-CREDIT-BALANCE`, `PA-APPROVED-
+-    /// AUTH-AMT`, `ACCT-CURR-BAL`, `ACCT-CREDIT-LIMIT`, `ACCT-CURR-CYC-CREDIT`,
+-    /// `ACCT-CURR-CYC-DEBIT` here, and 29 more item(s) in the estate; 59
+-    /// link(s) in all.
++    /// AUTH-AMT`, `PA-DECLINED-AUTH-AMT`, `ACCT-CURR-BAL`, `ACCT-CREDIT-LIMIT`,
++    /// `ACCT-CURR-CYC-CREDIT`, `ACCT-CURR-CYC-DEBIT` here, and 29 more item(s)
++    /// in the estate; 60 link(s) in all.
+     pub struct AcctCurrBal;
+ }
+ 
+@@ -133,12 +133,6 @@ cobol_record::unit! {
+     pub struct PaProcessingCode;
+ }
+ 
+-cobol_record::unit! {
+-    /// The unit of `PA-TRANSACTION-AMT`: `PA-DECLINED-AUTH-AMT`, `PA-
+-    /// TRANSACTION-AMT` here; 1 link(s) in all.
+-    pub struct PaTransactionAmt;
+-}
+-
+ cobol_record::unit! {
+     /// The unit of `W02-BUFFLEN`: `WS-RESP-LENGTH`, `W02-BUFFLEN` here; 1
+     /// link(s) in all.
+@@ -404,6 +398,16 @@ impl records::pending_auth_summary::PendingAuthSummary {
+         self.set_pa_approved_auth_amt(&value.0)
+     }
+ 
++    /// `PA-DECLINED-AUTH-AMT` as a [`AcctCurrBal`].
++    pub fn pa_declined_auth_amt_unit(&self) -> Result<AcctCurrBal, RecordError> {
++        self.pa_declined_auth_amt().map(AcctCurrBal)
++    }
++
++    /// `MOVE value TO PA-DECLINED-AUTH-AMT`, a value of its class.
++    pub fn set_pa_declined_auth_amt_unit(&mut self, value: &AcctCurrBal) {
++        self.set_pa_declined_auth_amt(&value.0)
++    }
++
+     /// `PA-ACCT-ID` as a [`XrefAcctId`].
+     pub fn pa_acct_id_unit(&self) -> Result<XrefAcctId, RecordError> {
+         self.pa_acct_id().map(XrefAcctId)
+@@ -434,16 +438,6 @@ impl records::pending_auth_summary::PendingAuthSummary {
+         self.set_pa_cash_limit(&value.0)
+     }
+ 
+-    /// `PA-DECLINED-AUTH-AMT` as a [`PaTransactionAmt`].
+-    pub fn pa_declined_auth_amt_unit(&self) -> Result<PaTransactionAmt, RecordError> {
+-        self.pa_declined_auth_amt().map(PaTransactionAmt)
+-    }
+-
+-    /// `MOVE value TO PA-DECLINED-AUTH-AMT`, a value of its class.
+-    pub fn set_pa_declined_auth_amt_unit(&mut self, value: &PaTransactionAmt) {
+-        self.set_pa_declined_auth_amt(&value.0)
+-    }
+-
+     /// `PA-APPROVED-AUTH-CNT` as a [`PaApprovedAuthCnt`].
+     pub fn pa_approved_auth_cnt_unit(&self) -> Result<PaApprovedAuthCnt, RecordError> {
+         self.pa_approved_auth_cnt().map(PaApprovedAuthCnt)
+@@ -756,16 +750,6 @@ impl records::pending_auth_details::PendingAuthDetails {
+         self.set_pa_processing_code(&value.0)
+     }
+ 
+-    /// `PA-TRANSACTION-AMT` as a [`PaTransactionAmt`].
+-    pub fn pa_transaction_amt_unit(&self) -> Result<PaTransactionAmt, RecordError> {
+-        self.pa_transaction_amt().map(PaTransactionAmt)
+-    }
+-
+-    /// `MOVE value TO PA-TRANSACTION-AMT`, a value of its class.
+-    pub fn set_pa_transaction_amt_unit(&mut self, value: &PaTransactionAmt) {
+-        self.set_pa_transaction_amt(&value.0)
+-    }
+-
+     /// `PA-AUTH-DATE-9C` as a [`WsYyddd`].
+     pub fn pa_auth_date_9c_unit(&self) -> Result<WsYyddd, RecordError> {
+         self.pa_auth_date_9c().map(WsYyddd)
+diff --git a/src/lib.rs b/src/lib.rs
+index 7a9a113..d4210a8 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -17,24 +17,11 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - it forgets nothing between two requests of one task. The reply has all the
+-//!   replies before it in front, until its 200 bytes are full, and what
+-//!   is sent is one byte longer than what was said;
+-//! - a card that is not known is declined only if the request before it had no
+-//!   summary: otherwise its payment is held against that account's limit, and
+-//!   can be approved;
+-//! - `INSUFFICNT FUND`, and a customer who was not found, stay the reason of
+-//!   every later refusal of the task;
+-//! - a request with fewer fields takes the rest from the one before it;
+-//! - a declined payment adds to the summary the amount of the last
+-//!   authorization the task kept, not its own. For the first there is none: cobc
+-//!   takes the low-values of that item for 0, and on z/OS they are no number,
+-//!   so that the task probably abends (ASRA);
+-//! - the request is read outside the unit of work. If the task abends, the
++//! - a request is read outside the unit of work. If the task abends, the
+ //!   request is gone; the reply is sent before the database is written;
+-//! - after a failed SCHD it ends, but an error in the log names the card of the
+-//!   last authorization the task kept, blanks for the first;
+-//! - it reads 501 requests, not 500, before it ends.
++//! - a payment on an account that is not in the account file is approved if the
++//!   account has a summary with room for it, and so is one of a customer who is
++//!   not in the customer file.
+ 
+ pub mod generated;
+ 
+@@ -46,7 +33,6 @@ use cobol_record::cobol_decimal::{Decimal, Field, Pic, Store, Usage};
+ use cobol_record::functions::numval;
+ use cobol_record::runtime::{digits, literal, packed_added, packed_operand};
+ use cobol_record::{RecordError, Spec, Stored};
+-use generated::records::pending_auth_details::SPECS as DETAILS;
+ use generated::records::pending_auth_summary::SPECS as SUMMARY;
+ use generated::storage::Storage;
+ 
+@@ -167,13 +153,13 @@ impl Program<'_> {
+             return Ok(());
+         }
+         self.s.error_log_record.set_err_code_1(&status);
+-        self.key_is_last_card();
++        self.key_is_card();
+         self.log([place, CRITICAL, b"I"], message)
+     }
+ 
+     /// `MOVE PA-CARD-NUM TO ERR-EVENT-KEY`: the card of the last authorization.
+-    fn key_is_last_card(&mut self) {
+-        let card = self.s.pending_auth_details.pa_card_num();
++    fn key_is_card(&mut self) {
++        let card = self.s.pending_auth_request.pa_rq_card_num();
+         self.s.error_log_record.set_err_event_key(card);
+     }
+ 
+@@ -379,7 +365,7 @@ impl Program<'_> {
+     ///              END-EXEC
+     ///              SET IMS-PSB-NOT-SCHD            TO TRUE
+     ///
+-    ///              IF WS-MSG-PROCESSED > WS-REQSTS-PROCESS-LIMIT
++    ///              IF WS-MSG-PROCESSED >= WS-REQSTS-PROCESS-LIMIT
+     ///                 SET  WS-LOOP-END             TO TRUE
+     ///              ELSE
+     ///                 PERFORM 3100-READ-REQUEST-MQ THRU 3100-EXIT
+@@ -402,7 +388,7 @@ impl Program<'_> {
+             self.cics.unhandled(resp)?;
+             self.s.ws_ims_variables.set_ws_ims_psb_schd_flg(b"N");
+             let allowed = number(self.s.ws_variables.ws_reqsts_process_limit());
+-            if processed.compare(&allowed.decimal()).is_gt() {
++            if processed.compare(&allowed.decimal()).is_ge() {
+                 self.s.ws_switches.set_ws_msg_loop_flg(b"E");
+             } else {
+                 self.p3100_read_request_mq()?;
+@@ -416,6 +402,8 @@ impl Program<'_> {
+     /// ```text
+     ///        2100-EXTRACT-REQUEST-MSG.
+     ///       * ------------------------------------------------------------- *
++    ///            INITIALIZE PENDING-AUTH-REQUEST
++    ///            MOVE SPACES                TO WS-TRANSACTION-AMT-AN
+     ///       *
+     ///            UNSTRING W01-GET-BUFFER(1:W01-DATALEN)
+     ///                     DELIMITED BY ','
+@@ -447,6 +435,8 @@ impl Program<'_> {
+     ///       *
+     /// ```
+     fn p2100_extract_request_msg(&mut self) -> Result<(), Leave> {
++        self.s.pending_auth_request.initialize();
++        self.s.ws_variables.set_ws_transaction_amt_an(b" ");
+         let message = &self.s.w01_get_buffer.as_bytes()[..self.datalen as usize];
+         let mut fields: Vec<&[u8]> = message.split(|&b| b == b',').collect();
+         // UNSTRING stops at the end of the message: nothing after a last comma.
+@@ -526,14 +516,14 @@ impl Program<'_> {
+     ///               ELSE
+     ///                 MOVE 'M003'                TO ERR-LOCATION
+     ///                 SET  ERR-CRITICAL          TO TRUE
+-    ///                 SET  ERR-CICS              TO TRUE
++    ///                 SET  ERR-MQ                TO TRUE
+     ///                 MOVE WS-COMPCODE           TO WS-CODE-DISPLAY
+     ///                 MOVE WS-CODE-DISPLAY       TO ERR-CODE-1
+     ///                 MOVE WS-REASON             TO WS-CODE-DISPLAY
+     ///                 MOVE WS-CODE-DISPLAY       TO ERR-CODE-2
+     ///                 MOVE 'FAILED TO READ REQUEST MQ'
+     ///                                            TO ERR-MESSAGE
+-    ///                 MOVE PA-CARD-NUM           TO ERR-EVENT-KEY
++    ///                 MOVE SPACES                TO ERR-EVENT-KEY
+     ///                 PERFORM 9500-LOG-ERROR
+     ///               END-IF
+     ///            END-IF
+@@ -567,9 +557,9 @@ impl Program<'_> {
+         } else if codes.1 == RC_NO_MSG_AVAILABLE {
+             self.s.ws_switches.set_ws_msg_available_flg(b"N");
+         } else {
+-            self.key_is_last_card();
++            self.s.error_log_record.set_err_event_key(b" ");
+             self.log_codes(
+-                [b"M003", CRITICAL, b"C"],
++                [b"M003", CRITICAL, b"M"],
+                 codes,
+                 b"FAILED TO READ REQUEST MQ",
+             )?;
+@@ -589,6 +579,9 @@ impl Program<'_> {
+     ///
+     ///            SET CARD-FOUND-XREF               TO TRUE
+     ///            SET FOUND-ACCT-IN-MSTR            TO TRUE
++    ///            SET FOUND-CUST-IN-MSTR            TO TRUE
++    ///            SET NFOUND-PAUT-SMRY-SEG          TO TRUE
++    ///            MOVE SPACE                 TO WS-DECLINE-REASON-FLG
+     ///
+     ///            PERFORM 5100-READ-XREF-RECORD     THRU 5100-EXIT
+     ///
+@@ -616,6 +609,9 @@ impl Program<'_> {
+         self.p1200_schedule_psb()?;
+         self.s.ws_switches.set_ws_xref_read_flg(b"Y");
+         self.s.ws_switches.set_ws_acct_master_read_flg(b"Y");
++        self.s.ws_switches.set_ws_cust_master_read_flg(b"Y");
++        self.s.ws_switches.set_ws_paut_smry_seg_flg(b"N");
++        self.s.ws_switches.set_ws_decline_reason_flg(b" ");
+         self.p5100_read_xref_record()?;
+         let found = self.s.ws_switches.ws_xref_read_flg() == b"Y";
+         if found {
+@@ -871,7 +867,7 @@ impl Program<'_> {
+     ///                   SET  ERR-IMS                   TO TRUE
+     ///                   MOVE IMS-RETURN-CODE           TO ERR-CODE-1
+     ///                   MOVE 'IMS GET SUMMARY FAILED'  TO ERR-MESSAGE
+-    ///                   MOVE PA-CARD-NUM               TO ERR-EVENT-KEY
++    ///                   MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY
+     ///                   PERFORM 9500-LOG-ERROR
+     ///            END-EVALUATE
+     ///            .
+@@ -974,6 +970,7 @@ impl Program<'_> {
+     ///            END-IF
+     ///
+     ///            MOVE WS-APPROVED-AMT        TO WS-APPROVED-AMT-DIS
++    ///            MOVE 1                      TO WS-RESP-LENGTH
+     ///
+     ///            STRING PA-RL-CARD-NUM         ','
+     ///                   PA-RL-TRANSACTION-ID   ','
+@@ -1055,9 +1052,9 @@ impl Program<'_> {
+         });
+         v.move_ws_approved_amt_dis(&mut v.ws_approved_amt_stored());
+ 
+-        // STRING ... WITH POINTER, which nothing sets back to 1.
++        // STRING ... WITH POINTER.
+         let buffer = self.s.w02_put_buffer.as_bytes_mut();
+-        let mut at = v.ws_resp_length_stored().operand() as usize - 1;
++        let mut at = 0;
+         if at < buffer.len() {
+             for item in [
+                 r.pa_rl_card_num(),
+@@ -1100,7 +1097,7 @@ impl Program<'_> {
+     ///            COMPUTE MQPMO-OPTIONS     =  MQPMO-NO-SYNCPOINT +
+     ///                                         MQPMO-DEFAULT-CONTEXT
+     ///
+-    ///            MOVE WS-RESP-LENGTH       TO W02-BUFFLEN
++    ///            COMPUTE W02-BUFFLEN = WS-RESP-LENGTH - 1
+     ///       *
+     ///            CALL 'MQPUT1' USING W02-HCONN-REPLY
+     ///                                MQM-OD-REPLY
+@@ -1121,7 +1118,7 @@ impl Program<'_> {
+     ///               MOVE WS-CODE-DISPLAY       TO ERR-CODE-2
+     ///               MOVE 'FAILED TO PUT ON REPLY MQ'
+     ///                                          TO ERR-MESSAGE
+-    ///               MOVE PA-CARD-NUM           TO ERR-EVENT-KEY
++    ///               MOVE PA-RQ-CARD-NUM        TO ERR-EVENT-KEY
+     ///               PERFORM 9500-LOG-ERROR
+     ///            END-IF
+     ///            .
+@@ -1143,20 +1140,18 @@ impl Program<'_> {
+         md.set_mqmd_format(b"MQSTR");
+         let pmo = &mut self.s.mqm_put_message_options;
+         pmo.set_mqpmo_options(&literal(PMO_NO_SYNCPOINT + PMO_DEFAULT_CONTEXT));
+-        // The pointer is one past what it wrote; past a full buffer cobc has a
+-        // low-value.
+-        let length = v.ws_resp_length_stored().operand() as usize;
+-        let said = [self.s.w02_put_buffer.as_bytes(), &[0]].concat();
++        // The pointer is one past what it wrote.
++        let length = v.ws_resp_length_stored().operand() as usize - 1;
+         let put = self.cics.mqput1(
+             HCONN,
+             od.as_bytes(),
+             md.as_bytes_mut(),
+             pmo.as_bytes_mut(),
+-            &said[..length],
++            &self.s.w02_put_buffer.as_bytes()[..length],
+         );
+         let codes = self.answered(put);
+         if codes.0 != CC_OK {
+-            self.key_is_last_card();
++            self.key_is_card();
+             self.log_codes(
+                 [b"M004", CRITICAL, b"M"],
+                 codes,
+@@ -1191,15 +1186,16 @@ impl Program<'_> {
+     ///       *
+     ///            IF NFOUND-PAUT-SMRY-SEG
+     ///               INITIALIZE PENDING-AUTH-SUMMARY
+-    ///                 REPLACING NUMERIC DATA BY ZERO
+     ///
+     ///               MOVE XREF-ACCT-ID             TO PA-ACCT-ID
+     ///               MOVE XREF-CUST-ID             TO PA-CUST-ID
+     ///
+     ///            END-IF
+     ///
+-    ///            MOVE ACCT-CREDIT-LIMIT           TO PA-CREDIT-LIMIT
+-    ///            MOVE ACCT-CASH-CREDIT-LIMIT      TO PA-CASH-LIMIT
++    ///            IF FOUND-ACCT-IN-MSTR
++    ///               MOVE ACCT-CREDIT-LIMIT        TO PA-CREDIT-LIMIT
++    ///               MOVE ACCT-CASH-CREDIT-LIMIT   TO PA-CASH-LIMIT
++    ///            END-IF
+     ///
+     ///            IF AUTH-RESP-APPROVED
+     ///               ADD 1                         TO PA-APPROVED-AUTH-CNT
+@@ -1209,7 +1205,7 @@ impl Program<'_> {
+     ///               MOVE 0                        TO PA-CASH-BALANCE
+     ///            ELSE
+     ///               ADD 1                         TO PA-DECLINED-AUTH-CNT
+-    ///               ADD PA-TRANSACTION-AMT        TO PA-DECLINED-AUTH-AMT
++    ///               ADD WS-TRANSACTION-AMT        TO PA-DECLINED-AUTH-AMT
+     ///            END-IF
+     ///
+     ///            IF FOUND-PAUT-SMRY-SEG
+@@ -1233,7 +1229,7 @@ impl Program<'_> {
+     ///              SET  ERR-IMS                   TO TRUE
+     ///              MOVE IMS-RETURN-CODE           TO ERR-CODE-1
+     ///              MOVE 'IMS UPDATE SUMRY FAILED' TO ERR-MESSAGE
+-    ///              MOVE PA-CARD-NUM               TO ERR-EVENT-KEY
++    ///              MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY
+     ///              PERFORM 9500-LOG-ERROR
+     ///            END-IF
+     ///            .
+@@ -1244,24 +1240,20 @@ impl Program<'_> {
+         let x = &self.s.card_xref_record;
+         let p = &mut self.s.pending_auth_summary;
+         if !found {
+-            // Only the numbers: the texts are those of the summary before.
+-            let zero = literal(0);
+-            p.set_pa_cash_limit(&zero);
+-            p.set_pa_credit_limit(&zero);
+-            p.set_pa_credit_balance(&zero);
+-            p.set_pa_cash_balance(&zero);
+-            p.set_pa_approved_auth_cnt(&zero);
+-            p.set_pa_declined_auth_cnt(&zero);
+-            p.set_pa_approved_auth_amt(&zero);
+-            p.set_pa_declined_auth_amt(&zero);
++            p.initialize();
+             p.as_bytes_mut()[..6].copy_from_slice(&x.xref_acct_id_stored().packed(6));
+             p.move_pa_cust_id(&mut x.xref_cust_id_stored());
+         }
+         let a = &mut self.s.account_record;
++        // Of an account that is not in the file the summary keeps its limits.
++        let known = self.s.ws_switches.ws_acct_master_read_flg() == b"Y";
+         for (name, stored) in [
+             ("PA-CREDIT-LIMIT", a.acct_credit_limit_stored()),
+             ("PA-CASH-LIMIT", a.acct_cash_credit_limit_stored()),
+         ] {
++            if !known {
++                break;
++            }
+             let mut stored = stored;
+             let spec = SUMMARY.iter().find(|s| s.name == name);
+             let at = spec.expect("an item of the segment").range();
+@@ -1288,12 +1280,8 @@ impl Program<'_> {
+             p.set_pa_approved_auth_cnt(&compute(count, &more));
+             p.set_pa_cash_balance(&literal(0));
+         } else {
+-            // The amount of the authorization before this one.
+-            let last = self.s.pending_auth_details.as_bytes();
+-            add(
+-                "PA-DECLINED-AUTH-AMT",
+-                item(last, &DETAILS, "PA-TRANSACTION-AMT"),
+-            );
++            let asked = self.s.ws_variables.ws_transaction_amt_stored().packed(7);
++            add("PA-DECLINED-AUTH-AMT", &asked);
+             let count = number(p.pa_declined_auth_cnt());
+             let more = count.decimal().add(&one);
+             p.set_pa_declined_auth_cnt(&compute(count, &more));
+@@ -1366,14 +1354,21 @@ impl Program<'_> {
+     ///
+     ///            MOVE XREF-ACCT-ID                TO PA-ACCT-ID
+     ///
+-    ///            EXEC DLI ISRT USING PCB(PAUT-PCB-NUM)
+-    ///                 SEGMENT (PAUTSUM0)
+-    ///                 WHERE (ACCNTID = PA-ACCT-ID)
+-    ///                 SEGMENT (PAUTDTL1)
+-    ///                 FROM (PENDING-AUTH-DETAILS)
+-    ///                 SEGLENGTH (LENGTH OF PENDING-AUTH-DETAILS)
+-    ///            END-EXEC
+-    ///            MOVE DIBSTAT                     TO IMS-RETURN-CODE
++    ///       *    Another of the account in the same millisecond has the key:
++    ///       *    take the one after it.
++    ///            PERFORM WITH TEST AFTER UNTIL NOT DUPLICATE-SEGMENT-FOUND
++    ///               EXEC DLI ISRT USING PCB(PAUT-PCB-NUM)
++    ///                    SEGMENT (PAUTSUM0)
++    ///                    WHERE (ACCNTID = PA-ACCT-ID)
++    ///                    SEGMENT (PAUTDTL1)
++    ///                    FROM (PENDING-AUTH-DETAILS)
++    ///                    SEGLENGTH (LENGTH OF PENDING-AUTH-DETAILS)
++    ///               END-EXEC
++    ///               MOVE DIBSTAT                  TO IMS-RETURN-CODE
++    ///               IF DUPLICATE-SEGMENT-FOUND
++    ///                  SUBTRACT 1               FROM PA-AUTH-TIME-9C
++    ///               END-IF
++    ///            END-PERFORM
+     ///
+     ///            IF STATUS-OK
+     ///              CONTINUE
+@@ -1383,7 +1378,7 @@ impl Program<'_> {
+     ///              SET  ERR-IMS                   TO TRUE
+     ///              MOVE IMS-RETURN-CODE           TO ERR-CODE-1
+     ///              MOVE 'IMS INSERT DETL FAILED'  TO ERR-MESSAGE
+-    ///              MOVE PA-CARD-NUM               TO ERR-EVENT-KEY
++    ///              MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY
+     ///              PERFORM 9500-LOG-ERROR
+     ///            END-IF
+     ///            .
+@@ -1441,7 +1436,14 @@ impl Program<'_> {
+         let p = &mut self.s.pending_auth_summary;
+         p.as_bytes_mut()[..6].copy_from_slice(&account); // PA-ACCT-ID
+         let path = [Ssa::of("PAUTSUM0", &account), Ssa::all("PAUTDTL1")];
+-        let status = self.cics.dli("ISRT", 1, &path, d.as_bytes_mut())?;
++        // Another of the account in the same millisecond has the key: take the
++        // one after it.
++        let mut status = self.cics.dli("ISRT", 1, &path, d.as_bytes_mut())?;
++        while &status == b"II" {
++            let time = number(d.pa_auth_time_9c()).decimal();
++            d.set_pa_auth_time_9c(&compute(literal(0), &time.sub(&literal(1).decimal())));
++            status = self.cics.dli("ISRT", 1, &path, d.as_bytes_mut())?;
++        }
+         self.dli_done(status, b"I004", b"IMS INSERT DETL FAILED")
+     }
+ 

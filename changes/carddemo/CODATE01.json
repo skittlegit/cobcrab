@@ -1,0 +1,9 @@
+{
+  "program": "CODATE01",
+  "rule": null,
+  "cite": null,
+  "why": "The date service goes on closing its queues for ever when one fails to close, and holds its CICS task. The reply says that it is a request, and MQ refuses it when the request named no queue to reply to; the caller then gets nothing. The patch closes each queue once and ends, and sends a reply as a reply.",
+  "patch": "CODATE01.patch.json",
+  "patch_sha256": "7a0e5ae49db13ab712c79bbb397334889009f7d945efbe4b2e3f2ca58ff7e25a",
+  "approved": null
+}

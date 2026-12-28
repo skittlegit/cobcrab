@@ -8,7 +8,17 @@ import shutil
 
 import pytest
 
-from cobcrab import cobc, estate, gate, ims, online, oracle, program, scaffold
+from cobcrab import (
+    changes,
+    cobc,
+    estate,
+    gate,
+    ims,
+    online,
+    oracle,
+    program,
+    scaffold,
+)
 
 DBD = """\
 * a shop's orders, by customer
@@ -177,7 +187,8 @@ def test_the_translation_keeps_every_line_where_it_was(shop):
         ("GU USING", "GHU USING", "EXEC DLI GHU"),
         ("SEGMENT(BUYER)", "SEGMENT(SELLER)", "SEGMENT\\(SELLER\\)"),
         ("(BUYERNO = WS", "(NAME = WS", "not its key"),
-        ("(BUYERNO = WS", "(BUYERNO > WS", "not its key"),
+        ("(BUYERNO = WS", "(BUYERNO < WS", "not its key"),
+        ("(ORDER) INTO", "(ORDER) WHERE (ORDERNO > WS-WANTED) INTO", "GU of the root"),
         ("INTO(ORDER-REC)", "INTO(BUYER-REC)", "no record of SHOPPER"),
         ("USING IO-PCB DB-PCB", "USING IO-PCB DB-PCB A B", "USING 4 PCBs"),
     ],
@@ -188,6 +199,13 @@ def test_dli_the_model_lacks_is_an_error(shop, was, now, why):
     path.write_text(PROGRAM.replace(was, now, 1), encoding="ascii", newline="\n")
     with pytest.raises(ims.ImsError, match=why):
         _prepared(shop)
+
+
+def test_a_gu_may_ask_for_the_first_root_past_a_key(shop):
+    path = shop / "cbl/SHOPPER.cbl"
+    text = PROGRAM.replace("BUYERNO = WS", "BUYERNO > WS")
+    path.write_text(text, encoding="ascii", newline="\n")
+    assert _prepared(shop).table[0].endswith("\tINTO=@0\tPAST=@2")
 
 
 def test_a_key_that_is_not_unique_is_an_error(shop):
@@ -339,6 +357,60 @@ def test_what_one_unloads_the_other_loads(carddemo, tmp_path):
     assert junk[:6] == b"\x40" * 6
     assert run.outputs["PAUTSUM0"] == roots
     assert run.outputs["PAUTDTL1"] == files["PAUTDTL1"]
+
+
+@needs_corpus
+@needs_cargo
+@pytest.mark.parametrize(
+    ("name", "files_to"),
+    [("PAUDBUNL", ("OUTFIL1", "OUTFIL2")), ("DBUNLDGS", ("PASFILOP", "PADFILOP"))],
+)
+def test_the_fixed_unloads_lose_nothing(carddemo, tmp_path, name, files_to):
+    """X21: with their fixes both unloads give back all of CardDemo's own database,
+    the account of blanks too, through PAUDBLOD with its fix."""
+
+    _needs_cobc()
+
+    def patched(program_name):
+        change = changes.load(changes.CHANGES / "carddemo" / f"{program_name}.json")
+        base = changes.baseline(change, scaffold.CARDDEMO, tmp_path / program_name)
+        spec = program.load(base, program_name)
+        return spec, oracle.build(spec, base, tmp_path / f"{program_name}-built")
+
+    spec, build = patched(name)
+    files, _ = gate._own_database(spec, carddemo)
+    out = oracle.run(build, dict(files), tmp_path / "unloaded").outputs
+    given = {"PAUTSUM0": b"", "PAUTDTL1": b""}
+    given |= {f"INFILE{n}": out[dd] for n, dd in enumerate(files_to, 1)}
+    run = oracle.run(patched("PAUDBLOD")[1], given, tmp_path / "loaded")
+    assert run.exit_code == 0
+    assert run.outputs == files
+
+
+@needs_corpus
+@needs_cargo
+def test_the_fixed_purge_ends_after_a_checkpoint(carddemo, tmp_path):
+    """X21: the original starts again at the first account after each checkpoint
+    it takes, and never ends. With its fix it goes once through CardDemo's own
+    database, whatever the number of checkpoints, and leaves the same."""
+
+    _needs_cobc()
+    change = changes.load(changes.CHANGES / "carddemo" / "CBPAUP0C.json")
+    base = changes.baseline(change, scaffold.CARDDEMO, tmp_path / "base")
+    spec = program.load(base, "CBPAUP0C")
+    build = oracle.build(spec, base, tmp_path / "built")
+    files, _ = gate._own_database(spec, carddemo)
+    now, left = "2026/01/05 01:02:03.00", []
+    for every in (b"99999", b"00001"):
+        card = {"SYSIN": b"00," + every + b",00001,N".ljust(66)}
+        where = tmp_path / every.decode()
+        run = oracle.run(build, files | card, where, now=now, timeout=30)
+        assert run.exit_code == 0, run.stdout[-500:]
+        taken = run.stdout.count(b"CHKP SUCCESS")
+        assert taken > 3 if every == b"00001" else taken == 1, taken
+        left.append(run.outputs)
+    assert left[0] == left[1]
+    assert left[0] != {dd: files[dd] for dd in left[0]}
 
 
 # X19 and X20: the same database in a CICS region.

@@ -850,6 +850,48 @@ def test_a_fix_may_part_only_where_the_defect_shows():
     assert _fix_checks([bad], [good], more)[0] == "FAIL"
 
 
+def test_a_fix_can_be_judged_by_a_file_of_its_own(tmp_path):
+    """A defect a pattern cannot say, one that ``normal`` leaves out of the
+    comparison, and sessions the original never ends."""
+
+    check = tmp_path / "X.check.py"
+    check.write_text(
+        "import re\n"
+        "DEFECTS = ('two sends', 'a long reply')\n"
+        "def defects(g):\n"
+        "    ends = [n for n, e in enumerate(g['events']) if e == 'SEND']\n"
+        "    out = {'two sends': ends[1]} if len(ends) > 1 else {}\n"
+        "    if any(e.endswith('length=64') for e in g['events']):\n"
+        "        out['a long reply'] = None\n"
+        "    return out\n"
+        "def normal(event):\n"
+        "    return re.sub('length=6[34]', 'length', event)\n"
+    )
+
+    def marks(was, now, cut=(), ends=None, **more):
+        patch = {"ends": ends} if ends else {}
+        found = online.fix_checks(None, patch, was, now, check, cut, **more)
+        return [c.mark for c in found]
+
+    long, short = "MQPUT length=64", "MQPUT length=63"
+    bad, good = _does(long, "SEND", "SEND"), _does(short, "SEND", "RETURN")
+    assert marks([bad], [good]) == ["pass", "pass"]
+    assert marks([bad], [bad])[0] == "FAIL"
+    # Only the reply was long: the rest must still be the same.
+    lone = _does(long, "RETURN", name="t")
+    same, other = (_does(short, x, name="t") for x in ("RETURN", "SEND"))
+    assert marks([bad, lone], [good, same]) == ["pass", "pass"]
+    assert marks([bad, lone], [good, other]) == ["pass", "FAIL"]
+    # One kind of the two shows; that is enough only if not all are asked for.
+    assert marks([lone], [same]) == ["FAIL", "pass"]
+    assert marks([lone], [same], every=False) == ["pass", "pass"]
+    # The original does not end "u".
+    ended = _does(short, "RETURN", name="u")
+    assert marks([bad], [good, ended], ["u"], "never ends") == ["pass", "pass"]
+    assert marks([bad], [good, ended], ["u"]) == ["pass", "FAIL"]
+    assert marks([bad], [good], ["u"], "never ends")[0] == "FAIL"
+
+
 def test_a_swap_may_share_bytes_with_what_it_replaces():
     pairs = {(b"100", b"123")}
     assert online._swapped(b"a100b100", b"a123b100", pairs)

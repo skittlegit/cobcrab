@@ -5,12 +5,24 @@ from __future__ import annotations
 
 import random
 import shutil
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from cobcrab import cobc, copybook, estate, online, oracle, program, scaffold, sql
+from cobcrab import (
+    changes,
+    cobc,
+    copybook,
+    estate,
+    gate,
+    online,
+    oracle,
+    program,
+    scaffold,
+    sql,
+)
 
 DDL = """\
 -- The prices of things.
@@ -383,6 +395,41 @@ def test_sessions_can_delete_a_row_and_lock_a_table(carddemo):
     made = [online.mutate(ctx, parent, rng, "ebcdic") for _ in range(200)]
     assert any(s.datasets.get(child) == b"" for s in made)
     assert {s.db2 for s in made} >= {"", "locked"}
+
+
+@needs_corpus
+def test_the_fixed_load_of_types_ends_with_4_if_a_record_failed(tmp_path):
+    """X21: RETURN-CODE is 0 after every statement, so the original forgets a record
+    that failed at the next good one. Without its file it reads on for ever."""
+
+    if not all(shutil.which(x) for x in ("cobc", "cargo", "git")):
+        pytest.skip("needs cobc, cargo and git")
+    change = changes.load(changes.CHANGES / "carddemo" / "COBTUPDT.json")
+    base = changes.baseline(change, scaffold.CARDDEMO, tmp_path / "base")
+    kept = scaffold.ROOT / "rust" / "cobtupdt" / "tests" / "goldens.jsonl"
+    none = oracle.read_goldens(kept)[0]
+    bad, good = (f"{row:<53}".encode() for row in ("X77NO SUCH ACTION", "A9ZNEW"))
+    tables = {dd: data for dd, data in none.files.items() if dd != "INPFILE"}
+    cases = [
+        replace(none, name=name, files=tables | file)
+        for name, file in (
+            ("then-good", {"INPFILE": bad + good}),
+            ("good", {"INPFILE": good}),
+            ("no file", {}),
+        )
+    ]
+    runs = []
+    for where in (scaffold.CARDDEMO, base):
+        spec = program.load(where, "COBTUPDT")
+        build = oracle.build(spec, where, tmp_path / f"built{len(runs)}")
+        runs.append(
+            oracle.record(build, cases, tmp_path / f"run{len(runs)}", timeout=6)
+        )
+    (was, cut), (now, unfinished) = runs
+    assert ([g.exit_code for g in was], cut) == ([0, 0], ["no file"])
+    assert ([g.exit_code for g in now], unfinished) == ([4, 0, 4], [])
+    checks = gate.fix_checks(change, was, now, cut)
+    assert [c.mark for c in checks] == ["pass", "pass"], checks
 
 
 @needs_corpus

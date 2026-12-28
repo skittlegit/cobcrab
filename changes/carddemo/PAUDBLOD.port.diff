@@ -1,0 +1,246 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 4d09830..a7cb033 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -81,23 +81,23 @@ Run in an IMS region, USING IO-PCB-MASK, PAUTBPCB: see DL/I.
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| MAIN-PARA | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:169-189 | `main_para` |
+-| 1000-INITIALIZE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:190-217 | `p1000_initialize` |
+-| 1000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:218-221 | `p1000_exit` |
+-| 2000-READ-ROOT-SEG-FILE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:222-237 | `p2000_read_root_seg_file` |
+-| 2000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:239-240 | `p2000_exit` |
+-| 2100-INSERT-ROOT-SEG | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:242-263 | `p2100_insert_root_seg` |
+-| 2100-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:264-268 | `p2100_exit` |
+-| 3000-READ-CHILD-SEG-FILE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:269-289 | `p3000_read_child_seg_file` |
+-| 3000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:290-291 | `p3000_exit` |
+-| 3100-INSERT-CHILD-SEG | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:292-314 | `p3100_insert_child_seg` |
+-| 3100-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:315-317 | `p3100_exit` |
+-| 3200-INSERT-IMS-CALL | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:318-336 | `p3200_insert_ims_call` |
+-| 3200-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:338-340 | `p3200_exit` |
+-| 4000-FILE-CLOSE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:341-356 | `p4000_file_close` |
+-| 4000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:357-359 | `p4000_exit` |
+-| 9999-ABEND | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:360-367 | `p9999_abend` |
+-| 9999-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:368-369 | `p9999_exit` |
++| MAIN-PARA | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:169-190 | `main_para` |
++| 1000-INITIALIZE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:191-218 | `p1000_initialize` |
++| 1000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:219-222 | `p1000_exit` |
++| 2000-READ-ROOT-SEG-FILE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:223-239 | `p2000_read_root_seg_file` |
++| 2000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:241-242 | `p2000_exit` |
++| 2100-INSERT-ROOT-SEG | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:244-265 | `p2100_insert_root_seg` |
++| 2100-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:266-270 | `p2100_exit` |
++| 3000-READ-CHILD-SEG-FILE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:271-290 | `p3000_read_child_seg_file` |
++| 3000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:291-292 | `p3000_exit` |
++| 3100-INSERT-CHILD-SEG | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:293-316 | `p3100_insert_child_seg` |
++| 3100-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:317-319 | `p3100_exit` |
++| 3200-INSERT-IMS-CALL | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:320-338 | `p3200_insert_ims_call` |
++| 3200-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:340-342 | `p3200_exit` |
++| 4000-FILE-CLOSE | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:343-358 | `p4000_file_close` |
++| 4000-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:359-361 | `p4000_exit` |
++| 9999-ABEND | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:362-369 | `p9999_abend` |
++| 9999-EXIT | app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL:370-371 | `p9999_exit` |
+ 
+ ## Commands
+ 
+@@ -123,7 +123,8 @@ BMP region with the PSB PSBPAUTB. Its PCBs, by number:
+   LINKAGE record of PCB `n`; an ISRT to a GSAM PCB has no SSA (`None`).
+   Fill each mask with `self.ims.pcb(n, mask)` before the first statement.
+ - `EXEC DLI` is `self.ims.command(name, n, &[path], area)?`, `path` a
+-  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE.
+-  It returns DIBSTAT. CHKP has PCB 0, no path and no area.
++  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE
++  (`Ssa::past` where it says `>`).
++  It returns DIBSTAT. CHKP and ROLB have PCB 0, no path and no area.
+ - `Err(code)` is an abend: `Stop::Abend(code)`. The model has backed out.
+ - The database is written when `Program` is dropped, whatever RETURN-CODE is.
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index 2f8e600..5c60395 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -9,37 +9,3 @@
+ //! or quotient goes through the fields (`.0`).
+ 
+ #![allow(dead_code)]
+-
+-use cobol_record::RecordError;
+-
+-use super::records;
+-
+-cobol_record::unit! {
+-    /// The unit of `ROOT-SEG-KEY`: `ROOT-SEG-KEY`, `QUAL-SSA-KEY-VALUE` here; 1
+-    /// link(s) in all.
+-    pub struct RootSegKey;
+-}
+-
+-impl records::infil2_rec::Infil2Rec {
+-    /// `ROOT-SEG-KEY` as a [`RootSegKey`].
+-    pub fn root_seg_key_unit(&self) -> Result<RootSegKey, RecordError> {
+-        self.root_seg_key().map(RootSegKey)
+-    }
+-
+-    /// `MOVE value TO ROOT-SEG-KEY`, a value of its class.
+-    pub fn set_root_seg_key_unit(&mut self, value: &RootSegKey) {
+-        self.set_root_seg_key(&value.0)
+-    }
+-}
+-
+-impl records::root_qual_ssa::RootQualSsa {
+-    /// `QUAL-SSA-KEY-VALUE` as a [`RootSegKey`].
+-    pub fn qual_ssa_key_value_unit(&self) -> Result<RootSegKey, RecordError> {
+-        self.qual_ssa_key_value().map(RootSegKey)
+-    }
+-
+-    /// `MOVE value TO QUAL-SSA-KEY-VALUE`, a value of its class.
+-    pub fn set_qual_ssa_key_value_unit(&mut self, value: &RootSegKey) {
+-        self.set_qual_ssa_key_value(&value.0)
+-    }
+-}
+diff --git a/src/lib.rs b/src/lib.rs
+index 1fd04f4..e8d2c8d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -17,11 +17,7 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - an authorization whose account is not in the database is dropped, and
+-//!   the run ends with return code 0: the check of the GU that looks for the
+-//!   account is inside the branch for one that found it (the END-IF at line
+-//!   308 is missing);
+-//! - so is one whose account number is not numeric;
++//! - an account number is a key, and need not be a number;
+ //! - a segment that is there already is kept, and the run goes on;
+ //! - it ends with return code 16, not an abend, on a DL/I status it does not
+ //!   expect; what it loaded until then stays.
+@@ -63,13 +59,6 @@ impl From<i32> for End {
+     }
+ }
+ 
+-/// `item IS NUMERIC` for a signed COMP-3 one, as cobc tests it.
+-fn numeric(packed: &[u8]) -> bool {
+-    let (last, whole) = packed.split_last().expect("a COMP-3 item has a byte");
+-    let digits = whole.iter().all(|b| b >> 4 <= 9 && b & 0x0F <= 9);
+-    digits && last >> 4 <= 9 && matches!(last & 0x0F, 0x0C | 0x0D | 0x0F)
+-}
+-
+ /// The program: its output, clock, files, database and storage.
+ pub struct Program<W: Write> {
+     out: W,
+@@ -124,7 +113,8 @@ impl<W: Write> Program<W> {
+     /// ```text
+     ///        MAIN-PARA.
+     ///       *     DISPLAY 'CHECK PROG PCB:' PAUTBPCB.
+-    ///             ENTRY 'DLITCBL'                 USING PAUTBPCB.
++    ///             ENTRY 'DLITCBL'                 USING IO-PCB-MASK
++    ///                                                   PAUTBPCB.
+     ///
+     ///             DISPLAY 'STARTING PAUDBLOD'.
+     ///       *
+@@ -223,6 +213,7 @@ impl<W: Write> Program<W> {
+     ///                   MOVE 'Y' TO END-ROOT-SEG-FILE
+     ///                ELSE
+     ///                   DISPLAY 'ERROR READING ROOT SEG INFILE'
++    ///                   PERFORM 9999-ABEND
+     ///                END-IF
+     ///             END-IF.
+     /// ```
+@@ -238,6 +229,7 @@ impl<W: Write> Program<W> {
+             self.end_root_seg_file = true;
+         } else {
+             self.display(&[b"ERROR READING ROOT SEG INFILE"])?;
++            self.p9999_abend()?;
+         }
+         Ok(())
+     }
+@@ -298,19 +290,18 @@ impl<W: Write> Program<W> {
+     ///             READ INFILE2
+     ///
+     ///             IF WS-INFIL2-STATUS =  SPACES OR '00'
+-    ///                IF ROOT-SEG-KEY IS NUMERIC
+-    ///       *        DISPLAY 'GNGTO ROOT SEG KEY'
+-    ///                MOVE ROOT-SEG-KEY  TO QUAL-SSA-KEY-VALUE
++    ///       *        THE KEY AS IT IS, A NUMBER OR NOT
++    ///                MOVE INFIL2-REC (1:6) TO ROOT-QUAL-SSA (20:6)
+     ///       *        DISPLAY 'ROOT-SEG-KEY : '    QUAL-SSA-KEY-VALUE
+     ///       *        DISPLAY 'MOVED ROOT SEG KEY'
+     ///                MOVE CHILD-SEG-REC TO PENDING-AUTH-DETAILS
+     ///                PERFORM 3100-INSERT-CHILD-SEG THRU 3100-EXIT
+-    ///                END-IF
+     ///             ELSE
+     ///                IF WS-INFIL2-STATUS = '10'
+     ///                   MOVE 'Y' TO END-CHILD-SEG-FILE
+     ///                ELSE
+     ///                   DISPLAY 'ERROR READING CHILD SEG INFILE'
++    ///                   PERFORM 9999-ABEND
+     ///                END-IF
+     ///             END-IF.
+     /// ```
+@@ -318,16 +309,15 @@ impl<W: Write> Program<W> {
+         let status = self.infile2.read_next(self.s.infil2_rec.as_bytes_mut());
+         if status.is_ok() {
+             let account = &self.s.infil2_rec.as_bytes()[..6];
+-            if numeric(account) {
+-                self.s.root_qual_ssa.as_bytes_mut()[KEY_VALUE].copy_from_slice(account);
+-                let detail = self.s.infil2_rec.child_seg_rec();
+-                self.s.pending_auth_details.set_pending_auth_details(detail);
+-                self.p3100_insert_child_seg()?;
+-            }
++            self.s.root_qual_ssa.as_bytes_mut()[KEY_VALUE].copy_from_slice(account);
++            let detail = self.s.infil2_rec.child_seg_rec();
++            self.s.pending_auth_details.set_pending_auth_details(detail);
++            self.p3100_insert_child_seg()?;
+         } else if status.as_bytes() == b"10" {
+             self.end_child_seg_file = true;
+         } else {
+             self.display(&[b"ERROR READING CHILD SEG INFILE"])?;
++            self.p9999_abend()?;
+         }
+         Ok(())
+     }
+@@ -353,9 +343,10 @@ impl<W: Write> Program<W> {
+     ///       *           ADD 2 TO PA-AUTH-DATE-9C
+     ///       *           ADD 2 TO PA-AUTH-TIME-9C
+     ///                   PERFORM 3200-INSERT-IMS-CALL  THRU 3200-EXIT
++    ///                END-IF
+     ///                IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'II'
+     ///                   DISPLAY 'ROOT GU CALL FAIL:' PAUT-PCB-STATUS
+-    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB
++    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)
+     ///                     PERFORM 9999-ABEND
+     ///                END-IF.
+     /// ```
+@@ -373,8 +364,13 @@ impl<W: Write> Program<W> {
+         if self.s.pautbpcb.paut_pcb_status() == b"  " {
+             self.display(&[b"GU CALL TO ROOT SEG SUCCESS"])?;
+             self.p3200_insert_ims_call()?;
+-            // The test of a GU that failed is in here too, where the status is
+-            // the insert's, one 3200 let pass: it is never true.
++        }
++        let status = self.s.pautbpcb.paut_pcb_status();
++        if status != b"  " && status != b"II" {
++            let key = &self.s.pautbpcb.paut_keyfb()[..14];
++            display(&mut self.out, &[b"ROOT GU CALL FAIL:", status])?;
++            display(&mut self.out, &[b"KFB AREA IN CHILD:", key])?;
++            self.p9999_abend()?;
+         }
+         Ok(())
+     }
+@@ -398,7 +394,7 @@ impl<W: Write> Program<W> {
+     ///             END-IF
+     ///             IF PAUT-PCB-STATUS NOT EQUAL TO  SPACES AND 'II'
+     ///                   DISPLAY 'INSERT CALL FAIL FOR CHILD:' PAUT-PCB-STATUS
+-    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB
++    ///                   DISPLAY 'KFB AREA IN CHILD:' PAUT-KEYFB (1:14)
+     ///                     PERFORM 9999-ABEND
+     ///             END-IF.
+     /// ```
+@@ -418,7 +414,7 @@ impl<W: Write> Program<W> {
+             b"II" => display(out, &[b"CHILD SEGMENT ALREADY IN DB"])?,
+             status => {
+                 display(out, &[b"INSERT CALL FAIL FOR CHILD:", status])?;
+-                display(out, &[b"KFB AREA IN CHILD:", pcb.paut_keyfb()])?;
++                display(out, &[b"KFB AREA IN CHILD:", &pcb.paut_keyfb()[..14]])?;
+                 self.p9999_abend()?;
+             }
+         }

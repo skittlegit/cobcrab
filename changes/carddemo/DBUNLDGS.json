@@ -1,0 +1,9 @@
+{
+  "program": "DBUNLDGS",
+  "rule": null,
+  "cite": null,
+  "why": "The unload to GSAM writes each authorization without saying whose it is, so the file cannot be loaded again, and it leaves out every account whose number is not a number without a message. The patch writes the account's number in front of each authorization, and unloads every account. The data set PADFILOP must be allocated anew, with records of 206 bytes instead of 200.",
+  "patch": "DBUNLDGS.patch.json",
+  "patch_sha256": "7bb211800d8a52aa75196511a7b5eb94567940917cc70366f5f82f855dada6f1",
+  "approved": null
+}

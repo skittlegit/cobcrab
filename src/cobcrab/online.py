@@ -34,13 +34,16 @@ the sessions whose region lacks them, in the original and the port alike.
 from __future__ import annotations
 
 import calendar
+import functools
 import json
 import os
 import random
 import re
+import runpy
 import shutil
 import subprocess
 from collections import Counter
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -2795,13 +2798,38 @@ def broken(g: dict, never: dict[str, str]) -> int | None:
     return None
 
 
-def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
+def logged(event: str) -> dict[str, bytes]:
+    """The areas an event of the model's log shows, by name."""
+
+    return {
+        name: _logged(f'"{shown}"')[1][0]
+        for name, shown in re.findall(r'(\w+)[=>]"([^"]*)"', event)
+    }
+
+
+def fix_checks(
+    ctx: Context,
+    patch: dict,
+    was: list[dict],
+    now: list[dict],
+    check: Path | None = None,
+    cut: Sequence[str] = (),
+    every: bool = True,
+):
     """A change that fixes a defect, judged on the same sessions of the original
     (``was``) and of the patched COBOL (``now``). The patch says what the defect is:
 
     - ``keeps``: an item of a file that a REWRITE must leave as the record had it;
       ``also`` names items beside it that the fix sets right too;
-    - ``never``: what no session may do (``broken``).
+    - ``never``: what no session may do (``broken``);
+    - ``check``: a Python file (its path is given here), which says so of a session
+      where a pattern cannot: ``DEFECTS``, and ``defects(session)``. What it looks
+      at itself, its ``normal(event)`` and ``normal_file(name, data)`` take out;
+    - ``ends``: that the original does not get to the end of some sessions, ``cut``.
+      One that the patched COBOL ends shows the defect, and has nothing to be
+      compared with.
+
+    With ``every``, each kind of defect must show in some session.
 
     The original does it in some session and the patched COBOL in none. The two are
     the same but for those items; only where the original does what it must never
@@ -2810,6 +2838,9 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
     from .gate import Check
 
     keeps, nevers = patch.get("keeps"), patch.get("never", [])
+    judge = runpy.run_path(str(check)) if check else {"DEFECTS": ()}
+    normal = judge.get("normal", lambda event: event)
+    normal_file = judge.get("normal_file", lambda _, data: data)
     file = keeps["file"] if keeps else ""
     names = [keeps["item"], *keeps.get("also", [])] if keeps else []
     slices = []
@@ -2840,10 +2871,20 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
         ]
         return [(a, b) for a, b in out if a != b]
 
-    def does(g: dict) -> int | None:
+    @functools.cache
+    def found(which: int, name: str) -> dict[str, int | None]:
+        """The defects a session shows, each with the events before it, or None
+        if the check's ``normal`` takes it out of the events compared."""
+
+        g = (old, new)[which][name]
+        out = {x["then"]: n for x in nevers if (n := broken(g, x)) is not None}
+        return out | (judge["defects"](g) if check else {})
+
+    def does(which: int, name: str) -> int | None:
         """How many events come before it does what it must never do."""
 
-        return min((n for x in nevers if (n := broken(g, x)) is not None), default=None)
+        at = [n for n in found(which, name).values() if n is not None]
+        return min(at, default=None)
 
     def pairs(a: dict, b: dict) -> set[tuple[bytes, bytes]]:
         out = {(wrote, had) for had, wrote in lost(a)}
@@ -2858,13 +2899,17 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
             or a["stdout"] != b["stdout"]
             or a["datasets"].keys() != b["datasets"].keys()
             or not all(
-                _swapped(d.encode("latin-1"), b["datasets"][n].encode("latin-1"), swaps)
+                _swapped(
+                    normal_file(n, d).encode("latin-1"),
+                    normal_file(n, b["datasets"][n]).encode("latin-1"),
+                    swaps,
+                )
                 for n, d in a["datasets"].items()
             )
         ):
             return False
-        ours = [_logged(e) for e in a["events"][:upto]]
-        theirs = [_logged(e) for e in b["events"][:upto]]
+        ours = [_logged(normal(e)) for e in a["events"][:upto]]
+        theirs = [_logged(normal(e)) for e in b["events"][:upto]]
         return len(ours) == len(theirs) and all(
             x[0] == y[0]
             and len(x[1]) == len(y[1])
@@ -2873,14 +2918,16 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
         )
 
     old, new = {g["name"]: g for g in was}, {g["name"]: g for g in now}
-    broke = {n: does(g) for n, g in old.items() if lost(g) or does(g) is not None}
-    still = [n for n, g in new.items() if lost(g) or does(g) is not None]
-    never_shown = [
-        x["then"]
-        for x in nevers
-        if not any(broken(g, x) is not None for g in old.values())
-    ]
-    more, parted = sorted(old.keys() ^ new.keys()), 0
+    broke = {n: does(0, n) for n, g in old.items() if lost(g) or found(0, n)}
+    still = [n for n, g in new.items() if lost(g) or found(1, n)]
+    shown = {x for n in old for x in found(0, n)}
+    kinds = [x["then"] for x in nevers] + list(judge["DEFECTS"])
+    freed = {n for n in cut if n in new} if patch.get("ends") else set()
+    if patch.get("ends"):
+        kinds.append(patch["ends"])
+        shown |= {patch["ends"]} if freed else set()
+    never_shown = [x for x in kinds if x not in shown] if every else []
+    more, parted = sorted((old.keys() ^ new.keys()) - freed), 0
     for n in old.keys() & new.keys():
         if alike(old[n], new[n]):
             continue
@@ -2893,7 +2940,8 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
     if keeps:
         writes = sum(bool(_written(g, file)) for g in now)
         good = f"{names[0]} is kept in all {writes} sessions that write to {file}; "
-    what = "loses it" if keeps and not nevers else "has the defect"
+    what = "loses it" if keeps and not kinds else "has the defect"
+    ended = f", and does not end {len(freed)} more" if freed else ""
     only = f"in {' and '.join(names)} only" if names else "only where the defect shows"
     if parted:
         only = (
@@ -2902,15 +2950,15 @@ def fix_checks(ctx: Context, patch: dict, was: list[dict], now: list[dict]):
     return [
         Check(
             "fixed",
-            bool(broke) and not still and not never_shown,
+            bool(broke or freed) and not still and not never_shown,
             f"{len(still)} sessions still have the defect, first {still[0]}"
             if still
             else f"no session of {len(old)} shows the defect in the original"
-            if not broke
+            if not broke and not freed
             else f"no session of the original shows: {never_shown[0]}"
             if never_shown
-            else f"{good}the original {what} in {len(broke)} of {len(old)} sessions, "
-            "the patched COBOL in none",
+            else f"{good}the original {what} in {len(broke)} of {len(old)} sessions"
+            f"{ended}, the patched COBOL in none",
         ),
         Check(
             "nothing else",
@@ -3037,14 +3085,14 @@ def gate(
         Check("second reader", *tester.check(kept, b, binary, work / "second"))
     )
     if change is not None:
-        asked = held_out + (tester.load(kept) if kept.is_file() else [])
+        asked = held_out + tester.load(kept) if kept.is_file() else held_out
+        asked = asked + changes.sessions(change)
         was = cics.build(original, [spec.name], work / "was" / "build", sign)
-        checks += fix_checks(
-            ctx,
-            change.content,
-            tester.judged(was, asked, work / "was" / "runs"),
-            tester.judged(b, asked, work / "now"),
-        )
+        cut: list[str] = []
+        before = tester.judged(was, asked, work / "was" / "runs", cut)
+        after = tester.judged(b, asked, work / "now")
+        judge = changes.check_path(change)
+        checks += fix_checks(ctx, change.content, before, after, judge, cut)
     checks.append(
         Check(
             "shadow",

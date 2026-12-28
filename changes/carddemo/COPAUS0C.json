@@ -1,0 +1,9 @@
+{
+  "program": "COPAUS0C",
+  "rule": null,
+  "cite": null,
+  "why": "The list of pending authorizations loses its place. PF7 cannot go back more than one page, page 21 and later write over the program's own memory, PF8 after a short last page shows an empty page and then abends, and an account with two cards cannot be listed at all. The patch keeps the place, and stops where there is nothing to read.",
+  "patch": "COPAUS0C.patch.json",
+  "patch_sha256": "83cffb57e37945d332f0bb1adb9e3f3deffa228db97db787dd4495ddc9934cb1",
+  "approved": null
+}

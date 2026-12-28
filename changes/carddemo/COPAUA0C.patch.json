@@ -1,0 +1,115 @@
+{
+ "program": "COPAUA0C",
+ "why": "Each request now stands on its own. What the task holds of a request, its flags, the length of the reply and the summary of a new account are set anew for each one. A decline adds its own amount to the total declined, and an error names its own card. The reply is as long as what it says. An account that is not in the account file leaves the limits of its summary as they are. Two authorizations of an account in one millisecond get keys one apart. A run takes 500 requests, as WS-REQSTS-PROCESS-LIMIT says, not 501.",
+ "edits": [
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 339,
+   "end": 339,
+   "before": "             IF WS-MSG-PROCESSED > WS-REQSTS-PROCESS-LIMIT                      ",
+   "after": "             IF WS-MSG-PROCESSED >= WS-REQSTS-PROCESS-LIMIT"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 351,
+   "end": 352,
+   "before": "       2100-EXTRACT-REQUEST-MSG.                                                \n      * ------------------------------------------------------------- *         ",
+   "after": "       2100-EXTRACT-REQUEST-MSG.\n      * ------------------------------------------------------------- *\n           INITIALIZE PENDING-AUTH-REQUEST\n           MOVE SPACES                TO WS-TRANSACTION-AMT-AN"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 421,
+   "end": 422,
+   "before": "                SET  ERR-CICS              TO TRUE                              \n                MOVE WS-COMPCODE           TO WS-CODE-DISPLAY                   ",
+   "after": "                SET  ERR-MQ                TO TRUE\n                MOVE WS-COMPCODE           TO WS-CODE-DISPLAY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 426,
+   "end": 428,
+   "before": "                MOVE 'FAILED TO READ REQUEST MQ'                                \n                                           TO ERR-MESSAGE                       \n                MOVE PA-CARD-NUM           TO ERR-EVENT-KEY                     ",
+   "after": "                MOVE 'FAILED TO READ REQUEST MQ'\n                                           TO ERR-MESSAGE\n                MOVE SPACES                TO ERR-EVENT-KEY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 445,
+   "end": 446,
+   "before": "           SET CARD-FOUND-XREF               TO TRUE                            \n           SET FOUND-ACCT-IN-MSTR            TO TRUE                            ",
+   "after": "           SET CARD-FOUND-XREF               TO TRUE\n           SET FOUND-ACCT-IN-MSTR            TO TRUE\n           SET FOUND-CUST-IN-MSTR            TO TRUE\n           SET NFOUND-PAUT-SMRY-SEG          TO TRUE\n           MOVE SPACE                 TO WS-DECLINE-REASON-FLG"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 637,
+   "end": 638,
+   "before": "                  MOVE 'IMS GET SUMMARY FAILED'  TO ERR-MESSAGE                 \n                  MOVE PA-CARD-NUM               TO ERR-EVENT-KEY               ",
+   "after": "                  MOVE 'IMS GET SUMMARY FAILED'  TO ERR-MESSAGE\n                  MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 720,
+   "end": 720,
+   "before": "           MOVE WS-APPROVED-AMT        TO WS-APPROVED-AMT-DIS                   ",
+   "after": "           MOVE WS-APPROVED-AMT        TO WS-APPROVED-AMT-DIS\n           MOVE 1                      TO WS-RESP-LENGTH"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 756,
+   "end": 756,
+   "before": "           MOVE WS-RESP-LENGTH       TO W02-BUFFLEN                             ",
+   "after": "           COMPUTE W02-BUFFLEN = WS-RESP-LENGTH - 1"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 775,
+   "end": 777,
+   "before": "              MOVE 'FAILED TO PUT ON REPLY MQ'                                  \n                                         TO ERR-MESSAGE                         \n              MOVE PA-CARD-NUM           TO ERR-EVENT-KEY                       ",
+   "after": "              MOVE 'FAILED TO PUT ON REPLY MQ'\n                                         TO ERR-MESSAGE\n              MOVE PA-RQ-CARD-NUM        TO ERR-EVENT-KEY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 802,
+   "end": 803,
+   "before": "              INITIALIZE PENDING-AUTH-SUMMARY                                   \n                REPLACING NUMERIC DATA BY ZERO                                  ",
+   "after": "              INITIALIZE PENDING-AUTH-SUMMARY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 810,
+   "end": 811,
+   "before": "           MOVE ACCT-CREDIT-LIMIT           TO PA-CREDIT-LIMIT                  \n           MOVE ACCT-CASH-CREDIT-LIMIT      TO PA-CASH-LIMIT                    ",
+   "after": "           IF FOUND-ACCT-IN-MSTR\n              MOVE ACCT-CREDIT-LIMIT        TO PA-CREDIT-LIMIT\n              MOVE ACCT-CASH-CREDIT-LIMIT   TO PA-CASH-LIMIT\n           END-IF"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 821,
+   "end": 821,
+   "before": "              ADD PA-TRANSACTION-AMT        TO PA-DECLINED-AUTH-AMT             ",
+   "after": "              ADD WS-TRANSACTION-AMT        TO PA-DECLINED-AUTH-AMT"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 844,
+   "end": 845,
+   "before": "             MOVE 'IMS UPDATE SUMRY FAILED' TO ERR-MESSAGE                      \n             MOVE PA-CARD-NUM               TO ERR-EVENT-KEY                    ",
+   "after": "             MOVE 'IMS UPDATE SUMRY FAILED' TO ERR-MESSAGE\n             MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 911,
+   "end": 920,
+   "before": "           MOVE XREF-ACCT-ID                TO PA-ACCT-ID                       \n                                                                                \n           EXEC DLI ISRT USING PCB(PAUT-PCB-NUM)\n                SEGMENT (PAUTSUM0)\n                WHERE (ACCNTID = PA-ACCT-ID)\n                SEGMENT (PAUTDTL1)\n                FROM (PENDING-AUTH-DETAILS)\n                SEGLENGTH (LENGTH OF PENDING-AUTH-DETAILS)\n           END-EXEC\n           MOVE DIBSTAT                     TO IMS-RETURN-CODE                  ",
+   "after": "           MOVE XREF-ACCT-ID                TO PA-ACCT-ID\n\n      *    Another of the account in the same millisecond has the key:\n      *    take the one after it.\n           PERFORM WITH TEST AFTER UNTIL NOT DUPLICATE-SEGMENT-FOUND\n              EXEC DLI ISRT USING PCB(PAUT-PCB-NUM)\n                   SEGMENT (PAUTSUM0)\n                   WHERE (ACCNTID = PA-ACCT-ID)\n                   SEGMENT (PAUTDTL1)\n                   FROM (PENDING-AUTH-DETAILS)\n                   SEGLENGTH (LENGTH OF PENDING-AUTH-DETAILS)\n              END-EXEC\n              MOVE DIBSTAT                  TO IMS-RETURN-CODE\n              IF DUPLICATE-SEGMENT-FOUND\n                 SUBTRACT 1               FROM PA-AUTH-TIME-9C\n              END-IF\n           END-PERFORM"
+  },
+  {
+   "file": "COPAUA0C.cbl",
+   "line": 929,
+   "end": 930,
+   "before": "             MOVE 'IMS INSERT DETL FAILED'  TO ERR-MESSAGE                      \n             MOVE PA-CARD-NUM               TO ERR-EVENT-KEY                    ",
+   "after": "             MOVE 'IMS INSERT DETL FAILED'  TO ERR-MESSAGE\n             MOVE PA-RQ-CARD-NUM            TO ERR-EVENT-KEY"
+  }
+ ],
+ "check": {
+  "file": "COPAUA0C.check.py",
+  "sha256": "9647d96aefd1e1bbf286d7063b69ba3135dc5251a7b17a8afb80504040dfdbb7"
+ }
+}

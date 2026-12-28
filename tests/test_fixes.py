@@ -45,26 +45,21 @@ def _ports(name: str, estate_: str, work: Path) -> list[tuple[bool, Path]]:
 
 
 def _online(change, root, spec, work):
-    """On the second reader's sessions, which nobody made for the fix."""
+    """On the second reader's sessions, which nobody made for the fix, and on
+    those that were."""
 
     kept = tester.path(estate_ := change.path.parent.name, change.program)
-    asked = tester.load(kept)
+    asked = tester.load(kept) + changes.sessions(change)
     patched = estate.load(changes.baseline(change, root, work / "base"))
-    builds, runs = [], []
+    builds, runs, cuts = [], [], ([], [])
     for n, scanned in enumerate((estate.load(root), patched)):
         b = cics.build(scanned, [change.program], work / f"b{n}", "ebcdic")
         builds.append(b)
-        runs.append(tester.judged(b, asked, work / f"r{n}"))
+        runs.append(tester.judged(b, asked, work / f"r{n}", cuts[n]))
     ctx = online.context(patched, program.of(patched, change.program))
     # What only the exploration shows is the whole gate's to find.
-    content = dict(change.content)
-    if "never" in content:
-        content["never"] = [
-            x
-            for x in content["never"]
-            if any(online.broken(g, x) is not None for g in runs[0])
-        ]
-    checks = online.fix_checks(ctx, content, *runs)
+    judge = changes.check_path(change)
+    checks = online.fix_checks(ctx, change.content, *runs, judge, cuts[0], every=False)
     same = {
         fixed: tester.check(kept, builds[1], binary, work / f"p{fixed}")
         for fixed, binary in _ports(change.program, estate_, work)
@@ -81,11 +76,12 @@ def _batch(change, root, spec, work):
     runs = []
     for n, where in enumerate((root, base)):
         b = oracle.build(program.load(where, change.program), where, work / f"b{n}")
-        runs.append(oracle.record(b, cases, work / f"r{n}")[0])
-    checks = gate.fix_checks(change, *runs)
+        runs.append(oracle.record(b, cases, work / f"r{n}"))
+    (was, cut), (now, _) = runs
+    checks = gate.fix_checks(change, was, now, cut, every=False)
     same = {}
     for fixed, binary in _ports(change.program, change.path.parent.name, work):
-        found = gate.differential(binary, spec, runs[1], work / f"p{fixed}")
+        found = gate.differential(binary, spec, now, work / f"p{fixed}")
         same[fixed] = (not found, str(found)[:300])
     return checks, same
 

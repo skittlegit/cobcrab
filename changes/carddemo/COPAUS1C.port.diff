@@ -1,0 +1,1700 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index cbd6051..f3cab43 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -42,7 +42,7 @@ Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md` says which par
+ 
+ ## Hazards
+ 
+-- edited pictures at app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:52: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
++- edited pictures at app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:53: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ 
+ ## Interface
+ 
+@@ -59,10 +59,10 @@ Run in an IMS region, USING : see DL/I.
+ 
+ | Record | Where | Section | Bytes | Rust |
+ | --- | --- | --- | --- | --- |
+-| WS-VARIABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32 | WORKING-STORAGE | 166 | `s.ws_variables` |
+-| WS-TABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:56 | WORKING-STORAGE | 200 | `s.ws_tables` |
+-| WS-IMS-VARIABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:75 | WORKING-STORAGE | 13 | `s.ws_ims_variables` |
+-| WS-FRAUD-DATA | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:93 | WORKING-STORAGE | 272 | `s.ws_fraud_data` |
++| WS-VARIABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32 | WORKING-STORAGE | 167 | `s.ws_variables` |
++| WS-TABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:57 | WORKING-STORAGE | 200 | `s.ws_tables` |
++| WS-IMS-VARIABLES | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:76 | WORKING-STORAGE | 13 | `s.ws_ims_variables` |
++| WS-FRAUD-DATA | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:94 | WORKING-STORAGE | 272 | `s.ws_fraud_data` |
+ | CARDDEMO-COMMAREA | cpy/COCOM01Y.cpy:19 | WORKING-STORAGE | 480 | `s.carddemo_commarea` |
+ | COPAU1AI | app-authorization-ims-db2-mq/cpy-bms/COPAU01.cpy:17 | WORKING-STORAGE | 602 | `s.copau1ai` |
+ | COPAU1AO | app-authorization-ims-db2-mq/cpy-bms/COPAU01.cpy:181 | WORKING-STORAGE | 602 | `s.copau1ao()`, a view of `copau1ai` |
+@@ -70,28 +70,29 @@ Run in an IMS region, USING : see DL/I.
+ | WS-DATE-TIME | cpy/CSDAT01Y.cpy:17 | WORKING-STORAGE | 58 | `s.ws_date_time` |
+ | CCDA-COMMON-MESSAGES | cpy/CSMSG01Y.cpy:17 | WORKING-STORAGE | 100 | `s.ccda_common_messages` |
+ | ABEND-DATA | cpy/CSMSG02Y.cpy:21 | WORKING-STORAGE | 134 | `s.abend_data` |
+-| PENDING-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:141 | WORKING-STORAGE | 100 | `s.pending_auth_summary` |
+-| PENDING-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:145 | WORKING-STORAGE | 200 | `s.pending_auth_details` |
++| PENDING-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:142 | WORKING-STORAGE | 100 | `s.pending_auth_summary` |
++| PENDING-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:146 | WORKING-STORAGE | 200 | `s.pending_auth_details` |
+ 
+ ## Paragraphs
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| MAIN-PARA | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:157-206 | `main_para` |
+-| PROCESS-ENTER-KEY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:208-228 | `process_enter_key` |
+-| MARK-AUTH-FRAUD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:230-266 | `mark_auth_fraud` |
+-| PROCESS-PF8-KEY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:268-289 | `process_pf8_key` |
+-| POPULATE-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:291-358 | `populate_auth_details` |
+-| RETURN-TO-PREV-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:360-370 | `return_to_prev_screen` |
+-| SEND-AUTHVIEW-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:373-396 | `send_authview_screen` |
+-| RECEIVE-AUTHVIEW-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:398-406 | `receive_authview_screen` |
+-| POPULATE-HEADER-INFO | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:409-429 | `populate_header_info` |
+-| READ-AUTH-RECORD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:431-491 | `read_auth_record` |
+-| READ-NEXT-AUTH-RECORD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:493-518 | `read_next_auth_record` |
+-| UPDATE-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:520-556 | `update_auth_details` |
+-| TAKE-SYNCPOINT | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:557-564 | `take_syncpoint` |
+-| ROLL-BACK | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:565-573 | `roll_back` |
+-| SCHEDULE-PSB | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:574-603 | `schedule_psb` |
++| MAIN-PARA | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:158-207 | `main_para` |
++| PROCESS-ENTER-KEY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:209-232 | `process_enter_key` |
++| MARK-AUTH-FRAUD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:234-252 | `mark_auth_fraud` |
++| CHANGE-FRAUD-MARK | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:254-291 | `change_fraud_mark` |
++| PROCESS-PF8-KEY | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:293-321 | `process_pf8_key` |
++| POPULATE-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:323-390 | `populate_auth_details` |
++| RETURN-TO-PREV-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:392-402 | `return_to_prev_screen` |
++| SEND-AUTHVIEW-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:405-428 | `send_authview_screen` |
++| RECEIVE-AUTHVIEW-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:430-438 | `receive_authview_screen` |
++| POPULATE-HEADER-INFO | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:441-461 | `populate_header_info` |
++| READ-AUTH-RECORD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:463-524 | `read_auth_record` |
++| READ-NEXT-AUTH-RECORD | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:526-551 | `read_next_auth_record` |
++| UPDATE-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:553-589 | `update_auth_details` |
++| TAKE-SYNCPOINT | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:590-597 | `take_syncpoint` |
++| ROLL-BACK | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:598-606 | `roll_back` |
++| SCHEDULE-PSB | app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:607-636 | `schedule_psb` |
+ 
+ ## Commands
+ 
+diff --git a/src/generated/images/ws_variables.bin b/src/generated/images/ws_variables.bin
+index 346586153ef7d8918cb6c98e8fd5868423c1ac02..4a2e33208048290977094ec6d970b77a8aa72324 100644
+GIT binary patch
+delta 9
+QcmZ3+xSVmqw24y%0TPr0tpET3
+
+delta 9
+QcmZ3^xQubaw29LN01}x4t^fc4
+
+diff --git a/src/generated/records/carddemo_commarea.rs b/src/generated/records/carddemo_commarea.rs
+index c4811a7..38fa91e 100644
+--- a/src/generated/records/carddemo_commarea.rs
++++ b/src/generated/records/carddemo_commarea.rs
+@@ -193,7 +193,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 320,
+         kind: Kind::Group,
+         views: &[],
+-        line: 110,
++        line: 111,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAU-SEL-FLG",
+@@ -201,7 +201,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 111,
++        line: 112,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAU-SELECTED",
+@@ -209,7 +209,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 112,
++        line: 113,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(1)",
+@@ -217,7 +217,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(2)",
+@@ -225,7 +225,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(3)",
+@@ -233,7 +233,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(4)",
+@@ -241,7 +241,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(5)",
+@@ -249,7 +249,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(6)",
+@@ -257,7 +257,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(7)",
+@@ -265,7 +265,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(8)",
+@@ -273,7 +273,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(9)",
+@@ -281,7 +281,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(10)",
+@@ -289,7 +289,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(11)",
+@@ -297,7 +297,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(12)",
+@@ -305,7 +305,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(13)",
+@@ -313,7 +313,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(14)",
+@@ -321,7 +321,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(15)",
+@@ -329,7 +329,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(16)",
+@@ -337,7 +337,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(17)",
+@@ -345,7 +345,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(18)",
+@@ -353,7 +353,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(19)",
+@@ -361,7 +361,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-PREV-PG(20)",
+@@ -369,7 +369,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 113,
++        line: 114,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAUKEY-LAST",
+@@ -377,7 +377,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 114,
++        line: 115,
+     },
+     Spec {
+         name: "CDEMO-CPVD-PAGE-NUM",
+@@ -385,7 +385,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 115,
++        line: 116,
+     },
+     Spec {
+         name: "CDEMO-CPVD-NEXT-PAGE-FLG",
+@@ -393,7 +393,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 116,
++        line: 117,
+     },
+     Spec {
+         name: "CDEMO-CPVD-AUTH-KEYS(1)",
+@@ -401,7 +401,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 119,
++        line: 120,
+     },
+     Spec {
+         name: "CDEMO-CPVD-AUTH-KEYS(2)",
+@@ -409,7 +409,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 119,
++        line: 120,
+     },
+     Spec {
+         name: "CDEMO-CPVD-AUTH-KEYS(3)",
+@@ -417,7 +417,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 119,
++        line: 120,
+     },
+     Spec {
+         name: "CDEMO-CPVD-AUTH-KEYS(4)",
+@@ -425,7 +425,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 119,
++        line: 120,
+     },
+     Spec {
+         name: "CDEMO-CPVD-AUTH-KEYS(5)",
+@@ -433,7 +433,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 119,
++        line: 120,
+     },
+     Spec {
+         name: "CDEMO-CPVD-FRAUD-DATA",
+@@ -441,7 +441,7 @@ pub const SPECS: [Spec; 54] = [
+         len: 100,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 120,
++        line: 121,
+     },
+ ];
+ 
+@@ -834,7 +834,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[21], value)
+     }
+ 
+-    /// `CDEMO-CPVD-INFO` group (`cpy/COCOM01Y.cpy:110`).
++    /// `CDEMO-CPVD-INFO` group (`cpy/COCOM01Y.cpy:111`).
+     pub fn cdemo_cpvd_info(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[22])
+     }
+@@ -844,7 +844,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[22], value)
+     }
+ 
+-    /// `CDEMO-CPVD-PAU-SEL-FLG` PIC X(1) (`cpy/COCOM01Y.cpy:111`).
++    /// `CDEMO-CPVD-PAU-SEL-FLG` PIC X(1) (`cpy/COCOM01Y.cpy:112`).
+     pub fn cdemo_cpvd_pau_sel_flg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[23])
+     }
+@@ -854,7 +854,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[23], value)
+     }
+ 
+-    /// `CDEMO-CPVD-PAU-SELECTED` PIC X(8) (`cpy/COCOM01Y.cpy:112`).
++    /// `CDEMO-CPVD-PAU-SELECTED` PIC X(8) (`cpy/COCOM01Y.cpy:113`).
+     pub fn cdemo_cpvd_pau_selected(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[24])
+     }
+@@ -868,7 +868,7 @@ impl CarddemoCommarea {
+         25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44,
+     ];
+ 
+-    /// `CDEMO-CPVD-PAUKEY-PREV-PG` PIC X(8) (`cpy/COCOM01Y.cpy:113`), subscripts from 1 (OCCURS 20).
++    /// `CDEMO-CPVD-PAUKEY-PREV-PG` PIC X(8) (`cpy/COCOM01Y.cpy:114`), subscripts from 1 (OCCURS 20).
+     pub fn cdemo_cpvd_paukey_prev_pg(&self, i1: usize) -> &[u8] {
+         let spec = &SPECS[Self::CDEMO_CPVD_PAUKEY_PREV_PG[i1 - 1]];
+         cobol_record::bytes(&self.bytes, spec)
+@@ -880,7 +880,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, spec, value)
+     }
+ 
+-    /// `CDEMO-CPVD-PAUKEY-LAST` PIC X(8) (`cpy/COCOM01Y.cpy:114`).
++    /// `CDEMO-CPVD-PAUKEY-LAST` PIC X(8) (`cpy/COCOM01Y.cpy:115`).
+     pub fn cdemo_cpvd_paukey_last(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[45])
+     }
+@@ -890,7 +890,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[45], value)
+     }
+ 
+-    /// `CDEMO-CPVD-PAGE-NUM` PIC S9(4) COMP (`cpy/COCOM01Y.cpy:115`).
++    /// `CDEMO-CPVD-PAGE-NUM` PIC S9(4) COMP (`cpy/COCOM01Y.cpy:116`).
+     pub fn cdemo_cpvd_page_num(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[46])
+     }
+@@ -900,7 +900,7 @@ impl CarddemoCommarea {
+         cobol_record::set_numeric(&mut self.bytes, &SPECS[46], value)
+     }
+ 
+-    /// `CDEMO-CPVD-NEXT-PAGE-FLG` PIC X(1) (`cpy/COCOM01Y.cpy:116`).
++    /// `CDEMO-CPVD-NEXT-PAGE-FLG` PIC X(1) (`cpy/COCOM01Y.cpy:117`).
+     pub fn cdemo_cpvd_next_page_flg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[47])
+     }
+@@ -912,7 +912,7 @@ impl CarddemoCommarea {
+ 
+     const CDEMO_CPVD_AUTH_KEYS: [usize; 5] = [48, 49, 50, 51, 52];
+ 
+-    /// `CDEMO-CPVD-AUTH-KEYS` PIC X(8) (`cpy/COCOM01Y.cpy:119`), subscripts from 1 (OCCURS 5).
++    /// `CDEMO-CPVD-AUTH-KEYS` PIC X(8) (`cpy/COCOM01Y.cpy:120`), subscripts from 1 (OCCURS 5).
+     pub fn cdemo_cpvd_auth_keys(&self, i1: usize) -> &[u8] {
+         let spec = &SPECS[Self::CDEMO_CPVD_AUTH_KEYS[i1 - 1]];
+         cobol_record::bytes(&self.bytes, spec)
+@@ -924,7 +924,7 @@ impl CarddemoCommarea {
+         cobol_record::set_bytes(&mut self.bytes, spec, value)
+     }
+ 
+-    /// `CDEMO-CPVD-FRAUD-DATA` PIC X(100) (`cpy/COCOM01Y.cpy:120`).
++    /// `CDEMO-CPVD-FRAUD-DATA` PIC X(100) (`cpy/COCOM01Y.cpy:121`).
+     pub fn cdemo_cpvd_fraud_data(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[53])
+     }
+diff --git a/src/generated/records/pending_auth_details.rs b/src/generated/records/pending_auth_details.rs
+index 236df67..c8d6162 100644
+--- a/src/generated/records/pending_auth_details.rs
++++ b/src/generated/records/pending_auth_details.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 30] = [
+         len: 200,
+         kind: Kind::Group,
+         views: &[],
+-        line: 145,
++        line: 146,
+     },
+     Spec {
+         name: "PA-AUTHORIZATION-KEY",
+@@ -260,7 +260,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:145`), 200 bytes.
++/// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:146`), 200 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PendingAuthDetails {
+     bytes: [u8; 200],
+@@ -330,7 +330,7 @@ impl PendingAuthDetails {
+         cobol_record::initialize(&mut self.bytes, &SPECS[28]);
+     }
+ 
+-    /// `PENDING-AUTH-DETAILS` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:145`).
++    /// `PENDING-AUTH-DETAILS` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:146`).
+     pub fn pending_auth_details(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/pending_auth_summary.rs b/src/generated/records/pending_auth_summary.rs
+index bc60dca..f16ecb9 100644
+--- a/src/generated/records/pending_auth_summary.rs
++++ b/src/generated/records/pending_auth_summary.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 18] = [
+         len: 100,
+         kind: Kind::Group,
+         views: &[],
+-        line: 141,
++        line: 142,
+     },
+     Spec {
+         name: "PA-ACCT-ID",
+@@ -164,7 +164,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:141`), 100 bytes.
++/// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:142`), 100 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PendingAuthSummary {
+     bytes: [u8; 100],
+@@ -223,7 +223,7 @@ impl PendingAuthSummary {
+         cobol_record::initialize(&mut self.bytes, &SPECS[16]);
+     }
+ 
+-    /// `PENDING-AUTH-SUMMARY` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:141`).
++    /// `PENDING-AUTH-SUMMARY` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:142`).
+     pub fn pending_auth_summary(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/ws_fraud_data.rs b/src/generated/records/ws_fraud_data.rs
+index bd1555c..3933294 100644
+--- a/src/generated/records/ws_fraud_data.rs
++++ b/src/generated/records/ws_fraud_data.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 272,
+         kind: Kind::Group,
+         views: &[],
+-        line: 93,
++        line: 94,
+     },
+     Spec {
+         name: "WS-FRD-ACCT-ID",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 11,
+         kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 94,
++        line: 95,
+     },
+     Spec {
+         name: "WS-FRD-CUST-ID",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 9,
+         kind: Kind::Numeric(Pic::new(9, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 95,
++        line: 96,
+     },
+     Spec {
+         name: "WS-FRAUD-AUTH-RECORD",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 200,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 96,
++        line: 97,
+     },
+     Spec {
+         name: "WS-FRAUD-STATUS-RECORD",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 52,
+         kind: Kind::Group,
+         views: &[],
+-        line: 97,
++        line: 98,
+     },
+     Spec {
+         name: "WS-FRD-ACTION",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 98,
++        line: 99,
+     },
+     Spec {
+         name: "WS-FRD-UPDATE-STATUS",
+@@ -65,7 +65,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 101,
++        line: 102,
+     },
+     Spec {
+         name: "WS-FRD-ACT-MSG",
+@@ -73,7 +73,7 @@ pub const SPECS: [Spec; 8] = [
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 104,
++        line: 105,
+     },
+ ];
+ 
+@@ -84,7 +84,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-FRAUD-DATA` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:93`), 272 bytes.
++/// `01 WS-FRAUD-DATA` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:94`), 272 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsFraudData {
+     bytes: [u8; 272],
+@@ -133,7 +133,7 @@ impl WsFraudData {
+         cobol_record::initialize(&mut self.bytes, &SPECS[7]);
+     }
+ 
+-    /// `WS-FRAUD-DATA` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:93`).
++    /// `WS-FRAUD-DATA` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:94`).
+     pub fn ws_fraud_data(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -143,7 +143,7 @@ impl WsFraudData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-FRD-ACCT-ID` PIC 9(11) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:94`).
++    /// `WS-FRD-ACCT-ID` PIC 9(11) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:95`).
+     pub fn ws_frd_acct_id(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[1])
+     }
+@@ -171,7 +171,7 @@ impl WsFraudData {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `WS-FRD-CUST-ID` PIC 9(9) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:95`).
++    /// `WS-FRD-CUST-ID` PIC 9(9) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:96`).
+     pub fn ws_frd_cust_id(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[2])
+     }
+@@ -199,7 +199,7 @@ impl WsFraudData {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `WS-FRAUD-AUTH-RECORD` PIC X(200) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:96`).
++    /// `WS-FRAUD-AUTH-RECORD` PIC X(200) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:97`).
+     pub fn ws_fraud_auth_record(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[3])
+     }
+@@ -209,7 +209,7 @@ impl WsFraudData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `WS-FRAUD-STATUS-RECORD` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:97`).
++    /// `WS-FRAUD-STATUS-RECORD` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:98`).
+     pub fn ws_fraud_status_record(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[4])
+     }
+@@ -219,7 +219,7 @@ impl WsFraudData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[4], value)
+     }
+ 
+-    /// `WS-FRD-ACTION` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:98`).
++    /// `WS-FRD-ACTION` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:99`).
+     pub fn ws_frd_action(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[5])
+     }
+@@ -229,7 +229,7 @@ impl WsFraudData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[5], value)
+     }
+ 
+-    /// `WS-FRD-UPDATE-STATUS` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:101`).
++    /// `WS-FRD-UPDATE-STATUS` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:102`).
+     pub fn ws_frd_update_status(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[6])
+     }
+@@ -239,7 +239,7 @@ impl WsFraudData {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[6], value)
+     }
+ 
+-    /// `WS-FRD-ACT-MSG` PIC X(50) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:104`).
++    /// `WS-FRD-ACT-MSG` PIC X(50) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:105`).
+     pub fn ws_frd_act_msg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[7])
+     }
+diff --git a/src/generated/records/ws_ims_variables.rs b/src/generated/records/ws_ims_variables.rs
+index 752a061..7626909 100644
+--- a/src/generated/records/ws_ims_variables.rs
++++ b/src/generated/records/ws_ims_variables.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 13,
+         kind: Kind::Group,
+         views: &[],
+-        line: 75,
++        line: 76,
+     },
+     Spec {
+         name: "PSB-NAME",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 76,
++        line: 77,
+     },
+     Spec {
+         name: "PCB-OFFSET",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Group,
+         views: &[],
+-        line: 77,
++        line: 78,
+     },
+     Spec {
+         name: "PAUT-PCB-NUM",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 78,
++        line: 79,
+     },
+     Spec {
+         name: "IMS-RETURN-CODE",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 79,
++        line: 80,
+     },
+     Spec {
+         name: "WS-IMS-PSB-SCHD-FLG",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 89,
++        line: 90,
+     },
+ ];
+ 
+@@ -68,7 +68,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:75`), 13 bytes.
++/// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:76`), 13 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsImsVariables {
+     bytes: [u8; 13],
+@@ -115,7 +115,7 @@ impl WsImsVariables {
+         cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+     }
+ 
+-    /// `WS-IMS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:75`).
++    /// `WS-IMS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:76`).
+     pub fn ws_ims_variables(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -125,7 +125,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `PSB-NAME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:76`).
++    /// `PSB-NAME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:77`).
+     pub fn psb_name(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -135,7 +135,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `PCB-OFFSET` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:77`).
++    /// `PCB-OFFSET` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:78`).
+     pub fn pcb_offset(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[2])
+     }
+@@ -145,7 +145,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `PAUT-PCB-NUM` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:78`).
++    /// `PAUT-PCB-NUM` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:79`).
+     pub fn paut_pcb_num(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[3])
+     }
+@@ -155,7 +155,7 @@ impl WsImsVariables {
+         cobol_record::set_numeric(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `IMS-RETURN-CODE` PIC X(2) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:79`).
++    /// `IMS-RETURN-CODE` PIC X(2) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:80`).
+     pub fn ims_return_code(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[4])
+     }
+@@ -165,7 +165,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[4], value)
+     }
+ 
+-    /// `WS-IMS-PSB-SCHD-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:89`).
++    /// `WS-IMS-PSB-SCHD-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:90`).
+     pub fn ws_ims_psb_schd_flg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[5])
+     }
+diff --git a/src/generated/records/ws_tables.rs b/src/generated/records/ws_tables.rs
+index e5d048a..eeef0bd 100644
+--- a/src/generated/records/ws_tables.rs
++++ b/src/generated/records/ws_tables.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 200,
+         kind: Kind::Group,
+         views: &[],
+-        line: 56,
++        line: 57,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TABLE",
+@@ -22,7 +22,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 200,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 57,
++        line: 58,
+     },
+     Spec {
+         name: "FILLER",
+@@ -30,7 +30,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 58,
++        line: 59,
+     },
+     Spec {
+         name: "FILLER",
+@@ -38,7 +38,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 59,
++        line: 60,
+     },
+     Spec {
+         name: "FILLER",
+@@ -46,7 +46,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 60,
++        line: 61,
+     },
+     Spec {
+         name: "FILLER",
+@@ -54,7 +54,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 61,
++        line: 62,
+     },
+     Spec {
+         name: "FILLER",
+@@ -62,7 +62,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 62,
++        line: 63,
+     },
+     Spec {
+         name: "FILLER",
+@@ -70,7 +70,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 63,
++        line: 64,
+     },
+     Spec {
+         name: "FILLER",
+@@ -78,7 +78,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 64,
++        line: 65,
+     },
+     Spec {
+         name: "FILLER",
+@@ -86,7 +86,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 65,
++        line: 66,
+     },
+     Spec {
+         name: "FILLER",
+@@ -94,7 +94,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 66,
++        line: 67,
+     },
+     Spec {
+         name: "FILLER",
+@@ -102,7 +102,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TABLE"],
+-        line: 67,
++        line: 68,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(1)",
+@@ -110,7 +110,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(1)",
+@@ -118,7 +118,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(1)",
+@@ -126,7 +126,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(2)",
+@@ -134,7 +134,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(2)",
+@@ -142,7 +142,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(2)",
+@@ -150,7 +150,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(3)",
+@@ -158,7 +158,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(3)",
+@@ -166,7 +166,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(3)",
+@@ -174,7 +174,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(4)",
+@@ -182,7 +182,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(4)",
+@@ -190,7 +190,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(4)",
+@@ -198,7 +198,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(5)",
+@@ -206,7 +206,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(5)",
+@@ -214,7 +214,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(5)",
+@@ -222,7 +222,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(6)",
+@@ -230,7 +230,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(6)",
+@@ -238,7 +238,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(6)",
+@@ -246,7 +246,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(7)",
+@@ -254,7 +254,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(7)",
+@@ -262,7 +262,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(7)",
+@@ -270,7 +270,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(8)",
+@@ -278,7 +278,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(8)",
+@@ -286,7 +286,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(8)",
+@@ -294,7 +294,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(9)",
+@@ -302,7 +302,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(9)",
+@@ -310,7 +310,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(9)",
+@@ -318,7 +318,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+     Spec {
+         name: "WS-DECLINE-REASON-TAB(10)",
+@@ -326,7 +326,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 20,
+         kind: Kind::Group,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 68,
++        line: 69,
+     },
+     Spec {
+         name: "DECL-CODE(10)",
+@@ -334,7 +334,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 4,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 72,
++        line: 73,
+     },
+     Spec {
+         name: "DECL-DESC(10)",
+@@ -342,7 +342,7 @@ pub const SPECS: [Spec; 42] = [
+         len: 16,
+         kind: Kind::Alnum,
+         views: &["WS-DECLINE-REASON-TAB"],
+-        line: 73,
++        line: 74,
+     },
+ ];
+ 
+@@ -353,7 +353,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-TABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:56`), 200 bytes.
++/// `01 WS-TABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:57`), 200 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsTables {
+     bytes: [u8; 200],
+@@ -395,7 +395,7 @@ impl WsTables {
+     /// views keep their bytes.
+     pub fn initialize(&mut self) {}
+ 
+-    /// `WS-TABLES` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:56`).
++    /// `WS-TABLES` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:57`).
+     pub fn ws_tables(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -405,7 +405,7 @@ impl WsTables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-DECLINE-REASON-TABLE` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:57`).
++    /// `WS-DECLINE-REASON-TABLE` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:58`).
+     pub fn ws_decline_reason_table(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -417,7 +417,7 @@ impl WsTables {
+ 
+     const WS_DECLINE_REASON_TAB: [usize; 10] = [12, 15, 18, 21, 24, 27, 30, 33, 36, 39];
+ 
+-    /// `WS-DECLINE-REASON-TAB` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:68`), subscripts from 1 (OCCURS 10).
++    /// `WS-DECLINE-REASON-TAB` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:69`), subscripts from 1 (OCCURS 10).
+     pub fn ws_decline_reason_tab(&self, i1: usize) -> &[u8] {
+         let spec = &SPECS[Self::WS_DECLINE_REASON_TAB[i1 - 1]];
+         cobol_record::bytes(&self.bytes, spec)
+@@ -431,7 +431,7 @@ impl WsTables {
+ 
+     const DECL_CODE: [usize; 10] = [13, 16, 19, 22, 25, 28, 31, 34, 37, 40];
+ 
+-    /// `DECL-CODE` PIC X(4) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:72`), subscripts from 1 (OCCURS 10).
++    /// `DECL-CODE` PIC X(4) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:73`), subscripts from 1 (OCCURS 10).
+     pub fn decl_code(&self, i1: usize) -> &[u8] {
+         let spec = &SPECS[Self::DECL_CODE[i1 - 1]];
+         cobol_record::bytes(&self.bytes, spec)
+@@ -445,7 +445,7 @@ impl WsTables {
+ 
+     const DECL_DESC: [usize; 10] = [14, 17, 20, 23, 26, 29, 32, 35, 38, 41];
+ 
+-    /// `DECL-DESC` PIC X(16) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:73`), subscripts from 1 (OCCURS 10).
++    /// `DECL-DESC` PIC X(16) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:74`), subscripts from 1 (OCCURS 10).
+     pub fn decl_desc(&self, i1: usize) -> &[u8] {
+         let spec = &SPECS[Self::DECL_DESC[i1 - 1]];
+         cobol_record::bytes(&self.bytes, spec)
+diff --git a/src/generated/records/ws_variables.rs b/src/generated/records/ws_variables.rs
+index dca52b6..a09f2f4 100644
+--- a/src/generated/records/ws_variables.rs
++++ b/src/generated/records/ws_variables.rs
+@@ -10,11 +10,11 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
+ const SIGN: SignStyle = SignStyle::Ebcdic;
+ 
+ /// Every item occurrence, in record order.
+-pub const SPECS: [Spec; 16] = [
++pub const SPECS: [Spec; 17] = [
+     Spec {
+         name: "WS-VARIABLES",
+         offset: 0,
+-        len: 166,
++        len: 167,
+         kind: Kind::Group,
+         views: &[],
+         line: 32,
+@@ -116,42 +116,50 @@ pub const SPECS: [Spec; 16] = [
+         line: 51,
+     },
+     Spec {
+-        name: "WS-AUTH-AMT",
++        name: "WS-FRAUD-BEFORE",
+         offset: 138,
++        len: 1,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 52,
++    },
++    Spec {
++        name: "WS-AUTH-AMT",
++        offset: 139,
+         len: 12,
+         kind: Kind::Edited("-ZZZZZZZ9.99"),
+         views: &[],
+-        line: 52,
++        line: 53,
+     },
+     Spec {
+         name: "WS-AUTH-DATE",
+-        offset: 150,
++        offset: 151,
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 53,
++        line: 54,
+     },
+     Spec {
+         name: "WS-AUTH-TIME",
+-        offset: 158,
++        offset: 159,
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 54,
++        line: 55,
+     },
+ ];
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-VARIABLES",
+-    len: 166,
++    len: 167,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32`), 166 bytes.
++/// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32`), 167 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsVariables {
+-    bytes: [u8; 166],
++    bytes: [u8; 167],
+ }
+ 
+ impl Default for WsVariables {
+@@ -161,11 +169,11 @@ impl Default for WsVariables {
+ }
+ 
+ impl WsVariables {
+-    pub const LEN: usize = 166;
++    pub const LEN: usize = 167;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 166] }
++        Self { bytes: [b' '; 167] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -204,6 +212,7 @@ impl WsVariables {
+         cobol_record::initialize(&mut self.bytes, &SPECS[13]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[14]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[15]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[16]);
+     }
+ 
+     /// `WS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32`).
+@@ -354,45 +363,55 @@ impl WsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[12], value)
+     }
+ 
+-    /// `WS-AUTH-AMT` PIC -ZZZZZZZ9.99 (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:52`).
+-    pub fn ws_auth_amt(&self) -> &[u8] {
++    /// `WS-FRAUD-BEFORE` PIC X(1) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:52`).
++    pub fn ws_fraud_before(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[13])
+     }
+ 
++    /// `MOVE value TO WS-FRAUD-BEFORE`.
++    pub fn set_ws_fraud_before(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[13], value)
++    }
++
++    /// `WS-AUTH-AMT` PIC -ZZZZZZZ9.99 (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:53`).
++    pub fn ws_auth_amt(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[14])
++    }
++
+     /// `MOVE value TO WS-AUTH-AMT`.
+     pub fn set_ws_auth_amt(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[13], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[14], value)
+     }
+ 
+     /// `MOVE source TO WS-AUTH-AMT` from a numeric DISPLAY item: its digits
+     /// edited as cobc edits them; `source` is left as the MOVE leaves
+     /// it.
+     pub fn move_ws_auth_amt(&mut self, source: &mut Stored) {
+-        cobol_record::move_edited(&mut self.bytes, &SPECS[13], source)
++        cobol_record::move_edited(&mut self.bytes, &SPECS[14], source)
+     }
+ 
+     /// `MOVE value TO WS-AUTH-AMT` from a numeric item of any usage, edited.
+     pub fn edit_ws_auth_amt(&mut self, value: &Field) {
+-        cobol_record::edit(&mut self.bytes, &SPECS[13], value)
++        cobol_record::edit(&mut self.bytes, &SPECS[14], value)
+     }
+ 
+-    /// `WS-AUTH-DATE` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:53`).
++    /// `WS-AUTH-DATE` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:54`).
+     pub fn ws_auth_date(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[14])
++        cobol_record::bytes(&self.bytes, &SPECS[15])
+     }
+ 
+     /// `MOVE value TO WS-AUTH-DATE`.
+     pub fn set_ws_auth_date(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[14], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[15], value)
+     }
+ 
+-    /// `WS-AUTH-TIME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:54`).
++    /// `WS-AUTH-TIME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:55`).
+     pub fn ws_auth_time(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[15])
++        cobol_record::bytes(&self.bytes, &SPECS[16])
+     }
+ 
+     /// `MOVE value TO WS-AUTH-TIME`.
+     pub fn set_ws_auth_time(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[15], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[16], value)
+     }
+ }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index 0b9e61c..ccb463b 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -10,13 +10,13 @@ use super::records::*;
+ 
+ #[derive(Clone, Debug)]
+ pub struct Storage {
+-    /// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32`, WORKING-STORAGE), 166 bytes.
++    /// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:32`, WORKING-STORAGE), 167 bytes.
+     pub ws_variables: ws_variables::WsVariables,
+-    /// `01 WS-TABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:56`, WORKING-STORAGE), 200 bytes.
++    /// `01 WS-TABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:57`, WORKING-STORAGE), 200 bytes.
+     pub ws_tables: ws_tables::WsTables,
+-    /// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:75`, WORKING-STORAGE), 13 bytes.
++    /// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:76`, WORKING-STORAGE), 13 bytes.
+     pub ws_ims_variables: ws_ims_variables::WsImsVariables,
+-    /// `01 WS-FRAUD-DATA` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:93`, WORKING-STORAGE), 272 bytes.
++    /// `01 WS-FRAUD-DATA` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:94`, WORKING-STORAGE), 272 bytes.
+     pub ws_fraud_data: ws_fraud_data::WsFraudData,
+     /// `01 CARDDEMO-COMMAREA` (`cpy/COCOM01Y.cpy:19`, WORKING-STORAGE), 480 bytes.
+     pub carddemo_commarea: carddemo_commarea::CarddemoCommarea,
+@@ -30,9 +30,9 @@ pub struct Storage {
+     pub ccda_common_messages: ccda_common_messages::CcdaCommonMessages,
+     /// `01 ABEND-DATA` (`cpy/CSMSG02Y.cpy:21`, WORKING-STORAGE), 134 bytes.
+     pub abend_data: abend_data::AbendData,
+-    /// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:141`, WORKING-STORAGE), 100 bytes.
++    /// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:142`, WORKING-STORAGE), 100 bytes.
+     pub pending_auth_summary: pending_auth_summary::PendingAuthSummary,
+-    /// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:145`, WORKING-STORAGE), 200 bytes.
++    /// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl:146`, WORKING-STORAGE), 200 bytes.
+     pub pending_auth_details: pending_auth_details::PendingAuthDetails,
+ }
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 2caa0f5..df8db99 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -16,17 +16,8 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - PF5 marks whatever record the program holds. If the authorization is not
+-//!   there any more, it is an empty one: COPAUS2C puts that in Db2, and only
+-//!   the REPL that follows fails;
+-//! - after a LINK that did not mark it, the screen shows the mark all the same;
+-//! - an authorization that is not found shows as one: blanks, zeros, and
+-//!   `0.00` declined with `9999-ERROR`. No message says so;
+-//! - PF8 on an authorization that is gone shows the first one of its account:
+-//!   the GNP that did not find it stays on the account. If there is none,
+-//!   `Already at the last Authorization...` on the screen as it was;
+-//! - a DL/I call after an error the program puts on the screen still
+-//!   happens: without a PSB it ends the task, abend DHTH;
++//! - an authorization that is not there any more is `Authorization not
++//!   found...`, whatever the key;
+ //! - a key it does not know reads the authorization again, and says that the
+ //!   key is not valid over what the read said.
+ 
+@@ -105,6 +96,25 @@ impl Program<'_> {
+     }
+ 
+     /// What a GU or GNP says of the authorizations left.
++    /// ERR-FLG-OFF.
++    fn well(&self) -> bool {
++        self.s.ws_variables.ws_err_flg() == b"N"
++    }
++
++    /// AUTHS-NOT-EOF AND ERR-FLG-OFF.
++    fn there(&self) -> bool {
++        self.s.ws_variables.ws_auths_eof() == b"N" && self.well()
++    }
++
++    /// The PSB, and with it the authorization.
++    fn schedule_and_read(&mut self) -> Result<(), Leave> {
++        self.schedule_psb()?;
++        if self.well() {
++            self.read_auth_record()?;
++        }
++        Ok(())
++    }
++
+     fn read(&mut self, status: Status, error: &[u8]) -> Result<(), Leave> {
+         match &self.returned(status) {
+             b"  " | b"FW" => self.s.ws_variables.set_ws_auths_eof(b"N"),
+@@ -247,7 +257,10 @@ impl Program<'_> {
+     ///               MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID
+     ///               MOVE CDEMO-CPVD-PAU-SELECTED
+     ///                                             TO WS-AUTH-KEY
+-    ///               PERFORM READ-AUTH-RECORD
++    ///               PERFORM SCHEDULE-PSB
++    ///               IF ERR-FLG-OFF
++    ///                  PERFORM READ-AUTH-RECORD
++    ///               END-IF
+     ///
+     ///               IF IMS-PSB-SCHD
+     ///                  SET IMS-PSB-NOT-SCHD      TO TRUE
+@@ -267,7 +280,7 @@ impl Program<'_> {
+         let account = c.cdemo_acct_id_stored().bytes;
+         if account.iter().all(u8::is_ascii_digit) && !blank(c.cdemo_cpvd_pau_selected()) {
+             self.select();
+-            self.read_auth_record()?;
++            self.schedule_and_read()?;
+             self.release_psb()?;
+         } else {
+             self.s.ws_variables.set_ws_err_flg(b"Y");
+@@ -282,8 +295,25 @@ impl Program<'_> {
+     ///            MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID
+     ///            MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY
+     ///
+-    ///            PERFORM READ-AUTH-RECORD
++    ///            PERFORM SCHEDULE-PSB
++    ///            IF ERR-FLG-OFF
++    ///               PERFORM READ-AUTH-RECORD
++    ///            END-IF
++    ///
++    ///            IF AUTHS-NOT-EOF AND ERR-FLG-OFF
++    ///               PERFORM CHANGE-FRAUD-MARK
++    ///            ELSE
++    ///               IF IMS-PSB-SCHD
++    ///                  SET IMS-PSB-NOT-SCHD      TO TRUE
++    ///                  PERFORM TAKE-SYNCPOINT
++    ///               END-IF
++    ///               SET SEND-ERASE-NO            TO TRUE
++    ///            END-IF
++    ///            .
++    ///
++    ///        CHANGE-FRAUD-MARK.
+     ///
++    ///            MOVE PA-AUTH-FRAUD            TO WS-FRAUD-BEFORE
+     ///            IF PA-FRAUD-CONFIRMED
+     ///               SET PA-FRAUD-REMOVED          TO TRUE
+     ///               SET WS-REMOVE-FRAUD           TO TRUE
+@@ -307,9 +337,13 @@ impl Program<'_> {
+     ///               ELSE
+     ///                  MOVE WS-FRD-ACT-MSG     TO WS-MESSAGE
+     ///                  PERFORM ROLL-BACK
++    ///                  MOVE WS-FRAUD-BEFORE    TO PA-AUTH-FRAUD
+     ///               END-IF
+     ///            ELSE
++    ///               MOVE 'Fraud mark not saved: COPAUS2C did not run...'
++    ///                                          TO WS-MESSAGE
+     ///               PERFORM ROLL-BACK
++    ///               MOVE WS-FRAUD-BEFORE       TO PA-AUTH-FRAUD
+     ///            END-IF
+     ///
+     ///            MOVE PA-AUTHORIZATION-KEY     TO CDEMO-CPVD-PAU-SELECTED
+@@ -318,7 +352,18 @@ impl Program<'_> {
+     /// ```
+     fn mark_auth_fraud(&mut self) -> Result<(), Leave> {
+         self.select();
+-        self.read_auth_record()?;
++        self.schedule_and_read()?;
++        if self.there() {
++            return self.change_fraud_mark();
++        }
++        self.release_psb()?;
++        self.s.ws_variables.set_ws_send_erase_flg(b"N");
++        Ok(())
++    }
++
++    /// `CHANGE-FRAUD-MARK`: the rest of what `MARK-AUTH-FRAUD` did.
++    fn change_fraud_mark(&mut self) -> Result<(), Leave> {
++        let before = self.s.pending_auth_details.pa_auth_fraud().to_vec();
+         let (confirmed, _) = self.fraud();
+         let mark = if confirmed { b"R" } else { b"F" };
+         let d = &mut self.s.pending_auth_details;
+@@ -332,12 +377,15 @@ impl Program<'_> {
+         let program = self.s.ws_variables.ws_pgm_auth_fraud();
+         let resp = self.cics.link(program, f.as_bytes_mut())?;
+         if resp != resp::NORMAL {
++            self.message(b"Fraud mark not saved: COPAUS2C did not run...");
+             self.roll_back()?;
++            self.s.pending_auth_details.set_pa_auth_fraud(&before);
+         } else if f.ws_frd_update_status() == b"S" {
+             self.update_auth_details()?;
+         } else {
+             self.s.ws_variables.set_ws_message(f.ws_frd_act_msg());
+             self.roll_back()?;
++            self.s.pending_auth_details.set_pa_auth_fraud(&before);
+         }
+         let key = self.s.pending_auth_details.pa_authorization_key();
+         self.s.carddemo_commarea.set_cdemo_cpvd_pau_selected(key);
+@@ -352,8 +400,17 @@ impl Program<'_> {
+     ///            MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID
+     ///            MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY
+     ///
+-    ///            PERFORM READ-AUTH-RECORD
+-    ///            PERFORM READ-NEXT-AUTH-RECORD
++    ///            PERFORM SCHEDULE-PSB
++    ///            IF ERR-FLG-OFF
++    ///               PERFORM READ-AUTH-RECORD
++    ///            END-IF
++    ///            IF AUTHS-NOT-EOF AND ERR-FLG-OFF
++    ///               PERFORM READ-NEXT-AUTH-RECORD
++    ///               IF AUTHS-EOF
++    ///                  MOVE 'Already at the last Authorization...'
++    ///                                          TO WS-MESSAGE
++    ///               END-IF
++    ///            END-IF
+     ///
+     ///            IF IMS-PSB-SCHD
+     ///               SET IMS-PSB-NOT-SCHD      TO TRUE
+@@ -362,8 +419,6 @@ impl Program<'_> {
+     ///
+     ///            IF AUTHS-EOF
+     ///               SET SEND-ERASE-NO          TO TRUE
+-    ///               MOVE 'Already at the last Authorization...'
+-    ///                                          TO WS-MESSAGE
+     ///            ELSE
+     ///               MOVE PA-AUTHORIZATION-KEY  TO CDEMO-CPVD-PAU-SELECTED
+     ///               PERFORM POPULATE-AUTH-DETAILS
+@@ -372,12 +427,16 @@ impl Program<'_> {
+     /// ```
+     fn process_pf8_key(&mut self) -> Result<(), Leave> {
+         self.select();
+-        self.read_auth_record()?;
+-        self.read_next_auth_record()?;
++        self.schedule_and_read()?;
++        if self.there() {
++            self.read_next_auth_record()?;
++            if self.s.ws_variables.ws_auths_eof() == b"Y" {
++                self.message(b"Already at the last Authorization...");
++            }
++        }
+         self.release_psb()?;
+         if self.s.ws_variables.ws_auths_eof() == b"Y" {
+             self.s.ws_variables.set_ws_send_erase_flg(b"N");
+-            self.message(b"Already at the last Authorization...");
+             return Ok(());
+         }
+         let key = self.s.pending_auth_details.pa_authorization_key();
+@@ -391,7 +450,7 @@ impl Program<'_> {
+     ///        POPULATE-AUTH-DETAILS.
+     ///
+     ///
+-    ///            IF ERR-FLG-OFF
++    ///            IF ERR-FLG-OFF AND AUTHS-NOT-EOF
+     ///                MOVE PA-CARD-NUM               TO CARDNUMO
+     ///
+     ///                MOVE PA-AUTH-ORIG-DATE(1:2)    TO WS-CURDATE-YY
+@@ -458,7 +517,7 @@ impl Program<'_> {
+     ///            .
+     /// ```
+     fn populate_auth_details(&mut self) -> Result<(), Leave> {
+-        if self.s.ws_variables.ws_err_flg() != b"N" {
++        if !self.there() {
+             return Ok(());
+         }
+         let (confirmed, removed) = self.fraud();
+@@ -659,9 +718,6 @@ impl Program<'_> {
+     /// ```text
+     ///        READ-AUTH-RECORD.
+     ///
+-    ///            PERFORM SCHEDULE-PSB
+-    ///
+-    ///
+     ///            MOVE WS-ACCT-ID                TO PA-ACCT-ID
+     ///            MOVE WS-AUTH-KEY               TO PA-AUTHORIZATION-KEY
+     ///
+@@ -690,7 +746,7 @@ impl Program<'_> {
+     ///                   PERFORM SEND-AUTHVIEW-SCREEN
+     ///            END-EVALUATE
+     ///
+-    ///            IF AUTHS-NOT-EOF
++    ///            IF AUTHS-NOT-EOF AND ERR-FLG-OFF
+     ///               EXEC DLI GNP USING PCB(PAUT-PCB-NUM)
+     ///                   SEGMENT (PAUTDTL1)
+     ///                   INTO (PENDING-AUTH-DETAILS)
+@@ -717,10 +773,13 @@ impl Program<'_> {
+     ///               END-EVALUATE
+     ///            END-IF
+     ///
++    ///            IF AUTHS-EOF
++    ///               MOVE 'Authorization not found...' TO WS-MESSAGE
++    ///            END-IF
++    ///
+     ///            .
+     /// ```
+     fn read_auth_record(&mut self) -> Result<(), Leave> {
+-        self.schedule_psb()?;
+         let account = self.s.ws_variables.ws_acct_id_stored().packed(6);
+         let key = self.s.ws_variables.ws_auth_key().to_vec();
+         self.s.pending_auth_details.set_pa_authorization_key(&key);
+@@ -729,12 +788,15 @@ impl Program<'_> {
+         let path = Ssa::of("PAUTSUM0", &account);
+         let status = self.cics.dli("GU", 1, &[path], p.as_bytes_mut())?;
+         self.read(status, b" System error while reading Auth Summary: Code:")?;
+-        if self.s.ws_variables.ws_auths_eof() == b"N" {
++        if self.there() {
+             let path = Ssa::of("PAUTDTL1", &key);
+             let into = self.s.pending_auth_details.as_bytes_mut();
+             let status = self.cics.dli("GNP", 1, &[path], into)?;
+             self.read(status, b" System error while reading Auth Details: Code:")?;
+         }
++        if self.s.ws_variables.ws_auths_eof() == b"Y" {
++            self.message(b"Authorization not found...");
++        }
+         Ok(())
+     }
+ 

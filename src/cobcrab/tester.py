@@ -167,15 +167,24 @@ def with_outcome(g: dict[str, Any], out: cics.Outcome) -> dict[str, Any]:
     }
 
 
-def judged(b: cics.Build, found: list[dict], work: Path) -> list[dict]:
-    """Those the original runs to the end, twice the same."""
+def judged(
+    b: cics.Build, found: list[dict], work: Path, cut: list[str] | None = None
+) -> list[dict]:
+    """Those the original runs to the end, twice the same. ``cut`` gets the names
+    of those it does not end: it crashes, or goes on for ever."""
 
     def one(job: tuple[int, dict]) -> dict | None:
         n, g = job
         try:
             first, again = (run_original(b, g, work / f"{n:04d}-{k}") for k in range(2))
-        except (subprocess.TimeoutExpired, ValueError):
+        except subprocess.TimeoutExpired:
+            if cut is not None:
+                cut.append(g["name"])
             return None
+        except ValueError:
+            return None
+        if cut is not None and first.exit_code and again.exit_code:
+            cut.append(g["name"])
         same = with_outcome(g, first) == with_outcome(g, again)
         return with_outcome(g, first) if same and first.exit_code == 0 else None
 

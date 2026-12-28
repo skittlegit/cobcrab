@@ -1,0 +1,2229 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index fb31af5..2ade56c 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -63,35 +63,40 @@ ACCEPTs from SYSIN: PRM-INFO. libcob reads a line of standard input per ACCEPT a
+ 
+ | Record | Where | Section | Bytes | Rust |
+ | --- | --- | --- | --- | --- |
+-| WS-VARIABLES | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41 | WORKING-STORAGE | 93 | `s.ws_variables` |
+-| WS-IMS-VARIABLES | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:79 | WORKING-STORAGE | 13 | `s.ws_ims_variables` |
+-| PRM-INFO | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:98 | WORKING-STORAGE | 17 | `s.prm_info` |
+-| PENDING-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:116 | WORKING-STORAGE | 100 | `s.pending_auth_summary` |
+-| PENDING-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:120 | WORKING-STORAGE | 200 | `s.pending_auth_details` |
+-| IO-PCB-MASK | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:128 | LINKAGE | 1 | `s.io_pcb_mask` |
+-| PGM-PCB-MASK | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:129 | LINKAGE | 1 | `s.pgm_pcb_mask` |
++| WS-VARIABLES | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41 | WORKING-STORAGE | 127 | `s.ws_variables` |
++| WS-IMS-VARIABLES | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:96 | WORKING-STORAGE | 13 | `s.ws_ims_variables` |
++| PRM-INFO | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:115 | WORKING-STORAGE | 17 | `s.prm_info` |
++| PENDING-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:133 | WORKING-STORAGE | 100 | `s.pending_auth_summary` |
++| WS-SUMMARY-HELD | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:137 | WORKING-STORAGE | 100 | `s.ws_summary_held` |
++| PENDING-AUTH-DETAILS | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:140 | WORKING-STORAGE | 200 | `s.pending_auth_details` |
++| IO-PCB-MASK | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:148 | LINKAGE | 1 | `s.io_pcb_mask` |
++| PGM-PCB-MASK | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:149 | LINKAGE | 1 | `s.pgm_pcb_mask` |
+ 
+ ## Paragraphs
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| MAIN-PARA | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:136-182 | `main_para` |
+-| 1000-INITIALIZE | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:183-211 | `p1000_initialize` |
+-| 1000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:212-215 | `p1000_exit` |
+-| 2000-FIND-NEXT-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:216-242 | `p2000_find_next_auth_summary` |
+-| 2000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:243-247 | `p2000_exit` |
+-| 3000-FIND-NEXT-AUTH-DTL | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:248-272 | `p3000_find_next_auth_dtl` |
+-| 3000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:273-276 | `p3000_exit` |
+-| 4000-CHECK-IF-EXPIRED | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:277-298 | `p4000_check_if_expired` |
+-| 4000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:299-302 | `p4000_exit` |
+-| 5000-DELETE-AUTH-DTL | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:303-323 | `p5000_delete_auth_dtl` |
+-| 5000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:324-327 | `p5000_exit` |
+-| 6000-DELETE-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:328-347 | `p6000_delete_auth_summary` |
+-| 6000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:348-351 | `p6000_exit` |
+-| 9000-TAKE-CHECKPOINT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:352-372 | `p9000_take_checkpoint` |
+-| 9000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:373-376 | `p9000_exit` |
+-| 9999-ABEND | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:377-384 | `p9999_abend` |
+-| 9999-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:385-386 | `p9999_exit` |
++| MAIN-PARA | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:156-209 | `main_para` |
++| 1000-INITIALIZE | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:210-245 | `p1000_initialize` |
++| 1000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:246-249 | `p1000_exit` |
++| 2000-FIND-NEXT-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:250-286 | `p2000_find_next_auth_summary` |
++| 2000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:287-291 | `p2000_exit` |
++| 3000-FIND-NEXT-AUTH-DTL | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:292-316 | `p3000_find_next_auth_dtl` |
++| 3000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:317-320 | `p3000_exit` |
++| 4000-CHECK-IF-EXPIRED | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:321-346 | `p4000_check_if_expired` |
++| 4000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:347-350 | `p4000_exit` |
++| 4500-COUNT-DAYS | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:351-361 | `p4500_count_days` |
++| 4500-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:362-365 | `p4500_exit` |
++| 5000-DELETE-AUTH-DTL | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:366-386 | `p5000_delete_auth_dtl` |
++| 5000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:387-390 | `p5000_exit` |
++| 6000-DELETE-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:391-422 | `p6000_delete_auth_summary` |
++| 6000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:423-426 | `p6000_exit` |
++| 6500-REPLACE-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:427-448 | `p6500_replace_auth_summary` |
++| 6500-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:449-452 | `p6500_exit` |
++| 9000-TAKE-CHECKPOINT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:453-475 | `p9000_take_checkpoint` |
++| 9000-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:476-479 | `p9000_exit` |
++| 9999-ABEND | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:480-490 | `p9999_abend` |
++| 9999-EXIT | app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:491-492 | `p9999_exit` |
+ 
+ ## Commands
+ 
+@@ -117,15 +122,21 @@ BMP region with the PSB PSBPAUTB. Its PCBs, by number:
+   LINKAGE record of PCB `n`; an ISRT to a GSAM PCB has no SSA (`None`).
+   Fill each mask with `self.ims.pcb(n, mask)` before the first statement.
+ - `EXEC DLI` is `self.ims.command(name, n, &[path], area)?`, `path` a
+-  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE.
+-  It returns DIBSTAT. CHKP has PCB 0, no path and no area.
++  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE
++  (`Ssa::past` where it says `>`).
++  It returns DIBSTAT. CHKP and ROLB have PCB 0, no path and no area.
+ - `Err(code)` is an abend: `Stop::Abend(code)`. The model has backed out.
+ - The database is written when `Program` is dropped, whatever RETURN-CODE is.
+ 
+ | Command | Options |
+ | --- | --- |
++| GU | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `INTO=@2`, `PAST=@4` |
+ | GN | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `INTO=@2` |
+ | GNP | `PCB=@0`, `SEGMENT='PAUTDTL1'`, `INTO=@2` |
+ | DLET | `PCB=@0`, `SEGMENT='PAUTDTL1'`, `FROM=@2` |
++| GU | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `INTO=@2`, `WHERE=@4` |
+ | DLET | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `FROM=@2` |
++| GU | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `INTO=@2`, `WHERE=@4` |
++| REPL | `PCB=@0`, `SEGMENT='PAUTSUM0'`, `FROM=@2` |
+ | CHKP | `ID=@0` |
++| ROLB |  |
+diff --git a/src/generated/images/ws_summary_held.bin b/src/generated/images/ws_summary_held.bin
+new file mode 100644
+index 0000000000000000000000000000000000000000..eeb576070df6ab6d3f9dfdf278414e6c3f3ca6b7
+GIT binary patch
+literal 100
+LcmZQzpgjNp0Av6G
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/generated/images/ws_variables.bin b/src/generated/images/ws_variables.bin
+index 48f30118d03795d888edbf877f8dd6fdd36464bf..9ab918dd13f61ba0964a74254e9e4d5384404886 100644
+GIT binary patch
+delta 35
+hcma#8pP)HWffI&UCTeQ%`}z4P06~ziql*C$006D-2)F<M
+
+delta 20
+Ycmb=AouE0<LxV>F2!ebaT?~K#06cjG2LJ#7
+
+diff --git a/src/generated/records/io_pcb_mask.rs b/src/generated/records/io_pcb_mask.rs
+index 39814ad..372e8b7 100644
+--- a/src/generated/records/io_pcb_mask.rs
++++ b/src/generated/records/io_pcb_mask.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 1,
+     kind: Kind::Alnum,
+     views: &[],
+-    line: 128,
++    line: 148,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 IO-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:128`), 1 bytes.
++/// `01 IO-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:148`), 1 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct IoPcbMask {
+     bytes: [u8; 1],
+@@ -67,7 +67,7 @@ impl IoPcbMask {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `IO-PCB-MASK` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:128`).
++    /// `IO-PCB-MASK` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:148`).
+     pub fn io_pcb_mask(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/mod.rs b/src/generated/records/mod.rs
+index 4b0b09e..516338b 100644
+--- a/src/generated/records/mod.rs
++++ b/src/generated/records/mod.rs
+@@ -6,4 +6,5 @@ pub mod pending_auth_summary;
+ pub mod pgm_pcb_mask;
+ pub mod prm_info;
+ pub mod ws_ims_variables;
++pub mod ws_summary_held;
+ pub mod ws_variables;
+diff --git a/src/generated/records/pending_auth_details.rs b/src/generated/records/pending_auth_details.rs
+index b553ddf..08a9276 100644
+--- a/src/generated/records/pending_auth_details.rs
++++ b/src/generated/records/pending_auth_details.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 30] = [
+         len: 200,
+         kind: Kind::Group,
+         views: &[],
+-        line: 120,
++        line: 140,
+     },
+     Spec {
+         name: "PA-AUTHORIZATION-KEY",
+@@ -260,7 +260,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:120`), 200 bytes.
++/// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:140`), 200 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PendingAuthDetails {
+     bytes: [u8; 200],
+@@ -330,7 +330,7 @@ impl PendingAuthDetails {
+         cobol_record::initialize(&mut self.bytes, &SPECS[28]);
+     }
+ 
+-    /// `PENDING-AUTH-DETAILS` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:120`).
++    /// `PENDING-AUTH-DETAILS` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:140`).
+     pub fn pending_auth_details(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/pending_auth_summary.rs b/src/generated/records/pending_auth_summary.rs
+index f8671fc..0994fa4 100644
+--- a/src/generated/records/pending_auth_summary.rs
++++ b/src/generated/records/pending_auth_summary.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 18] = [
+         len: 100,
+         kind: Kind::Group,
+         views: &[],
+-        line: 116,
++        line: 133,
+     },
+     Spec {
+         name: "PA-ACCT-ID",
+@@ -164,7 +164,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:116`), 100 bytes.
++/// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:133`), 100 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PendingAuthSummary {
+     bytes: [u8; 100],
+@@ -223,7 +223,7 @@ impl PendingAuthSummary {
+         cobol_record::initialize(&mut self.bytes, &SPECS[16]);
+     }
+ 
+-    /// `PENDING-AUTH-SUMMARY` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:116`).
++    /// `PENDING-AUTH-SUMMARY` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:133`).
+     pub fn pending_auth_summary(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/pgm_pcb_mask.rs b/src/generated/records/pgm_pcb_mask.rs
+index ec5884c..6e5092f 100644
+--- a/src/generated/records/pgm_pcb_mask.rs
++++ b/src/generated/records/pgm_pcb_mask.rs
+@@ -13,7 +13,7 @@ pub const SPECS: [Spec; 1] = [Spec {
+     len: 1,
+     kind: Kind::Alnum,
+     views: &[],
+-    line: 129,
++    line: 149,
+ }];
+ 
+ pub static LAYOUT: Layout = Layout {
+@@ -23,7 +23,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PGM-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:129`), 1 bytes.
++/// `01 PGM-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:149`), 1 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PgmPcbMask {
+     bytes: [u8; 1],
+@@ -67,7 +67,7 @@ impl PgmPcbMask {
+         cobol_record::initialize(&mut self.bytes, &SPECS[0]);
+     }
+ 
+-    /// `PGM-PCB-MASK` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:129`).
++    /// `PGM-PCB-MASK` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:149`).
+     pub fn pgm_pcb_mask(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+diff --git a/src/generated/records/prm_info.rs b/src/generated/records/prm_info.rs
+index 4d11a95..0141880 100644
+--- a/src/generated/records/prm_info.rs
++++ b/src/generated/records/prm_info.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 17,
+         kind: Kind::Group,
+         views: &[],
+-        line: 98,
++        line: 115,
+     },
+     Spec {
+         name: "P-EXPIRY-DAYS",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(2, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 99,
++        line: 116,
+     },
+     Spec {
+         name: "FILLER",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 100,
++        line: 117,
+     },
+     Spec {
+         name: "P-CHKP-FREQ",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 5,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 101,
++        line: 118,
+     },
+     Spec {
+         name: "FILLER",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 102,
++        line: 119,
+     },
+     Spec {
+         name: "P-CHKP-DIS-FREQ",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 5,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 103,
++        line: 120,
+     },
+     Spec {
+         name: "FILLER",
+@@ -65,7 +65,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 104,
++        line: 121,
+     },
+     Spec {
+         name: "P-DEBUG-FLAG",
+@@ -73,7 +73,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 105,
++        line: 122,
+     },
+     Spec {
+         name: "FILLER",
+@@ -81,7 +81,7 @@ pub const SPECS: [Spec; 9] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 108,
++        line: 125,
+     },
+ ];
+ 
+@@ -92,7 +92,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 PRM-INFO` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:98`), 17 bytes.
++/// `01 PRM-INFO` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:115`), 17 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct PrmInfo {
+     bytes: [u8; 17],
+@@ -139,7 +139,7 @@ impl PrmInfo {
+         cobol_record::initialize(&mut self.bytes, &SPECS[7]);
+     }
+ 
+-    /// `PRM-INFO` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:98`).
++    /// `PRM-INFO` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:115`).
+     pub fn prm_info(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -149,7 +149,7 @@ impl PrmInfo {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `P-EXPIRY-DAYS` PIC 9(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:99`).
++    /// `P-EXPIRY-DAYS` PIC 9(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:116`).
+     pub fn p_expiry_days(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[1])
+     }
+@@ -177,7 +177,7 @@ impl PrmInfo {
+         cobol_record::set_stored(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `P-CHKP-FREQ` PIC X(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:101`).
++    /// `P-CHKP-FREQ` PIC X(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:118`).
+     pub fn p_chkp_freq(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[3])
+     }
+@@ -187,7 +187,7 @@ impl PrmInfo {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `P-CHKP-DIS-FREQ` PIC X(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:103`).
++    /// `P-CHKP-DIS-FREQ` PIC X(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:120`).
+     pub fn p_chkp_dis_freq(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[5])
+     }
+@@ -197,7 +197,7 @@ impl PrmInfo {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[5], value)
+     }
+ 
+-    /// `P-DEBUG-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:105`).
++    /// `P-DEBUG-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:122`).
+     pub fn p_debug_flag(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[7])
+     }
+diff --git a/src/generated/records/ws_ims_variables.rs b/src/generated/records/ws_ims_variables.rs
+index 0f2e7da..d5e9fa5 100644
+--- a/src/generated/records/ws_ims_variables.rs
++++ b/src/generated/records/ws_ims_variables.rs
+@@ -17,7 +17,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 13,
+         kind: Kind::Group,
+         views: &[],
+-        line: 79,
++        line: 96,
+     },
+     Spec {
+         name: "PSB-NAME",
+@@ -25,7 +25,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 8,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 80,
++        line: 97,
+     },
+     Spec {
+         name: "PCB-OFFSET",
+@@ -33,7 +33,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Group,
+         views: &[],
+-        line: 81,
++        line: 98,
+     },
+     Spec {
+         name: "PAUT-PCB-NUM",
+@@ -41,7 +41,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 82,
++        line: 99,
+     },
+     Spec {
+         name: "IMS-RETURN-CODE",
+@@ -49,7 +49,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 83,
++        line: 100,
+     },
+     Spec {
+         name: "WS-IMS-PSB-SCHD-FLG",
+@@ -57,7 +57,7 @@ pub const SPECS: [Spec; 6] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 93,
++        line: 110,
+     },
+ ];
+ 
+@@ -68,7 +68,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:79`), 13 bytes.
++/// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:96`), 13 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsImsVariables {
+     bytes: [u8; 13],
+@@ -115,7 +115,7 @@ impl WsImsVariables {
+         cobol_record::initialize(&mut self.bytes, &SPECS[5]);
+     }
+ 
+-    /// `WS-IMS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:79`).
++    /// `WS-IMS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:96`).
+     pub fn ws_ims_variables(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -125,7 +125,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `PSB-NAME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:80`).
++    /// `PSB-NAME` PIC X(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:97`).
+     pub fn psb_name(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -135,7 +135,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `PCB-OFFSET` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:81`).
++    /// `PCB-OFFSET` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:98`).
+     pub fn pcb_offset(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[2])
+     }
+@@ -145,7 +145,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `PAUT-PCB-NUM` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:82`).
++    /// `PAUT-PCB-NUM` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:99`).
+     pub fn paut_pcb_num(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[3])
+     }
+@@ -155,7 +155,7 @@ impl WsImsVariables {
+         cobol_record::set_numeric(&mut self.bytes, &SPECS[3], value)
+     }
+ 
+-    /// `IMS-RETURN-CODE` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:83`).
++    /// `IMS-RETURN-CODE` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:100`).
+     pub fn ims_return_code(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[4])
+     }
+@@ -165,7 +165,7 @@ impl WsImsVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[4], value)
+     }
+ 
+-    /// `WS-IMS-PSB-SCHD-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:93`).
++    /// `WS-IMS-PSB-SCHD-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:110`).
+     pub fn ws_ims_psb_schd_flg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[5])
+     }
+diff --git a/src/generated/records/ws_summary_held.rs b/src/generated/records/ws_summary_held.rs
+new file mode 100644
+index 0000000..d7ad079
+--- /dev/null
++++ b/src/generated/records/ws_summary_held.rs
+@@ -0,0 +1,79 @@
++//! `01 WS-SUMMARY-HELD` from `app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl`.
++//!
++//! Generated by `cobcrab.records`; do not edit.
++
++#![allow(dead_code)]
++
++use cobol_record::{Kind, Layout, RecordError, Spec};
++
++/// Every item occurrence, in record order.
++pub const SPECS: [Spec; 1] = [Spec {
++    name: "WS-SUMMARY-HELD",
++    offset: 0,
++    len: 100,
++    kind: Kind::Alnum,
++    views: &[],
++    line: 137,
++}];
++
++pub static LAYOUT: Layout = Layout {
++    name: "WS-SUMMARY-HELD",
++    len: 100,
++    specs: &SPECS,
++    selectors: &[],
++};
++
++/// `01 WS-SUMMARY-HELD` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:137`), 100 bytes.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct WsSummaryHeld {
++    bytes: [u8; 100],
++}
++
++impl Default for WsSummaryHeld {
++    fn default() -> Self {
++        Self::spaces()
++    }
++}
++
++impl WsSummaryHeld {
++    pub const LEN: usize = 100;
++
++    /// A record of spaces.
++    pub fn spaces() -> Self {
++        Self { bytes: [b' '; 100] }
++    }
++
++    pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
++        let bytes = bytes.try_into().map_err(|_| RecordError::Length {
++            expected: Self::LEN,
++            got: bytes.len(),
++        })?;
++        Ok(Self { bytes })
++    }
++
++    pub fn as_bytes(&self) -> &[u8] {
++        &self.bytes
++    }
++
++    /// The record area itself, e.g. for a READ into it.
++    pub fn as_bytes_mut(&mut self) -> &mut [u8] {
++        &mut self.bytes
++    }
++
++    /// `INITIALIZE WS-SUMMARY-HELD`: numeric items to zero (edited ones
++    /// to zero edited), the others to spaces; FILLER and REDEFINES
++    /// views keep their bytes.
++    pub fn initialize(&mut self) {
++        cobol_record::initialize(&mut self.bytes, &SPECS[0]);
++    }
++
++    /// `WS-SUMMARY-HELD` PIC X(100) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:137`).
++    pub fn ws_summary_held(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[0])
++    }
++
++    /// `MOVE value TO WS-SUMMARY-HELD`.
++    pub fn set_ws_summary_held(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
++    }
++}
+diff --git a/src/generated/records/ws_variables.rs b/src/generated/records/ws_variables.rs
+index d389034..023aa3e 100644
+--- a/src/generated/records/ws_variables.rs
++++ b/src/generated/records/ws_variables.rs
+@@ -10,11 +10,11 @@ use cobol_record::{Kind, Layout, RecordError, Spec, Stored};
+ const SIGN: SignStyle = SignStyle::Ebcdic;
+ 
+ /// Every item occurrence, in record order.
+-pub const SPECS: [Spec; 25] = [
++pub const SPECS: [Spec; 36] = [
+     Spec {
+         name: "WS-VARIABLES",
+         offset: 0,
+-        len: 93,
++        len: 127,
+         kind: Kind::Group,
+         views: &[],
+         line: 41,
+@@ -62,168 +62,256 @@ pub const SPECS: [Spec; 25] = [
+     Spec {
+         name: "WS-DAY-DIFF",
+         offset: 26,
++        len: 4,
++        kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        views: &[],
++        line: 47,
++    },
++    Spec {
++        name: "WS-CURRENT-DAY-NO",
++        offset: 30,
++        len: 4,
++        kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        views: &[],
++        line: 48,
++    },
++    Spec {
++        name: "WS-DAY-NO",
++        offset: 34,
++        len: 4,
++        kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        views: &[],
++        line: 49,
++    },
++    Spec {
++        name: "WS-DAY-YYDDD",
++        offset: 38,
++        len: 5,
++        kind: Kind::Numeric(Pic::new(5, 0, false, Usage::Display).with_sign_style(SIGN)),
++        views: &[],
++        line: 50,
++    },
++    Spec {
++        name: "WS-DAY-YY",
++        offset: 43,
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 47,
++        line: 51,
++    },
++    Spec {
++        name: "WS-DAY-DDD",
++        offset: 45,
++        len: 2,
++        kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        views: &[],
++        line: 52,
++    },
++    Spec {
++        name: "WS-DAY-LEAPS",
++        offset: 47,
++        len: 2,
++        kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
++        views: &[],
++        line: 53,
++    },
++    Spec {
++        name: "WS-CHKP-FREQ",
++        offset: 49,
++        len: 5,
++        kind: Kind::Numeric(Pic::new(5, 0, false, Usage::Display).with_sign_style(SIGN)),
++        views: &[],
++        line: 54,
++    },
++    Spec {
++        name: "WS-CHKP-DIS-FREQ",
++        offset: 54,
++        len: 5,
++        kind: Kind::Numeric(Pic::new(5, 0, false, Usage::Display).with_sign_style(SIGN)),
++        views: &[],
++        line: 55,
+     },
+     Spec {
+         name: "IDX",
+-        offset: 28,
++        offset: 59,
+         len: 2,
+         kind: Kind::Numeric(Pic::new(4, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 48,
++        line: 56,
+     },
+     Spec {
+         name: "WS-CURR-APP-ID",
+-        offset: 30,
++        offset: 61,
+         len: 11,
+         kind: Kind::Numeric(Pic::new(11, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 49,
++        line: 57,
+     },
+     Spec {
+         name: "WS-NO-CHKP",
+-        offset: 41,
++        offset: 72,
+         len: 8,
+         kind: Kind::Numeric(Pic::new(8, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 51,
++        line: 59,
+     },
+     Spec {
+         name: "WS-AUTH-SMRY-PROC-CNT",
+-        offset: 49,
++        offset: 80,
+         len: 8,
+         kind: Kind::Numeric(Pic::new(8, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 52,
++        line: 60,
+     },
+     Spec {
+         name: "WS-TOT-REC-WRITTEN",
+-        offset: 57,
++        offset: 88,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 53,
++        line: 61,
+     },
+     Spec {
+         name: "WS-NO-SUMRY-READ",
+-        offset: 61,
++        offset: 92,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 54,
++        line: 62,
+     },
+     Spec {
+         name: "WS-NO-SUMRY-DELETED",
+-        offset: 65,
++        offset: 96,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 55,
++        line: 63,
+     },
+     Spec {
+         name: "WS-NO-DTL-READ",
+-        offset: 69,
++        offset: 100,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 56,
++        line: 64,
+     },
+     Spec {
+         name: "WS-NO-DTL-DELETED",
+-        offset: 73,
++        offset: 104,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(8, 0, true, Usage::Comp).with_sign_style(SIGN)),
+         views: &[],
+-        line: 57,
++        line: 65,
+     },
+     Spec {
+         name: "WS-ERR-FLG",
+-        offset: 77,
++        offset: 108,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 59,
++        line: 67,
+     },
+     Spec {
+         name: "WS-END-OF-AUTHDB-FLAG",
+-        offset: 78,
++        offset: 109,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 62,
++        line: 70,
+     },
+     Spec {
+         name: "WS-MORE-AUTHS-FLAG",
+-        offset: 79,
++        offset: 110,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 65,
++        line: 73,
+     },
+     Spec {
+         name: "WS-QUALIFY-DELETE-FLAG",
+-        offset: 80,
++        offset: 111,
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 68,
++        line: 76,
++    },
++    Spec {
++        name: "WS-AUTHS-LEFT-FLAG",
++        offset: 112,
++        len: 1,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 79,
++    },
++    Spec {
++        name: "WS-SMRY-LOWERED-FLAG",
++        offset: 113,
++        len: 1,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 82,
++    },
++    Spec {
++        name: "WS-POSITION-FLAG",
++        offset: 114,
++        len: 1,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 85,
+     },
+     Spec {
+         name: "WS-INFILE-STATUS",
+-        offset: 81,
++        offset: 115,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 71,
++        line: 88,
+     },
+     Spec {
+         name: "WS-CUSTID-STATUS",
+-        offset: 83,
++        offset: 117,
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 72,
++        line: 89,
+     },
+     Spec {
+         name: "WK-CHKPT-ID",
+-        offset: 85,
++        offset: 119,
+         len: 8,
+         kind: Kind::Group,
+         views: &[],
+-        line: 75,
++        line: 92,
+     },
+     Spec {
+         name: "FILLER",
+-        offset: 85,
++        offset: 119,
+         len: 4,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 76,
++        line: 93,
+     },
+     Spec {
+         name: "WK-CHKPT-ID-CTR",
+-        offset: 89,
++        offset: 123,
+         len: 4,
+         kind: Kind::Numeric(Pic::new(4, 0, false, Usage::Display).with_sign_style(SIGN)),
+         views: &[],
+-        line: 77,
++        line: 94,
+     },
+ ];
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "WS-VARIABLES",
+-    len: 93,
++    len: 127,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41`), 93 bytes.
++/// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41`), 127 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsVariables {
+-    bytes: [u8; 93],
++    bytes: [u8; 127],
+ }
+ 
+ impl Default for WsVariables {
+@@ -233,11 +321,11 @@ impl Default for WsVariables {
+ }
+ 
+ impl WsVariables {
+-    pub const LEN: usize = 93;
++    pub const LEN: usize = 127;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 93] }
++        Self { bytes: [b' '; 127] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -282,7 +370,18 @@ impl WsVariables {
+         cobol_record::initialize(&mut self.bytes, &SPECS[19]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[20]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[21]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[22]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[23]);
+         cobol_record::initialize(&mut self.bytes, &SPECS[24]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[25]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[26]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[27]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[28]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[29]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[30]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[31]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[32]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[35]);
+     }
+ 
+     /// `WS-VARIABLES` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41`).
+@@ -399,7 +498,7 @@ impl WsVariables {
+         cobol_record::set_numeric(&mut self.bytes, &SPECS[5], value)
+     }
+ 
+-    /// `WS-DAY-DIFF` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:47`).
++    /// `WS-DAY-DIFF` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:47`).
+     pub fn ws_day_diff(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[6])
+     }
+@@ -409,245 +508,409 @@ impl WsVariables {
+         cobol_record::set_numeric(&mut self.bytes, &SPECS[6], value)
+     }
+ 
+-    /// `IDX` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:48`).
+-    pub fn idx(&self) -> Result<Field, RecordError> {
++    /// `WS-CURRENT-DAY-NO` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:48`).
++    pub fn ws_current_day_no(&self) -> Result<Field, RecordError> {
+         cobol_record::numeric(&self.bytes, &SPECS[7])
+     }
+ 
++    /// `MOVE value TO WS-CURRENT-DAY-NO`.
++    pub fn set_ws_current_day_no(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[7], value)
++    }
++
++    /// `WS-DAY-NO` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:49`).
++    pub fn ws_day_no(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[8])
++    }
++
++    /// `MOVE value TO WS-DAY-NO`.
++    pub fn set_ws_day_no(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[8], value)
++    }
++
++    /// `WS-DAY-YYDDD` PIC 9(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:50`).
++    pub fn ws_day_yyddd(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[9])
++    }
++
++    /// `MOVE value TO WS-DAY-YYDDD`.
++    pub fn set_ws_day_yyddd(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[9], value)
++    }
++
++    /// `WS-DAY-YYDDD` as stored, whatever its bytes hold: the source of a
++    /// MOVE to another DISPLAY item (`move_...`).
++    pub fn ws_day_yyddd_stored(&self) -> Stored {
++        cobol_record::stored(&self.bytes, &SPECS[9])
++    }
++
++    /// `MOVE source TO WS-DAY-YYDDD`, byte for byte as cobc does it between
++    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
++    /// source's sign byte rewritten), to put back with `set_..._stored`.
++    pub fn move_ws_day_yyddd(&mut self, source: &mut Stored) {
++        cobol_record::move_stored(&mut self.bytes, &SPECS[9], source)
++    }
++
++    /// Put `WS-DAY-YYDDD`'s bytes back as a MOVE left them.
++    pub fn set_ws_day_yyddd_stored(&mut self, value: &Stored) {
++        cobol_record::set_stored(&mut self.bytes, &SPECS[9], value)
++    }
++
++    /// `WS-DAY-YY` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:51`).
++    pub fn ws_day_yy(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[10])
++    }
++
++    /// `MOVE value TO WS-DAY-YY`.
++    pub fn set_ws_day_yy(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[10], value)
++    }
++
++    /// `WS-DAY-DDD` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:52`).
++    pub fn ws_day_ddd(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[11])
++    }
++
++    /// `MOVE value TO WS-DAY-DDD`.
++    pub fn set_ws_day_ddd(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[11], value)
++    }
++
++    /// `WS-DAY-LEAPS` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:53`).
++    pub fn ws_day_leaps(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[12])
++    }
++
++    /// `MOVE value TO WS-DAY-LEAPS`.
++    pub fn set_ws_day_leaps(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[12], value)
++    }
++
++    /// `WS-CHKP-FREQ` PIC 9(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:54`).
++    pub fn ws_chkp_freq(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[13])
++    }
++
++    /// `MOVE value TO WS-CHKP-FREQ`.
++    pub fn set_ws_chkp_freq(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[13], value)
++    }
++
++    /// `WS-CHKP-FREQ` as stored, whatever its bytes hold: the source of a
++    /// MOVE to another DISPLAY item (`move_...`).
++    pub fn ws_chkp_freq_stored(&self) -> Stored {
++        cobol_record::stored(&self.bytes, &SPECS[13])
++    }
++
++    /// `MOVE source TO WS-CHKP-FREQ`, byte for byte as cobc does it between
++    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
++    /// source's sign byte rewritten), to put back with `set_..._stored`.
++    pub fn move_ws_chkp_freq(&mut self, source: &mut Stored) {
++        cobol_record::move_stored(&mut self.bytes, &SPECS[13], source)
++    }
++
++    /// Put `WS-CHKP-FREQ`'s bytes back as a MOVE left them.
++    pub fn set_ws_chkp_freq_stored(&mut self, value: &Stored) {
++        cobol_record::set_stored(&mut self.bytes, &SPECS[13], value)
++    }
++
++    /// `WS-CHKP-DIS-FREQ` PIC 9(5) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:55`).
++    pub fn ws_chkp_dis_freq(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[14])
++    }
++
++    /// `MOVE value TO WS-CHKP-DIS-FREQ`.
++    pub fn set_ws_chkp_dis_freq(&mut self, value: &Field) {
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[14], value)
++    }
++
++    /// `WS-CHKP-DIS-FREQ` as stored, whatever its bytes hold: the source of a
++    /// MOVE to another DISPLAY item (`move_...`).
++    pub fn ws_chkp_dis_freq_stored(&self) -> Stored {
++        cobol_record::stored(&self.bytes, &SPECS[14])
++    }
++
++    /// `MOVE source TO WS-CHKP-DIS-FREQ`, byte for byte as cobc does it between
++    /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
++    /// source's sign byte rewritten), to put back with `set_..._stored`.
++    pub fn move_ws_chkp_dis_freq(&mut self, source: &mut Stored) {
++        cobol_record::move_stored(&mut self.bytes, &SPECS[14], source)
++    }
++
++    /// Put `WS-CHKP-DIS-FREQ`'s bytes back as a MOVE left them.
++    pub fn set_ws_chkp_dis_freq_stored(&mut self, value: &Stored) {
++        cobol_record::set_stored(&mut self.bytes, &SPECS[14], value)
++    }
++
++    /// `IDX` PIC S9(4) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:56`).
++    pub fn idx(&self) -> Result<Field, RecordError> {
++        cobol_record::numeric(&self.bytes, &SPECS[15])
++    }
++
+     /// `MOVE value TO IDX`.
+     pub fn set_idx(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[7], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[15], value)
+     }
+ 
+-    /// `WS-CURR-APP-ID` PIC 9(11) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:49`).
++    /// `WS-CURR-APP-ID` PIC 9(11) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:57`).
+     pub fn ws_curr_app_id(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[8])
++        cobol_record::numeric(&self.bytes, &SPECS[16])
+     }
+ 
+     /// `MOVE value TO WS-CURR-APP-ID`.
+     pub fn set_ws_curr_app_id(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[8], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[16], value)
+     }
+ 
+     /// `WS-CURR-APP-ID` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_curr_app_id_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[8])
++        cobol_record::stored(&self.bytes, &SPECS[16])
+     }
+ 
+     /// `MOVE source TO WS-CURR-APP-ID`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_curr_app_id(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[8], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[16], source)
+     }
+ 
+     /// Put `WS-CURR-APP-ID`'s bytes back as a MOVE left them.
+     pub fn set_ws_curr_app_id_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[8], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[16], value)
+     }
+ 
+-    /// `WS-NO-CHKP` PIC 9(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:51`).
++    /// `WS-NO-CHKP` PIC 9(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:59`).
+     pub fn ws_no_chkp(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[9])
++        cobol_record::numeric(&self.bytes, &SPECS[17])
+     }
+ 
+     /// `MOVE value TO WS-NO-CHKP`.
+     pub fn set_ws_no_chkp(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[9], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[17], value)
+     }
+ 
+     /// `WS-NO-CHKP` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_no_chkp_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[9])
++        cobol_record::stored(&self.bytes, &SPECS[17])
+     }
+ 
+     /// `MOVE source TO WS-NO-CHKP`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_no_chkp(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[9], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[17], source)
+     }
+ 
+     /// Put `WS-NO-CHKP`'s bytes back as a MOVE left them.
+     pub fn set_ws_no_chkp_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[9], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[17], value)
+     }
+ 
+-    /// `WS-AUTH-SMRY-PROC-CNT` PIC 9(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:52`).
++    /// `WS-AUTH-SMRY-PROC-CNT` PIC 9(8) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:60`).
+     pub fn ws_auth_smry_proc_cnt(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[10])
++        cobol_record::numeric(&self.bytes, &SPECS[18])
+     }
+ 
+     /// `MOVE value TO WS-AUTH-SMRY-PROC-CNT`.
+     pub fn set_ws_auth_smry_proc_cnt(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[10], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[18], value)
+     }
+ 
+     /// `WS-AUTH-SMRY-PROC-CNT` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn ws_auth_smry_proc_cnt_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[10])
++        cobol_record::stored(&self.bytes, &SPECS[18])
+     }
+ 
+     /// `MOVE source TO WS-AUTH-SMRY-PROC-CNT`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_ws_auth_smry_proc_cnt(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[10], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[18], source)
+     }
+ 
+     /// Put `WS-AUTH-SMRY-PROC-CNT`'s bytes back as a MOVE left them.
+     pub fn set_ws_auth_smry_proc_cnt_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[10], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[18], value)
+     }
+ 
+-    /// `WS-TOT-REC-WRITTEN` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:53`).
++    /// `WS-TOT-REC-WRITTEN` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:61`).
+     pub fn ws_tot_rec_written(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[11])
++        cobol_record::numeric(&self.bytes, &SPECS[19])
+     }
+ 
+     /// `MOVE value TO WS-TOT-REC-WRITTEN`.
+     pub fn set_ws_tot_rec_written(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[11], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[19], value)
+     }
+ 
+-    /// `WS-NO-SUMRY-READ` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:54`).
++    /// `WS-NO-SUMRY-READ` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:62`).
+     pub fn ws_no_sumry_read(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[12])
++        cobol_record::numeric(&self.bytes, &SPECS[20])
+     }
+ 
+     /// `MOVE value TO WS-NO-SUMRY-READ`.
+     pub fn set_ws_no_sumry_read(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[12], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[20], value)
+     }
+ 
+-    /// `WS-NO-SUMRY-DELETED` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:55`).
++    /// `WS-NO-SUMRY-DELETED` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:63`).
+     pub fn ws_no_sumry_deleted(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[13])
++        cobol_record::numeric(&self.bytes, &SPECS[21])
+     }
+ 
+     /// `MOVE value TO WS-NO-SUMRY-DELETED`.
+     pub fn set_ws_no_sumry_deleted(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[13], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[21], value)
+     }
+ 
+-    /// `WS-NO-DTL-READ` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:56`).
++    /// `WS-NO-DTL-READ` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:64`).
+     pub fn ws_no_dtl_read(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[14])
++        cobol_record::numeric(&self.bytes, &SPECS[22])
+     }
+ 
+     /// `MOVE value TO WS-NO-DTL-READ`.
+     pub fn set_ws_no_dtl_read(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[14], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[22], value)
+     }
+ 
+-    /// `WS-NO-DTL-DELETED` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:57`).
++    /// `WS-NO-DTL-DELETED` PIC S9(8) COMP (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:65`).
+     pub fn ws_no_dtl_deleted(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[15])
++        cobol_record::numeric(&self.bytes, &SPECS[23])
+     }
+ 
+     /// `MOVE value TO WS-NO-DTL-DELETED`.
+     pub fn set_ws_no_dtl_deleted(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[15], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[23], value)
+     }
+ 
+-    /// `WS-ERR-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:59`).
++    /// `WS-ERR-FLG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:67`).
+     pub fn ws_err_flg(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[16])
++        cobol_record::bytes(&self.bytes, &SPECS[24])
+     }
+ 
+     /// `MOVE value TO WS-ERR-FLG`.
+     pub fn set_ws_err_flg(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[16], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[24], value)
+     }
+ 
+-    /// `WS-END-OF-AUTHDB-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:62`).
++    /// `WS-END-OF-AUTHDB-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:70`).
+     pub fn ws_end_of_authdb_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[17])
++        cobol_record::bytes(&self.bytes, &SPECS[25])
+     }
+ 
+     /// `MOVE value TO WS-END-OF-AUTHDB-FLAG`.
+     pub fn set_ws_end_of_authdb_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[17], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[25], value)
+     }
+ 
+-    /// `WS-MORE-AUTHS-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:65`).
++    /// `WS-MORE-AUTHS-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:73`).
+     pub fn ws_more_auths_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[18])
++        cobol_record::bytes(&self.bytes, &SPECS[26])
+     }
+ 
+     /// `MOVE value TO WS-MORE-AUTHS-FLAG`.
+     pub fn set_ws_more_auths_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[18], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[26], value)
+     }
+ 
+-    /// `WS-QUALIFY-DELETE-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:68`).
++    /// `WS-QUALIFY-DELETE-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:76`).
+     pub fn ws_qualify_delete_flag(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[19])
++        cobol_record::bytes(&self.bytes, &SPECS[27])
+     }
+ 
+     /// `MOVE value TO WS-QUALIFY-DELETE-FLAG`.
+     pub fn set_ws_qualify_delete_flag(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[19], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[27], value)
++    }
++
++    /// `WS-AUTHS-LEFT-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:79`).
++    pub fn ws_auths_left_flag(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[28])
++    }
++
++    /// `MOVE value TO WS-AUTHS-LEFT-FLAG`.
++    pub fn set_ws_auths_left_flag(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[28], value)
++    }
++
++    /// `WS-SMRY-LOWERED-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:82`).
++    pub fn ws_smry_lowered_flag(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[29])
++    }
++
++    /// `MOVE value TO WS-SMRY-LOWERED-FLAG`.
++    pub fn set_ws_smry_lowered_flag(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[29], value)
++    }
++
++    /// `WS-POSITION-FLAG` PIC X(1) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:85`).
++    pub fn ws_position_flag(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[30])
++    }
++
++    /// `MOVE value TO WS-POSITION-FLAG`.
++    pub fn set_ws_position_flag(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[30], value)
+     }
+ 
+-    /// `WS-INFILE-STATUS` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:71`).
++    /// `WS-INFILE-STATUS` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:88`).
+     pub fn ws_infile_status(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[20])
++        cobol_record::bytes(&self.bytes, &SPECS[31])
+     }
+ 
+     /// `MOVE value TO WS-INFILE-STATUS`.
+     pub fn set_ws_infile_status(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[20], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[31], value)
+     }
+ 
+-    /// `WS-CUSTID-STATUS` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:72`).
++    /// `WS-CUSTID-STATUS` PIC X(2) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:89`).
+     pub fn ws_custid_status(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[21])
++        cobol_record::bytes(&self.bytes, &SPECS[32])
+     }
+ 
+     /// `MOVE value TO WS-CUSTID-STATUS`.
+     pub fn set_ws_custid_status(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[21], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[32], value)
+     }
+ 
+-    /// `WK-CHKPT-ID` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:75`).
++    /// `WK-CHKPT-ID` group (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:92`).
+     pub fn wk_chkpt_id(&self) -> &[u8] {
+-        cobol_record::bytes(&self.bytes, &SPECS[22])
++        cobol_record::bytes(&self.bytes, &SPECS[33])
+     }
+ 
+     /// `MOVE value TO WK-CHKPT-ID`.
+     pub fn set_wk_chkpt_id(&mut self, value: &[u8]) {
+-        cobol_record::set_bytes(&mut self.bytes, &SPECS[22], value)
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[33], value)
+     }
+ 
+-    /// `WK-CHKPT-ID-CTR` PIC 9(4) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:77`).
++    /// `WK-CHKPT-ID-CTR` PIC 9(4) (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:94`).
+     pub fn wk_chkpt_id_ctr(&self) -> Result<Field, RecordError> {
+-        cobol_record::numeric(&self.bytes, &SPECS[24])
++        cobol_record::numeric(&self.bytes, &SPECS[35])
+     }
+ 
+     /// `MOVE value TO WK-CHKPT-ID-CTR`.
+     pub fn set_wk_chkpt_id_ctr(&mut self, value: &Field) {
+-        cobol_record::set_numeric(&mut self.bytes, &SPECS[24], value)
++        cobol_record::set_numeric(&mut self.bytes, &SPECS[35], value)
+     }
+ 
+     /// `WK-CHKPT-ID-CTR` as stored, whatever its bytes hold: the source of a
+     /// MOVE to another DISPLAY item (`move_...`).
+     pub fn wk_chkpt_id_ctr_stored(&self) -> Stored {
+-        cobol_record::stored(&self.bytes, &SPECS[24])
++        cobol_record::stored(&self.bytes, &SPECS[35])
+     }
+ 
+     /// `MOVE source TO WK-CHKPT-ID-CTR`, byte for byte as cobc does it between
+     /// DISPLAY items; `source` is left as the MOVE leaves it (a signed
+     /// source's sign byte rewritten), to put back with `set_..._stored`.
+     pub fn move_wk_chkpt_id_ctr(&mut self, source: &mut Stored) {
+-        cobol_record::move_stored(&mut self.bytes, &SPECS[24], source)
++        cobol_record::move_stored(&mut self.bytes, &SPECS[35], source)
+     }
+ 
+     /// Put `WK-CHKPT-ID-CTR`'s bytes back as a MOVE left them.
+     pub fn set_wk_chkpt_id_ctr_stored(&mut self, value: &Stored) {
+-        cobol_record::set_stored(&mut self.bytes, &SPECS[24], value)
++        cobol_record::set_stored(&mut self.bytes, &SPECS[35], value)
+     }
+ }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index f3374f2..55dc19a 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -10,19 +10,21 @@ use super::records::*;
+ 
+ #[derive(Clone, Debug)]
+ pub struct Storage {
+-    /// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41`, WORKING-STORAGE), 93 bytes.
++    /// `01 WS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:41`, WORKING-STORAGE), 127 bytes.
+     pub ws_variables: ws_variables::WsVariables,
+-    /// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:79`, WORKING-STORAGE), 13 bytes.
++    /// `01 WS-IMS-VARIABLES` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:96`, WORKING-STORAGE), 13 bytes.
+     pub ws_ims_variables: ws_ims_variables::WsImsVariables,
+-    /// `01 PRM-INFO` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:98`, WORKING-STORAGE), 17 bytes.
++    /// `01 PRM-INFO` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:115`, WORKING-STORAGE), 17 bytes.
+     pub prm_info: prm_info::PrmInfo,
+-    /// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:116`, WORKING-STORAGE), 100 bytes.
++    /// `01 PENDING-AUTH-SUMMARY` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:133`, WORKING-STORAGE), 100 bytes.
+     pub pending_auth_summary: pending_auth_summary::PendingAuthSummary,
+-    /// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:120`, WORKING-STORAGE), 200 bytes.
++    /// `01 WS-SUMMARY-HELD` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:137`, WORKING-STORAGE), 100 bytes.
++    pub ws_summary_held: ws_summary_held::WsSummaryHeld,
++    /// `01 PENDING-AUTH-DETAILS` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:140`, WORKING-STORAGE), 200 bytes.
+     pub pending_auth_details: pending_auth_details::PendingAuthDetails,
+-    /// `01 IO-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:128`, LINKAGE), 1 bytes.
++    /// `01 IO-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:148`, LINKAGE), 1 bytes.
+     pub io_pcb_mask: io_pcb_mask::IoPcbMask,
+-    /// `01 PGM-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:129`, LINKAGE), 1 bytes.
++    /// `01 PGM-PCB-MASK` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:149`, LINKAGE), 1 bytes.
+     pub pgm_pcb_mask: pgm_pcb_mask::PgmPcbMask,
+ }
+ 
+@@ -44,6 +46,10 @@ impl Storage {
+                 include_bytes!("images/pending_auth_summary.bin"),
+             )
+             .expect("cobc's length"),
++            ws_summary_held: ws_summary_held::WsSummaryHeld::from_bytes(include_bytes!(
++                "images/ws_summary_held.bin"
++            ))
++            .expect("cobc's length"),
+             pending_auth_details: pending_auth_details::PendingAuthDetails::from_bytes(
+                 include_bytes!("images/pending_auth_details.bin"),
+             )
+diff --git a/src/generated/units.rs b/src/generated/units.rs
+index 44328ab..fbe4776 100644
+--- a/src/generated/units.rs
++++ b/src/generated/units.rs
+@@ -8,24 +8,24 @@
+ //! values of one class, so mixing classes does not compile. A product
+ //! or quotient goes through the fields (`.0`).
+ //!
+-//! For instance, two `WsDayDiff` values add:
++//! For instance, two `WsDayNo` values add:
+ //!
+ //! ```
+ //! use cobol_record::cobol_decimal::Store;
+ //! use cobol_record::units::Unit;
+-//! use cbpaup0c::generated::units::{WsDayDiff, PaAcctId};
+-//! fn post(total: &mut WsDayDiff, amount: &WsDayDiff) {
++//! use cbpaup0c::generated::units::{WsDayNo, WsAuthDate};
++//! fn post(total: &mut WsDayNo, amount: &WsDayNo) {
+ //!     total.add(amount, Store::TRUNCATE).unwrap();
+ //! }
+ //! ```
+ //!
+-//! but adding a `PaAcctId` to a `WsDayDiff` does not compile:
++//! but adding a `WsAuthDate` to a `WsDayNo` does not compile:
+ //!
+ //! ```compile_fail
+ //! use cobol_record::cobol_decimal::Store;
+ //! use cobol_record::units::Unit;
+-//! use cbpaup0c::generated::units::{WsDayDiff, PaAcctId};
+-//! fn post(total: &mut WsDayDiff, amount: &PaAcctId) {
++//! use cbpaup0c::generated::units::{WsDayNo, WsAuthDate};
++//! fn post(total: &mut WsDayNo, amount: &WsAuthDate) {
+ //!     total.add(amount, Store::TRUNCATE).unwrap();
+ //! }
+ //! ```
+@@ -37,10 +37,16 @@ use cobol_record::RecordError;
+ use super::records;
+ 
+ cobol_record::unit! {
+-    /// The unit of `WS-DAY-DIFF`: `CURRENT-YYDDD`, `WS-AUTH-DATE`, `WS-EXPIRY-
+-    /// DAYS`, `WS-DAY-DIFF`, `P-EXPIRY-DAYS`, `PA-AUTH-DATE-9C` here; 5 link(s)
+-    /// in all.
+-    pub struct WsDayDiff;
++    /// The unit of `WS-DAY-NO`: `WS-EXPIRY-DAYS`, `WS-DAY-DIFF`, `WS-CURRENT-
++    /// DAY-NO`, `WS-DAY-NO`, `WS-DAY-YY`, `WS-DAY-DDD`, `WS-DAY-LEAPS`,
++    /// `P-EXPIRY-DAYS` here; 9 link(s) in all.
++    pub struct WsDayNo;
++}
++
++cobol_record::unit! {
++    /// The unit of `WS-AUTH-DATE`: `CURRENT-YYDDD`, `WS-AUTH-DATE`, `WS-DAY-
++    /// YYDDD`, `PA-AUTH-DATE-9C` here; 3 link(s) in all.
++    pub struct WsAuthDate;
+ }
+ 
+ cobol_record::unit! {
+@@ -62,26 +68,32 @@ cobol_record::unit! {
+ }
+ 
+ cobol_record::unit! {
+-    /// The unit of `PA-APPROVED-AUTH-CNT`: `PA-APPROVED-AUTH-CNT` here; 0
++    /// The unit of `WS-CHKP-FREQ`: `WS-CHKP-FREQ`, `WS-AUTH-SMRY-PROC-CNT`
++    /// here; 1 link(s) in all.
++    pub struct WsChkpFreq;
++}
++
++cobol_record::unit! {
++    /// The unit of `WS-NO-CHKP`: `WS-CHKP-DIS-FREQ`, `WS-NO-CHKP` here; 1
+     /// link(s) in all.
+-    pub struct PaApprovedAuthCnt;
++    pub struct WsNoChkp;
+ }
+ 
+ cobol_record::unit! {
+-    /// The unit of `PA-DECLINED-AUTH-CNT`: `PA-DECLINED-AUTH-CNT` here; 0
++    /// The unit of `PA-APPROVED-AUTH-CNT`: `PA-APPROVED-AUTH-CNT` here; 0
+     /// link(s) in all.
+-    pub struct PaDeclinedAuthCnt;
++    pub struct PaApprovedAuthCnt;
+ }
+ 
+ cobol_record::unit! {
+-    /// The unit of `WS-AUTH-SMRY-PROC-CNT`: `WS-AUTH-SMRY-PROC-CNT` here; 0
++    /// The unit of `PA-DECLINED-AUTH-CNT`: `PA-DECLINED-AUTH-CNT` here; 0
+     /// link(s) in all.
+-    pub struct WsAuthSmryProcCnt;
++    pub struct PaDeclinedAuthCnt;
+ }
+ 
+ cobol_record::unit! {
+-    /// The unit of `WS-NO-CHKP`: `WS-NO-CHKP` here; 0 link(s) in all.
+-    pub struct WsNoChkp;
++    /// The unit of `WK-CHKPT-ID-CTR`: `WK-CHKPT-ID-CTR` here; 0 link(s) in all.
++    pub struct WkChkptIdCtr;
+ }
+ 
+ cobol_record::unit! {
+@@ -108,44 +120,104 @@ cobol_record::unit! {
+ }
+ 
+ impl records::ws_variables::WsVariables {
+-    /// `CURRENT-YYDDD` as a [`WsDayDiff`].
+-    pub fn current_yyddd_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.current_yyddd().map(WsDayDiff)
++    /// `WS-EXPIRY-DAYS` as a [`WsDayNo`].
++    pub fn ws_expiry_days_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_expiry_days().map(WsDayNo)
+     }
+ 
+-    /// `MOVE value TO CURRENT-YYDDD`, a value of its class.
+-    pub fn set_current_yyddd_unit(&mut self, value: &WsDayDiff) {
+-        self.set_current_yyddd(&value.0)
++    /// `MOVE value TO WS-EXPIRY-DAYS`, a value of its class.
++    pub fn set_ws_expiry_days_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_expiry_days(&value.0)
+     }
+ 
+-    /// `WS-AUTH-DATE` as a [`WsDayDiff`].
+-    pub fn ws_auth_date_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.ws_auth_date().map(WsDayDiff)
++    /// `WS-DAY-DIFF` as a [`WsDayNo`].
++    pub fn ws_day_diff_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_day_diff().map(WsDayNo)
+     }
+ 
+-    /// `MOVE value TO WS-AUTH-DATE`, a value of its class.
+-    pub fn set_ws_auth_date_unit(&mut self, value: &WsDayDiff) {
+-        self.set_ws_auth_date(&value.0)
++    /// `MOVE value TO WS-DAY-DIFF`, a value of its class.
++    pub fn set_ws_day_diff_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_day_diff(&value.0)
+     }
+ 
+-    /// `WS-EXPIRY-DAYS` as a [`WsDayDiff`].
+-    pub fn ws_expiry_days_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.ws_expiry_days().map(WsDayDiff)
++    /// `WS-CURRENT-DAY-NO` as a [`WsDayNo`].
++    pub fn ws_current_day_no_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_current_day_no().map(WsDayNo)
+     }
+ 
+-    /// `MOVE value TO WS-EXPIRY-DAYS`, a value of its class.
+-    pub fn set_ws_expiry_days_unit(&mut self, value: &WsDayDiff) {
+-        self.set_ws_expiry_days(&value.0)
++    /// `MOVE value TO WS-CURRENT-DAY-NO`, a value of its class.
++    pub fn set_ws_current_day_no_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_current_day_no(&value.0)
+     }
+ 
+-    /// `WS-DAY-DIFF` as a [`WsDayDiff`].
+-    pub fn ws_day_diff_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.ws_day_diff().map(WsDayDiff)
++    /// `WS-DAY-NO` as a [`WsDayNo`].
++    pub fn ws_day_no_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_day_no().map(WsDayNo)
+     }
+ 
+-    /// `MOVE value TO WS-DAY-DIFF`, a value of its class.
+-    pub fn set_ws_day_diff_unit(&mut self, value: &WsDayDiff) {
+-        self.set_ws_day_diff(&value.0)
++    /// `MOVE value TO WS-DAY-NO`, a value of its class.
++    pub fn set_ws_day_no_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_day_no(&value.0)
++    }
++
++    /// `WS-DAY-YY` as a [`WsDayNo`].
++    pub fn ws_day_yy_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_day_yy().map(WsDayNo)
++    }
++
++    /// `MOVE value TO WS-DAY-YY`, a value of its class.
++    pub fn set_ws_day_yy_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_day_yy(&value.0)
++    }
++
++    /// `WS-DAY-DDD` as a [`WsDayNo`].
++    pub fn ws_day_ddd_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_day_ddd().map(WsDayNo)
++    }
++
++    /// `MOVE value TO WS-DAY-DDD`, a value of its class.
++    pub fn set_ws_day_ddd_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_day_ddd(&value.0)
++    }
++
++    /// `WS-DAY-LEAPS` as a [`WsDayNo`].
++    pub fn ws_day_leaps_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.ws_day_leaps().map(WsDayNo)
++    }
++
++    /// `MOVE value TO WS-DAY-LEAPS`, a value of its class.
++    pub fn set_ws_day_leaps_unit(&mut self, value: &WsDayNo) {
++        self.set_ws_day_leaps(&value.0)
++    }
++
++    /// `CURRENT-YYDDD` as a [`WsAuthDate`].
++    pub fn current_yyddd_unit(&self) -> Result<WsAuthDate, RecordError> {
++        self.current_yyddd().map(WsAuthDate)
++    }
++
++    /// `MOVE value TO CURRENT-YYDDD`, a value of its class.
++    pub fn set_current_yyddd_unit(&mut self, value: &WsAuthDate) {
++        self.set_current_yyddd(&value.0)
++    }
++
++    /// `WS-AUTH-DATE` as a [`WsAuthDate`].
++    pub fn ws_auth_date_unit(&self) -> Result<WsAuthDate, RecordError> {
++        self.ws_auth_date().map(WsAuthDate)
++    }
++
++    /// `MOVE value TO WS-AUTH-DATE`, a value of its class.
++    pub fn set_ws_auth_date_unit(&mut self, value: &WsAuthDate) {
++        self.set_ws_auth_date(&value.0)
++    }
++
++    /// `WS-DAY-YYDDD` as a [`WsAuthDate`].
++    pub fn ws_day_yyddd_unit(&self) -> Result<WsAuthDate, RecordError> {
++        self.ws_day_yyddd().map(WsAuthDate)
++    }
++
++    /// `MOVE value TO WS-DAY-YYDDD`, a value of its class.
++    pub fn set_ws_day_yyddd_unit(&mut self, value: &WsAuthDate) {
++        self.set_ws_day_yyddd(&value.0)
+     }
+ 
+     /// `WS-CURR-APP-ID` as a [`PaAcctId`].
+@@ -158,16 +230,36 @@ impl records::ws_variables::WsVariables {
+         self.set_ws_curr_app_id(&value.0)
+     }
+ 
+-    /// `WS-AUTH-SMRY-PROC-CNT` as a [`WsAuthSmryProcCnt`].
+-    pub fn ws_auth_smry_proc_cnt_unit(&self) -> Result<WsAuthSmryProcCnt, RecordError> {
+-        self.ws_auth_smry_proc_cnt().map(WsAuthSmryProcCnt)
++    /// `WS-CHKP-FREQ` as a [`WsChkpFreq`].
++    pub fn ws_chkp_freq_unit(&self) -> Result<WsChkpFreq, RecordError> {
++        self.ws_chkp_freq().map(WsChkpFreq)
++    }
++
++    /// `MOVE value TO WS-CHKP-FREQ`, a value of its class.
++    pub fn set_ws_chkp_freq_unit(&mut self, value: &WsChkpFreq) {
++        self.set_ws_chkp_freq(&value.0)
++    }
++
++    /// `WS-AUTH-SMRY-PROC-CNT` as a [`WsChkpFreq`].
++    pub fn ws_auth_smry_proc_cnt_unit(&self) -> Result<WsChkpFreq, RecordError> {
++        self.ws_auth_smry_proc_cnt().map(WsChkpFreq)
+     }
+ 
+     /// `MOVE value TO WS-AUTH-SMRY-PROC-CNT`, a value of its class.
+-    pub fn set_ws_auth_smry_proc_cnt_unit(&mut self, value: &WsAuthSmryProcCnt) {
++    pub fn set_ws_auth_smry_proc_cnt_unit(&mut self, value: &WsChkpFreq) {
+         self.set_ws_auth_smry_proc_cnt(&value.0)
+     }
+ 
++    /// `WS-CHKP-DIS-FREQ` as a [`WsNoChkp`].
++    pub fn ws_chkp_dis_freq_unit(&self) -> Result<WsNoChkp, RecordError> {
++        self.ws_chkp_dis_freq().map(WsNoChkp)
++    }
++
++    /// `MOVE value TO WS-CHKP-DIS-FREQ`, a value of its class.
++    pub fn set_ws_chkp_dis_freq_unit(&mut self, value: &WsNoChkp) {
++        self.set_ws_chkp_dis_freq(&value.0)
++    }
++
+     /// `WS-NO-CHKP` as a [`WsNoChkp`].
+     pub fn ws_no_chkp_unit(&self) -> Result<WsNoChkp, RecordError> {
+         self.ws_no_chkp().map(WsNoChkp)
+@@ -178,6 +270,16 @@ impl records::ws_variables::WsVariables {
+         self.set_ws_no_chkp(&value.0)
+     }
+ 
++    /// `WK-CHKPT-ID-CTR` as a [`WkChkptIdCtr`].
++    pub fn wk_chkpt_id_ctr_unit(&self) -> Result<WkChkptIdCtr, RecordError> {
++        self.wk_chkpt_id_ctr().map(WkChkptIdCtr)
++    }
++
++    /// `MOVE value TO WK-CHKPT-ID-CTR`, a value of its class.
++    pub fn set_wk_chkpt_id_ctr_unit(&mut self, value: &WkChkptIdCtr) {
++        self.set_wk_chkpt_id_ctr(&value.0)
++    }
++
+     /// `WS-NO-DTL-DELETED` as a [`WsNoDtlDeleted`].
+     pub fn ws_no_dtl_deleted_unit(&self) -> Result<WsNoDtlDeleted, RecordError> {
+         self.ws_no_dtl_deleted().map(WsNoDtlDeleted)
+@@ -220,25 +322,25 @@ impl records::ws_variables::WsVariables {
+ }
+ 
+ impl records::prm_info::PrmInfo {
+-    /// `P-EXPIRY-DAYS` as a [`WsDayDiff`].
+-    pub fn p_expiry_days_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.p_expiry_days().map(WsDayDiff)
++    /// `P-EXPIRY-DAYS` as a [`WsDayNo`].
++    pub fn p_expiry_days_unit(&self) -> Result<WsDayNo, RecordError> {
++        self.p_expiry_days().map(WsDayNo)
+     }
+ 
+     /// `MOVE value TO P-EXPIRY-DAYS`, a value of its class.
+-    pub fn set_p_expiry_days_unit(&mut self, value: &WsDayDiff) {
++    pub fn set_p_expiry_days_unit(&mut self, value: &WsDayNo) {
+         self.set_p_expiry_days(&value.0)
+     }
+ }
+ 
+ impl records::pending_auth_details::PendingAuthDetails {
+-    /// `PA-AUTH-DATE-9C` as a [`WsDayDiff`].
+-    pub fn pa_auth_date_9c_unit(&self) -> Result<WsDayDiff, RecordError> {
+-        self.pa_auth_date_9c().map(WsDayDiff)
++    /// `PA-AUTH-DATE-9C` as a [`WsAuthDate`].
++    pub fn pa_auth_date_9c_unit(&self) -> Result<WsAuthDate, RecordError> {
++        self.pa_auth_date_9c().map(WsAuthDate)
+     }
+ 
+     /// `MOVE value TO PA-AUTH-DATE-9C`, a value of its class.
+-    pub fn set_pa_auth_date_9c_unit(&mut self, value: &WsDayDiff) {
++    pub fn set_pa_auth_date_9c_unit(&mut self, value: &WsAuthDate) {
+         self.set_pa_auth_date_9c(&value.0)
+     }
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 64c4401..2e3ea34 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -17,38 +17,39 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - it never deletes a summary. The GNP that finds no more authorizations is
+-//!   between the read of the summary and its DLET, so IMS rejects the DLET
+-//!   (DJ), and that ends the program: abend U1041, which backs out all it
+-//!   deleted since the last checkpoint;
+-//! - it takes the deleted authorizations off the summary's counts and amounts
+-//!   in its own storage, and never writes them back;
+-//! - a checkpoint loses the place in the database, so the next GN reads
+-//!   the first account again, and the run never ends;
+-//! - it compares its counters, eight digits, with the card's five characters as
+-//!   text. `00001` is not one: it takes 1,000 accounts to be more than that, and
+-//!   `5`, what it puts for a blank, is never reached;
+-//! - days are subtracted as `YYDDD`: from the last day of a year to the
+-//!   first of the next is 636 days or so, not one.
++//! - a DLET or REPL takes only the segment the last call read, so it reads a
++//!   summary again before it deletes or replaces it;
++//! - a checkpoint loses the place in the database, so it goes on with the first
++//!   account past the last one;
++//! - a checkpoint count of the card that is not five digits is taken for 5, and
++//!   the one for the message for 10;
++//! - what it did since the last checkpoint is backed out when it stops on an
++//!   error.
+ 
+ pub mod generated;
+ 
+ use cobol_ims::{Ims, Ssa};
+ use cobol_record::cobol_decimal::{Decimal, Field, Store};
+ use cobol_record::runtime::display;
+-use cobol_record::runtime::{blank, digits, literal, packed_digits, packed_operand, Sysin};
++use cobol_record::runtime::Sysin;
++use cobol_record::runtime::{digits, literal, packed_digits, packed_operand, packed_subtracted};
+ pub use cobol_record::runtime::{exit_code, Clock, Stop};
+ use cobol_record::RecordError;
+ use generated::files;
+ pub use generated::files::Files;
+ use generated::storage::Storage;
+-use std::cmp::Ordering;
+ use std::io::Write;
+ 
+ /// PAUT-PCB-NUM: the database's number in the PSB, after the I/O PCB.
+ const PAUT_PCB: usize = 2;
+ const SUMMARY: &str = "PAUTSUM0";
+ const DETAIL: &str = "PAUTDTL1";
++/// PA-APPROVED-AUTH-AMT and PA-DECLINED-AUTH-AMT, in the summary.
++const APPROVED_TOTAL: std::ops::Range<usize> = 54..60;
++const DECLINED_TOTAL: std::ops::Range<usize> = 60..66;
++/// PA-TRANSACTION-AMT and PA-APPROVED-AMT, in an authorization.
++const ASKED: std::ops::Range<usize> = 74..81;
++const APPROVED: std::ops::Range<usize> = 81..88;
+ 
+ /// How a run ends before its last statement.
+ enum End {
+@@ -96,17 +97,18 @@ fn whole(item: &Field) -> i64 {
+     item.decimal().to_string().parse().expect("an integer")
+ }
+ 
+-/// A counter against an item of the control card: both are text to COBOL, the
+-/// shorter one filled with spaces.
+-fn above(counter: &[u8], item: &[u8]) -> Ordering {
+-    let mut filled = vec![b' '; counter.len()];
+-    filled[..item.len()].copy_from_slice(item);
+-    counter.cmp(&filled)
++/// A count of the control card, or `default` if it is not five digits, or zero.
++fn frequency(item: &[u8], default: i64) -> i64 {
++    match item.iter().all(u8::is_ascii_digit) && item != b"00000" {
++        true => whole(&digits(item, 5)),
++        false => default,
++    }
+ }
+ 
+-/// `item = SPACES OR 0 OR LOW-VALUES`: the 0 is one character and spaces.
+-fn unset(item: &[u8]) -> bool {
+-    blank(item) || (item[0] == b'0' && item[1..].iter().all(|&b| b == b' '))
++/// The days from the start of 2000 to `yyddd`.
++fn day_number(yyddd: i64) -> i64 {
++    let (year, day) = (yyddd / 1000, yyddd % 1000);
++    year * 365 + (year + 3) / 4 + day
+ }
+ 
+ /// The program: its output, clock, files, database and storage.
+@@ -119,6 +121,11 @@ pub struct Program<W: Write> {
+     end_of_authdb: bool,
+     more_auths: bool,
+     qualified_for_delete: bool,
++    auths_left: bool,
++    smry_lowered: bool,
++    position_lost: bool,
++    /// WS-CHKP-FREQ and WS-CHKP-DIS-FREQ.
++    checkpoints: (i64, i64),
+     return_code: i32,
+ }
+ 
+@@ -134,6 +141,10 @@ impl<W: Write> Program<W> {
+             end_of_authdb: false,
+             more_auths: false,
+             qualified_for_delete: false,
++            auths_left: false,
++            smry_lowered: false,
++            position_lost: false,
++            checkpoints: (5, 10),
+             return_code: 0,
+         }
+     }
+@@ -179,6 +190,8 @@ impl<W: Write> Program<W> {
+     ///
+     ///            PERFORM UNTIL ERR-FLG-ON OR END-OF-AUTHDB
+     ///
++    ///               SET NO-AUTHS-LEFT                  TO TRUE
++    ///               SET SMRY-NOT-LOWERED               TO TRUE
+     ///               PERFORM 3000-FIND-NEXT-AUTH-DTL     THRU 3000-EXIT
+     ///
+     ///               PERFORM UNTIL NO-MORE-AUTHS
+@@ -191,11 +204,16 @@ impl<W: Write> Program<W> {
+     ///                  PERFORM 3000-FIND-NEXT-AUTH-DTL  THRU 3000-EXIT
+     ///               END-PERFORM
+     ///
+-    ///               IF PA-APPROVED-AUTH-CNT <= 0 AND PA-APPROVED-AUTH-CNT <= 0
++    ///               IF NO-AUTHS-LEFT AND PA-APPROVED-AUTH-CNT <= 0
++    ///                                AND PA-DECLINED-AUTH-CNT <= 0
+     ///                  PERFORM 6000-DELETE-AUTH-SUMMARY THRU 6000-EXIT
++    ///               ELSE
++    ///                  IF SMRY-LOWERED
++    ///                     PERFORM 6500-REPLACE-AUTH-SUMMARY THRU 6500-EXIT
++    ///                  END-IF
+     ///               END-IF
+     ///
+-    ///               IF WS-AUTH-SMRY-PROC-CNT > P-CHKP-FREQ
++    ///               IF WS-AUTH-SMRY-PROC-CNT >= WS-CHKP-FREQ
+     ///                  PERFORM 9000-TAKE-CHECKPOINT     THRU 9000-EXIT
+     ///
+     ///                  MOVE 0                         TO WS-AUTH-SMRY-PROC-CNT
+@@ -223,6 +241,7 @@ impl<W: Write> Program<W> {
+         self.p1000_initialize()?;
+         self.p2000_find_next_auth_summary()?;
+         while !self.end_of_authdb {
++            (self.auths_left, self.smry_lowered) = (false, false);
+             self.p3000_find_next_auth_dtl()?;
+             while self.more_auths {
+                 self.p4000_check_if_expired()?;
+@@ -231,12 +250,16 @@ impl<W: Write> Program<W> {
+                 }
+                 self.p3000_find_next_auth_dtl()?;
+             }
+-            let approved = numeric(self.s.pending_auth_summary.pa_approved_auth_cnt())?;
+-            if approved.is_zero() || approved.is_negative() {
++            let summary = &self.s.pending_auth_summary;
++            let approved = whole(&numeric(summary.pa_approved_auth_cnt())?);
++            let declined = whole(&numeric(summary.pa_declined_auth_cnt())?);
++            if !self.auths_left && approved <= 0 && declined <= 0 {
+                 self.p6000_delete_auth_summary()?;
++            } else if self.smry_lowered {
++                self.p6500_replace_auth_summary()?;
+             }
+-            let read = self.s.ws_variables.ws_auth_smry_proc_cnt_stored();
+-            if above(&read.bytes, self.s.prm_info.p_chkp_freq()) == Ordering::Greater {
++            let read = numeric(self.s.ws_variables.ws_auth_smry_proc_cnt())?;
++            if whole(&read) >= self.checkpoints.0 {
+                 self.p9000_take_checkpoint()?;
+                 let none = literal(0);
+                 self.s.ws_variables.set_ws_auth_smry_proc_cnt(&none);
+@@ -281,15 +304,22 @@ impl<W: Write> Program<W> {
+     ///            ELSE
+     ///               MOVE 5                 TO WS-EXPIRY-DAYS
+     ///            END-IF
+-    ///            IF P-CHKP-FREQ = SPACES OR 0 OR LOW-VALUES
+-    ///               MOVE 5                 TO P-CHKP-FREQ
++    ///            MOVE 5                    TO WS-CHKP-FREQ
++    ///            IF P-CHKP-FREQ IS NUMERIC AND P-CHKP-FREQ NOT = '00000'
++    ///               MOVE P-CHKP-FREQ       TO WS-CHKP-FREQ
+     ///            END-IF
+-    ///            IF P-CHKP-DIS-FREQ = SPACES OR 0 OR LOW-VALUES
+-    ///               MOVE 10                TO P-CHKP-DIS-FREQ
++    ///            MOVE 10                   TO WS-CHKP-DIS-FREQ
++    ///            IF P-CHKP-DIS-FREQ IS NUMERIC AND
++    ///               P-CHKP-DIS-FREQ NOT = '00000'
++    ///               MOVE P-CHKP-DIS-FREQ   TO WS-CHKP-DIS-FREQ
+     ///            END-IF
+     ///            IF P-DEBUG-FLAG NOT = 'Y'
+     ///               MOVE 'N'               TO P-DEBUG-FLAG
+     ///            END-IF
++    ///
++    ///            MOVE CURRENT-YYDDD        TO WS-DAY-YYDDD
++    ///            PERFORM 4500-COUNT-DAYS   THRU 4500-EXIT
++    ///            MOVE WS-DAY-NO            TO WS-CURRENT-DAY-NO
+     ///            .
+     ///       *
+     /// ```
+@@ -311,12 +341,10 @@ impl<W: Write> Program<W> {
+             false => literal(5),
+         };
+         self.s.ws_variables.set_ws_expiry_days(&days);
+-        if unset(card.p_chkp_freq()) {
+-            card.set_p_chkp_freq(b"5");
+-        }
+-        if unset(card.p_chkp_dis_freq()) {
+-            card.set_p_chkp_dis_freq(b"10");
+-        }
++        self.checkpoints = (
++            frequency(card.p_chkp_freq(), 5),
++            frequency(card.p_chkp_dis_freq(), 10),
++        );
+         if card.p_debug_flag() != b"Y" {
+             card.set_p_debug_flag(b"N");
+         }
+@@ -333,10 +361,19 @@ impl<W: Write> Program<W> {
+     ///                DISPLAY 'DEBUG: AUTH SMRY READ : ' WS-NO-SUMRY-READ
+     ///             END-IF
+     ///
+-    ///             EXEC DLI GN USING PCB(PAUT-PCB-NUM)
+-    ///                  SEGMENT (PAUTSUM0)
+-    ///                  INTO (PENDING-AUTH-SUMMARY)
+-    ///             END-EXEC
++    ///             IF POSITION-LOST
++    ///                SET POSITION-KEPT        TO TRUE
++    ///                EXEC DLI GU USING PCB(PAUT-PCB-NUM)
++    ///                     SEGMENT (PAUTSUM0)
++    ///                     INTO (PENDING-AUTH-SUMMARY)
++    ///                     WHERE (ACCNTID > PA-ACCT-ID)
++    ///                END-EXEC
++    ///             ELSE
++    ///                EXEC DLI GN USING PCB(PAUT-PCB-NUM)
++    ///                     SEGMENT (PAUTSUM0)
++    ///                     INTO (PENDING-AUTH-SUMMARY)
++    ///                END-EXEC
++    ///             END-IF
+     ///
+     ///             EVALUATE DIBSTAT
+     ///                WHEN '  '
+@@ -345,6 +382,7 @@ impl<W: Write> Program<W> {
+     ///                     ADD 1                 TO WS-AUTH-SMRY-PROC-CNT
+     ///                     MOVE PA-ACCT-ID       TO WS-CURR-APP-ID
+     ///                WHEN 'GB'
++    ///                WHEN 'GE'
+     ///                     SET END-OF-AUTHDB     TO TRUE
+     ///                WHEN OTHER
+     ///                     DISPLAY 'AUTH SUMMARY READ FAILED  :' DIBSTAT
+@@ -358,9 +396,13 @@ impl<W: Write> Program<W> {
+         let read = numeric(self.s.ws_variables.ws_no_sumry_read())?.display();
+         self.debug(b"DEBUG: AUTH SMRY READ : ", read.as_bytes())?;
+         let into = self.s.pending_auth_summary.as_bytes_mut();
+-        let status = self
+-            .ims
+-            .command("GN", PAUT_PCB, &[Ssa::all(SUMMARY)], into)?;
++        let status = if std::mem::take(&mut self.position_lost) {
++            let next = Ssa::past(SUMMARY, &into[..6]);
++            self.ims.command("GU", PAUT_PCB, &[next], into)?
++        } else {
++            let any = [Ssa::all(SUMMARY)];
++            self.ims.command("GN", PAUT_PCB, &any, into)?
++        };
+         match &status {
+             b"  " => {
+                 self.end_of_authdb = false;
+@@ -371,7 +413,7 @@ impl<W: Write> Program<W> {
+                 account.bytes = packed_digits(&self.s.pending_auth_summary.as_bytes()[..6]);
+                 ws.set_ws_curr_app_id_stored(&account);
+             }
+-            b"GB" => self.end_of_authdb = true,
++            b"GB" | b"GE" => self.end_of_authdb = true,
+             _ => {
+                 self.display(&[b"AUTH SUMMARY READ FAILED  :", &status])?;
+                 let read = numeric(self.s.ws_variables.ws_no_sumry_read())?.display();
+@@ -443,10 +485,13 @@ impl<W: Write> Program<W> {
+     ///       *
+     ///             COMPUTE WS-AUTH-DATE = 99999 - PA-AUTH-DATE-9C
+     ///
+-    ///             COMPUTE WS-DAY-DIFF = CURRENT-YYDDD - WS-AUTH-DATE
++    ///             MOVE WS-AUTH-DATE                 TO WS-DAY-YYDDD
++    ///             PERFORM 4500-COUNT-DAYS           THRU 4500-EXIT
++    ///             COMPUTE WS-DAY-DIFF = WS-CURRENT-DAY-NO - WS-DAY-NO
+     ///
+     ///             IF WS-DAY-DIFF >= WS-EXPIRY-DAYS
+     ///                SET QUALIFIED-FOR-DELETE       TO TRUE
++    ///                SET SMRY-LOWERED               TO TRUE
+     ///
+     ///                IF PA-AUTH-RESP-CODE = '00'
+     ///                   SUBTRACT 1                  FROM PA-APPROVED-AUTH-CNT
+@@ -469,23 +514,31 @@ impl<W: Write> Program<W> {
+         let mut date = digits(b"0", 5);
+         compute(&mut date, 99_999 - made);
+         ws.set_ws_auth_date(&date);
+-        let mut age = numeric(ws.ws_day_diff())?;
+-        compute(
+-            &mut age,
+-            whole(&numeric(ws.current_yyddd())?) - whole(&date),
+-        );
+-        ws.set_ws_day_diff(&age);
+-        let limit = numeric(ws.ws_expiry_days())?;
+-        self.qualified_for_delete = age.decimal().compare(&limit.decimal()).is_ge();
+-        // Of the summary's counts and amounts it changes here, in storage only,
+-        // the approved ones' count alone is looked at again.
+-        if self.qualified_for_delete && detail.pa_auth_resp_code() == b"00" {
+-            let summary = &mut self.s.pending_auth_summary;
+-            let mut approved = numeric(summary.pa_approved_auth_cnt())?;
+-            let less = whole(&approved) - 1;
+-            compute(&mut approved, less);
+-            summary.set_pa_approved_auth_cnt(&approved);
++        let today = day_number(whole(&numeric(ws.current_yyddd())?));
++        let limit = whole(&numeric(ws.ws_expiry_days())?);
++        self.qualified_for_delete = today - day_number(whole(&date)) >= limit;
++        if !self.qualified_for_delete {
++            self.auths_left = true;
++            return Ok(());
+         }
++        self.smry_lowered = true;
++        let summary = &mut self.s.pending_auth_summary;
++        let (amount, total) = if detail.pa_auth_resp_code() == b"00" {
++            let mut count = numeric(summary.pa_approved_auth_cnt())?;
++            let less = whole(&count) - 1;
++            compute(&mut count, less);
++            summary.set_pa_approved_auth_cnt(&count);
++            (APPROVED, APPROVED_TOTAL)
++        } else {
++            let mut count = numeric(summary.pa_declined_auth_cnt())?;
++            let less = whole(&count) - 1;
++            compute(&mut count, less);
++            summary.set_pa_declined_auth_cnt(&count);
++            (ASKED, DECLINED_TOTAL)
++        };
++        let total = &mut summary.as_bytes_mut()[total];
++        let left = packed_subtracted(total, &detail.as_bytes()[amount]);
++        total.copy_from_slice(&left);
+         Ok(())
+     }
+ 
+@@ -541,6 +594,18 @@ impl<W: Write> Program<W> {
+     ///                DISPLAY 'DEBUG: AUTH SMRY DLET : ' PA-ACCT-ID
+     ///             END-IF
+     ///
++    ///             EXEC DLI GU USING PCB(PAUT-PCB-NUM)
++    ///                  SEGMENT (PAUTSUM0)
++    ///                  INTO (WS-SUMMARY-HELD)
++    ///                  WHERE (ACCNTID = PA-ACCT-ID)
++    ///             END-EXEC
++    ///
++    ///             IF DIBSTAT NOT = SPACES
++    ///                DISPLAY 'AUTH SUMMARY REREAD FAILED :' DIBSTAT
++    ///                DISPLAY 'AUTH APP ID                :' PA-ACCT-ID
++    ///                PERFORM 9999-ABEND
++    ///             END-IF
++    ///
+     ///             EXEC DLI DLET USING PCB(PAUT-PCB-NUM)
+     ///                  SEGMENT (PAUTSUM0)
+     ///                  FROM (PENDING-AUTH-SUMMARY)
+@@ -557,6 +622,12 @@ impl<W: Write> Program<W> {
+     /// ```
+     fn p6000_delete_auth_summary(&mut self) -> Result<(), End> {
+         self.debug(b"DEBUG: AUTH SMRY DLET : ", &self.account())?;
++        let status = self.reread()?;
++        if &status != b"  " {
++            self.display(&[b"AUTH SUMMARY REREAD FAILED :", &status])?;
++            self.display(&[b"AUTH APP ID                :", &self.account()])?;
++            self.p9999_abend()?;
++        }
+         let from = self.s.pending_auth_summary.as_bytes_mut();
+         let status = self
+             .ims
+@@ -572,18 +643,44 @@ impl<W: Write> Program<W> {
+         Ok(())
+     }
+ 
++    /// Read the summary again, for a DLET or REPL to take it.
++    fn reread(&mut self) -> Result<cobol_ims::Status, End> {
++        let this = Ssa::of(SUMMARY, &self.s.pending_auth_summary.as_bytes()[..6]);
++        let into = self.s.ws_summary_held.as_bytes_mut();
++        Ok(self.ims.command("GU", PAUT_PCB, &[this], into)?)
++    }
++
++    /// `6500-REPLACE-AUTH-SUMMARY`: the summary with its counts and amounts lowered.
++    fn p6500_replace_auth_summary(&mut self) -> Result<(), End> {
++        let mut status = self.reread()?;
++        if &status == b"  " {
++            let from = self.s.pending_auth_summary.as_bytes_mut();
++            status = self
++                .ims
++                .command("REPL", PAUT_PCB, &[Ssa::all(SUMMARY)], from)?;
++        }
++        if &status != b"  " {
++            self.display(&[b"AUTH SUMMARY REPLACE FAILED:", &status])?;
++            self.display(&[b"AUTH APP ID                :", &self.account()])?;
++            self.p9999_abend()?;
++        }
++        Ok(())
++    }
++
+     /// `9000-TAKE-CHECKPOINT` (`app-authorization-ims-db2-mq/cbl/CBPAUP0C.cbl:352-372`).
+     ///
+     /// ```text
+     ///        9000-TAKE-CHECKPOINT.
+     ///       *----------------------------------------------------------------*
+     ///       *
++    ///            ADD 1                      TO WK-CHKPT-ID-CTR
+     ///            EXEC DLI CHKP ID(WK-CHKPT-ID)
+     ///            END-EXEC
++    ///            SET POSITION-LOST          TO TRUE
+     ///       *
+     ///            IF DIBSTAT = SPACES
+     ///               ADD 1                      TO WS-NO-CHKP
+-    ///               IF WS-NO-CHKP >= P-CHKP-DIS-FREQ
++    ///               IF WS-NO-CHKP >= WS-CHKP-DIS-FREQ
+     ///                  MOVE 0                  TO WS-NO-CHKP
+     ///                  DISPLAY 'CHKP SUCCESS: AUTH COUNT - ' WS-NO-SUMRY-READ
+     ///                       ', APP ID - ' WS-CURR-APP-ID
+@@ -599,6 +696,7 @@ impl<W: Write> Program<W> {
+     /// ```
+     fn p9000_take_checkpoint(&mut self) -> Result<(), End> {
+         let status = self.ims.command("CHKP", 0, &[], &mut [])?;
++        self.position_lost = true;
+         let ws = &mut self.s.ws_variables;
+         let read = numeric(ws.ws_no_sumry_read())?.display();
+         // Never set, it is low-values, which DISPLAY shows as zeros.
+@@ -609,8 +707,7 @@ impl<W: Write> Program<W> {
+             .for_each(|b| *b = b'0');
+         if &status == b"  " {
+             ws.set_ws_no_chkp(&one_more(ws.ws_no_chkp())?);
+-            let taken = ws.ws_no_chkp_stored();
+-            if above(&taken.bytes, self.s.prm_info.p_chkp_dis_freq()).is_ge() {
++            if whole(&numeric(ws.ws_no_chkp())?) >= self.checkpoints.1 {
+                 ws.set_ws_no_chkp(&literal(0));
+                 self.display(&[
+                     b"CHKP SUCCESS: AUTH COUNT - ",
+@@ -640,6 +737,9 @@ impl<W: Write> Program<W> {
+     ///       *----------------------------------------------------------------*
+     ///       *
+     ///            DISPLAY 'CBPAUP0C ABENDING ...'
++    ///       *    WHAT WAS DONE SINCE THE LAST CHECKPOINT IS BACKED OUT
++    ///            EXEC DLI ROLB
++    ///            END-EXEC
+     ///
+     ///            MOVE 16 TO RETURN-CODE
+     ///            GOBACK.
+@@ -647,6 +747,7 @@ impl<W: Write> Program<W> {
+     /// ```
+     fn p9999_abend(&mut self) -> Result<(), End> {
+         self.display(&[b"CBPAUP0C ABENDING ..."])?;
++        self.ims.command("ROLB", 0, &[], &mut [])?;
+         self.return_code = 16;
+         Err(End::Goback)
+     }

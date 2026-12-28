@@ -1,0 +1,46 @@
+{
+ "program": "COBTUPDT",
+ "why": "The load read on for ever when its file did not open or could not be read. RETURN-CODE is 0 after every EXEC SQL, so a record that failed was forgotten at the next good one; and a message was written over the one before, whose end stayed.",
+ "edits": [
+  {
+   "file": "COBTUPDT.cbl",
+   "line": 58,
+   "end": 59,
+   "before": "         05 LASTREC                                PIC X(1)             00480032\n                                                   VALUE SPACES.        00490032",
+   "after": "         05 LASTREC                                PIC X(1)\n                                                   VALUE SPACES.\n         05 WS-FAILED                              PIC X(1)\n                                                   VALUE SPACES."
+  },
+  {
+   "file": "COBTUPDT.cbl",
+   "line": 87,
+   "end": 88,
+   "before": "              DISPLAY 'OPEN FILE NOT OK'                                00680046\n           END-IF                                                       00690032",
+   "after": "              DISPLAY 'OPEN FILE NOT OK'\n              MOVE 4 TO RETURN-CODE\n              STOP RUN\n           END-IF"
+  },
+  {
+   "file": "COBTUPDT.cbl",
+   "line": 97,
+   "end": 98,
+   "before": "            PERFORM 2001-CLOSE-STOP                                     00742041\n            EXIT.                                                       00780032",
+   "after": "            PERFORM 2001-CLOSE-STOP\n      *     EVERY EXEC SQL SETS RETURN-CODE BACK TO 0\n            IF WS-FAILED = 'Y' THEN\n               MOVE 4 TO RETURN-CODE\n            END-IF\n            EXIT."
+  },
+  {
+   "file": "COBTUPDT.cbl",
+   "line": 102,
+   "end": 103,
+   "before": "           AT END MOVE 'Y' TO LASTREC                                   00860032\n           END-READ.                                                    00870032",
+   "after": "           AT END MOVE 'Y' TO LASTREC\n           END-READ.\n           IF WS-INF-STAT1 NOT = '0' AND LASTREC NOT = 'Y' THEN\n              DISPLAY 'READ FILE NOT OK'\n              MOVE 'Y' TO WS-FAILED\n              MOVE 'Y' TO LASTREC\n           END-IF."
+  },
+  {
+   "file": "COBTUPDT.cbl",
+   "line": 231,
+   "end": 232,
+   "before": "           DISPLAY WS-RETURN-MSG.                                       02250032\n           MOVE 4 TO RETURN-CODE                                        02251044",
+   "after": "           DISPLAY WS-RETURN-MSG.\n           MOVE SPACES TO WS-RETURN-MSG\n           MOVE 'Y' TO WS-FAILED\n           MOVE 4 TO RETURN-CODE"
+  }
+ ],
+ "ends": "Without its input file it reads on for ever.",
+ "check": {
+  "file": "COBTUPDT.check.py",
+  "sha256": "a1d575a403a7d499105d4b0497e9b3414f20d59db8d149941087bd7b33989e6c"
+ }
+}

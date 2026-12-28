@@ -155,7 +155,8 @@ impl Cics {
         for ssa in path {
             let _ = write!(line, " {}", ssa.segment);
             if let Some(key) = &ssa.key {
-                let _ = write!(line, " key={}", show(key));
+                let past = if ssa.past { ">" } else { "=" };
+                let _ = write!(line, " key{past}{}", show(key));
             }
         }
         if matches!(command, "ISRT" | "REPL" | "DLET") {

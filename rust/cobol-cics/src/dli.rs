@@ -217,9 +217,10 @@ unsafe fn path(call: &Call) -> Vec<Ssa> {
             ("SEGMENT", Value::Text(segment)) => {
                 path.push(Ssa::all(&String::from_utf8_lossy(segment)));
             }
-            ("WHERE", Value::Data(n)) => {
+            ("WHERE" | "PAST", Value::Data(n)) => {
                 let key = std::slice::from_raw_parts(call.args[*n], call.int(n + 1));
-                path.last_mut().expect("a segment").key = Some(key.to_vec());
+                let on = path.last_mut().expect("a segment");
+                (on.key, on.past) = (Some(key.to_vec()), name == "PAST");
             }
             _ => {}
         }

@@ -2,12 +2,8 @@
   "program": "CRECUST",
   "rule": null,
   "cite": null,
-  "why": "When the record that counts customers cannot be read or saved after a retry, a new customer still gets a number: 1, or one the next customer gets again. The patch refuses the new customer, as the program does for every other error there.",
+  "why": "When the record that counts customers cannot be read or saved after a retry, a new customer still gets a number: 1, or one the next customer gets again. And when CICS gives an answer it does not expect about the credit checks, the program asks again at once, without a limit, and can hang. The patch refuses the new customer, as the program does for every other error there.",
   "patch": "CRECUST.patch.json",
-  "patch_sha256": "1aab01e726095a67674c07d353a33764f3ce23ba9508402c0c5169bc62933847",
-  "approved": {
-    "by": "Deepak Aeleni",
-    "on": "2026-12-27",
-    "patch_sha256": "1aab01e726095a67674c07d353a33764f3ce23ba9508402c0c5169bc62933847"
-  }
+  "patch_sha256": "3b0ddc54df2543ba9a555349297939737061b0a200541bbf441ace9bc0a77210",
+  "approved": null
 }

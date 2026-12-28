@@ -1,0 +1,53 @@
+{
+ "program": "CODATE01",
+ "why": "A queue that fails to close was closed again, with the others, by the routine that ends the program, which the error performed once more: one closed already fails for good, so the program never ended. Each queue is now closed once, and a failure is shown. A reply, and a message to the error queue, went out with the type of the request, as the descriptor is the same: MQ refuses a request without a queue to reply to (2027), so a request that named none got no reply, nor was the error told. They are now a reply and a datagram. After a failed RETRIEVE the message has the second response code, which was moved to itself, and a reply queue that fails to close is named, not the input queue.",
+ "edits": [
+  {
+   "file": "CODATE01.cbl",
+   "line": 149,
+   "end": 151,
+   "before": "016500       MOVE 'CICS RETRIEVE' TO MQ-ERROR-PARA                      01490012\n016600       MOVE WS-CICS-RESP1-CD TO WS-CICS-RESP1-CD-D                01500012\n016700       MOVE WS-CICS-RESP2-CD TO WS-CICS-RESP2-CD                  01510012",
+   "after": "             MOVE 'CICS RETRIEVE' TO MQ-ERROR-PARA\n             MOVE WS-CICS-RESP1-CD TO WS-CICS-RESP1-CD-D\n             MOVE WS-CICS-RESP2-CD TO WS-CICS-RESP2-CD-D"
+  },
+  {
+   "file": "CODATE01.cbl",
+   "line": 374,
+   "end": 375,
+   "before": "038000     MOVE SAVE-CORELID                 TO MQMD-CORRELID           03740012\n038100     MOVE MQFMT-STRING                 TO MQMD-FORMAT             03750012",
+   "after": "           MOVE SAVE-CORELID                 TO MQMD-CORRELID\n           MOVE MQMT-REPLY                   TO MQMD-MSGTYPE\n           MOVE MQFMT-STRING                 TO MQMD-FORMAT"
+  },
+  {
+   "file": "CODATE01.cbl",
+   "line": 410,
+   "end": 412,
+   "before": "041800     MOVE ERROR-MESSAGE                TO MQ-BUFFER               04100012\n041900     MOVE 1000                         TO MQ-BUFFER-LENGTH        04110012\n042200     MOVE MQFMT-STRING                 TO MQMD-FORMAT             04120012",
+   "after": "           MOVE ERROR-MESSAGE                TO MQ-BUFFER\n           MOVE 1000                         TO MQ-BUFFER-LENGTH\n           MOVE MQMT-DATAGRAM                TO MQMD-MSGTYPE\n           MOVE MQFMT-STRING                 TO MQMD-FORMAT"
+  },
+  {
+   "file": "CODATE01.cbl",
+   "line": 474,
+   "end": 478,
+   "before": "048400              MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME        04740012\n048500              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE    04750012\n048600              PERFORM 8000-TERMINATION                            04760012\n048700     END-EVALUATE.                                                04770012\n048800 5100-CLOSE-OUTPUT-QUEUE.                                         04780012",
+   "after": "                    MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME\n                    MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE\n                    DISPLAY MQ-ERR-DISPLAY\n           END-EVALUATE.\n       5100-CLOSE-OUTPUT-QUEUE."
+  },
+  {
+   "file": "CODATE01.cbl",
+   "line": 496,
+   "end": 501,
+   "before": "050600              MOVE INPUT-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME        04960012\n050700              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE    04970012\n050800              PERFORM 8000-TERMINATION                            04980012\n050900     END-EVALUATE.                                                04990012\n051000                                                                  05000012\n051100 5200-CLOSE-ERROR-QUEUE.                                          05010012",
+   "after": "                    MOVE REPLY-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME\n                    MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE\n                    DISPLAY MQ-ERR-DISPLAY\n           END-EVALUATE.\n\n       5200-CLOSE-ERROR-QUEUE."
+  },
+  {
+   "file": "CODATE01.cbl",
+   "line": 519,
+   "end": 522,
+   "before": "052900              MOVE ERROR-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME        05190012\n053000              MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE    05200012\n053100              PERFORM 9000-ERROR                                  05210012\n053200              PERFORM 8000-TERMINATION                            05220012",
+   "after": "                    MOVE ERROR-QUEUE-NAME  TO MQ-APPL-QUEUE-NAME\n                    MOVE 'MQCLOSE ERR'     TO MQ-APPL-RETURN-MESSAGE\n                    DISPLAY MQ-ERR-DISPLAY"
+  }
+ ],
+ "ends": "A queue that fails to close is closed again for ever.",
+ "check": {
+  "file": "mq.check.py",
+  "sha256": "499b61881c702686f3a9f4eaabd1160d39f9d63d4ff892c80008ba51f5c27fde"
+ }
+}

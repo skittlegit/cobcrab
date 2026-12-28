@@ -1354,8 +1354,9 @@ there; the port runs on the same one, `self.ims`. The JCL runs it in a
   LINKAGE record of PCB `n`; an ISRT to a GSAM PCB has no SSA (`None`).
   Fill each mask with `self.ims.pcb(n, mask)` before the first statement.
 - `EXEC DLI` is `self.ims.command(name, n, &[path], area)?`, `path` a
-  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE.
-  It returns DIBSTAT. CHKP has PCB 0, no path and no area.
+  `cobol_ims::Ssa`: `Ssa::all(segment)`, or `Ssa::of(segment, key)` with WHERE
+  (`Ssa::past` where it says `>`).
+  It returns DIBSTAT. CHKP and ROLB have PCB 0, no path and no area.
 - `Err(code)` is an abend: `Stop::Abend(code)`. The model has backed out.
 - The database is written when `Program` is dropped, whatever RETURN-CODE is.
 """

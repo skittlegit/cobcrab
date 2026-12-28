@@ -39,7 +39,7 @@ PCB_AREA = 512  # ``cobol_cics::dli``'s SLOT
 
 _GETS = {"GU", "GN", "GNP", "GHU", "GHN", "GHNP"}
 _COMMANDS = {"GU", "GN", "GNP", "ISRT", "REPL", "DLET"}
-_BATCH = {"CHKP"}
+_BATCH = {"CHKP", "ROLB"}
 _ONLINE = {"SCHD", "TERM"}
 
 
@@ -392,10 +392,12 @@ def command(p: estate.Program, c, named: dict[str, Segment]) -> tuple[list, list
             last = value
             entry.append(f"SEGMENT='{value}'")
         elif option == "WHERE":
-            m = re.fullmatch(r"([A-Z0-9]+) = ([A-Z][A-Z0-9-]*)", value, re.I)
+            m = re.fullmatch(r"([A-Z0-9]+) ([=>]) ([A-Z][A-Z0-9-]*)", value, re.I)
             if m is None or m[1].upper() != named[last].key:
                 raise ImsError(f"{where}({value}), not its key")
-            item(option, m[2])
+            if m[2] == ">" and (c.name != "GU" or named[last].parent):
+                raise ImsError(f"{where}({value}), but for a GU of the root")
+            item("PAST" if m[2] == ">" else option, m[3])
         elif option == "PCB" and cics._literal(value) is not None:
             entry.append(f"PCB='{value}'")
         elif option in {"PCB", "INTO", "FROM", "ID"}:
@@ -556,7 +558,7 @@ def faults(rng: random.Random, prepared: Prepared) -> bytes:
     reads without integrity can meet, BA a database that went away; a
     command gives the program the last of those, and FH, but not AO."""
 
-    call, command = rng.choice(prepared.calls)
+    call, command = rng.choice([c for c in prepared.calls if c[0] != "ROLB"])
     if command:
         statuses = ["FH", "AO"] if call == "CHKP" else ["BA", "FH", "AO"]
     else:

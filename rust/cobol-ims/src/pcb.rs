@@ -54,11 +54,12 @@ impl Database {
 }
 
 /// A segment search argument: the segment's name, and the value its key must
-/// equal, if it is qualified.
+/// equal, if it is qualified, or be greater than if it is `past` that.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ssa {
     pub segment: String,
     pub key: Option<Vec<u8>>,
+    pub past: bool,
 }
 
 impl Ssa {
@@ -67,6 +68,7 @@ impl Ssa {
         Ssa {
             segment: segment.into(),
             key: None,
+            past: false,
         }
     }
 
@@ -75,6 +77,15 @@ impl Ssa {
         Ssa {
             segment: segment.into(),
             key: Some(key.to_vec()),
+            past: false,
+        }
+    }
+
+    /// `SEGMENT(name) WHERE(its key > value)`.
+    pub fn past(segment: &str, key: &[u8]) -> Ssa {
+        Ssa {
+            past: true,
+            ..Ssa::of(segment, key)
         }
     }
 
@@ -89,7 +100,7 @@ impl Ssa {
             .find(|s| s.name == segment)
             .ok_or(*b"AC")?;
         if bytes[8] == b' ' {
-            return Ok(Ssa { segment, key: None });
+            return Ok(Ssa::all(&segment));
         }
         if bytes[8] != b'(' {
             return Err(*b"AJ");
@@ -107,8 +118,7 @@ impl Ssa {
         if bytes[end] != b')' {
             return Err(*b"AJ");
         }
-        let key = Some(bytes[19..end].to_vec());
-        Ok(Ssa { segment, key })
+        Ok(Ssa::of(&segment, &bytes[19..end]))
     }
 
     /// How many bytes an SSA has: what a program passes only the start of.

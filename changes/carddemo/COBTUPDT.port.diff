@@ -1,0 +1,551 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index d8637cb..b670c68 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -42,7 +42,7 @@ Yes: `tests/goldens.jsonl` holds its recorded runs. `COVERAGE.md` says which par
+ 
+ ## Hazards
+ 
+-- edited pictures at app-transaction-type-db2/cbl/COBTUPDT.cbl:65: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
++- edited pictures at app-transaction-type-db2/cbl/COBTUPDT.cbl:67: a MOVE of a number into it edits: `move_x` from a DISPLAY item, `edit_x` from any; `set_x` is an alphanumeric MOVE
+ 
+ ## Interface
+ 
+@@ -64,25 +64,25 @@ No PARM and no USING.
+ | --- | --- | --- | --- | --- |
+ | WS-INPUT-VARS | app-transaction-type-db2/cbl/COBTUPDT.cbl:40 | FILE | 53 | `s.ws_input_vars` |
+ | DCLTRANSACTION-TYPE | app-transaction-type-db2/dcl/DCLTRTYP.dcl:35 | WORKING-STORAGE | 54 | `s.dcltransaction_type` |
+-| FLAGS | app-transaction-type-db2/cbl/COBTUPDT.cbl:57 | WORKING-STORAGE | 1 | `s.flags` |
+-| WORKING-VARIABLES | app-transaction-type-db2/cbl/COBTUPDT.cbl:60 | WORKING-STORAGE | 80 | `s.working_variables` |
+-| WS-MISC-VARS | app-transaction-type-db2/cbl/COBTUPDT.cbl:64 | WORKING-STORAGE | 5 | `s.ws_misc_vars` |
+-| WS-INF-STATUS | app-transaction-type-db2/cbl/COBTUPDT.cbl:67 | WORKING-STORAGE | 2 | `s.ws_inf_status` |
+-| WS-INPUT-REC | app-transaction-type-db2/cbl/COBTUPDT.cbl:71 | WORKING-STORAGE | 53 | `s.ws_input_rec` |
++| FLAGS | app-transaction-type-db2/cbl/COBTUPDT.cbl:57 | WORKING-STORAGE | 2 | `s.flags` |
++| WORKING-VARIABLES | app-transaction-type-db2/cbl/COBTUPDT.cbl:62 | WORKING-STORAGE | 80 | `s.working_variables` |
++| WS-MISC-VARS | app-transaction-type-db2/cbl/COBTUPDT.cbl:66 | WORKING-STORAGE | 5 | `s.ws_misc_vars` |
++| WS-INF-STATUS | app-transaction-type-db2/cbl/COBTUPDT.cbl:69 | WORKING-STORAGE | 2 | `s.ws_inf_status` |
++| WS-INPUT-REC | app-transaction-type-db2/cbl/COBTUPDT.cbl:73 | WORKING-STORAGE | 53 | `s.ws_input_rec` |
+ 
+ ## Paragraphs
+ 
+ | Paragraph | Lines | Method |
+ | --- | --- | --- |
+-| 0001-OPEN-FILES | app-transaction-type-db2/cbl/COBTUPDT.cbl:82-89 | `p0001_open_files` |
+-| 1001-READ-NEXT-RECORDS | app-transaction-type-db2/cbl/COBTUPDT.cbl:91-99 | `p1001_read_next_records` |
+-| 1002-READ-RECORDS | app-transaction-type-db2/cbl/COBTUPDT.cbl:100-107 | `p1002_read_records` |
+-| 1003-TREAT-RECORD | app-transaction-type-db2/cbl/COBTUPDT.cbl:109-130 | `p1003_treat_record` |
+-| 10031-INSERT-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:132-164 | `p10031_insert_db` |
+-| 10032-UPDATE-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:166-195 | `p10032_update_db` |
+-| 10033-DELETE-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:196-226 | `p10033_delete_db` |
+-| 9999-ABEND | app-transaction-type-db2/cbl/COBTUPDT.cbl:230-233 | `p9999_abend` |
+-| 2001-CLOSE-STOP | app-transaction-type-db2/cbl/COBTUPDT.cbl:234-236 | `p2001_close_stop` |
++| 0001-OPEN-FILES | app-transaction-type-db2/cbl/COBTUPDT.cbl:84-93 | `p0001_open_files` |
++| 1001-READ-NEXT-RECORDS | app-transaction-type-db2/cbl/COBTUPDT.cbl:95-107 | `p1001_read_next_records` |
++| 1002-READ-RECORDS | app-transaction-type-db2/cbl/COBTUPDT.cbl:108-120 | `p1002_read_records` |
++| 1003-TREAT-RECORD | app-transaction-type-db2/cbl/COBTUPDT.cbl:122-143 | `p1003_treat_record` |
++| 10031-INSERT-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:145-177 | `p10031_insert_db` |
++| 10032-UPDATE-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:179-208 | `p10032_update_db` |
++| 10033-DELETE-DB | app-transaction-type-db2/cbl/COBTUPDT.cbl:209-239 | `p10033_delete_db` |
++| 9999-ABEND | app-transaction-type-db2/cbl/COBTUPDT.cbl:243-248 | `p9999_abend` |
++| 2001-CLOSE-STOP | app-transaction-type-db2/cbl/COBTUPDT.cbl:249-251 | `p2001_close_stop` |
+ 
+ ## Commands
+ 
+@@ -111,6 +111,6 @@ had when the row is not there, or the statement fails.
+ 
+ | At | Statement | Reads | Sets |
+ | --- | --- | --- | --- |
+-| app-transaction-type-db2/cbl/COBTUPDT.cbl:137 | `INSERT INTO CARDDEMO.TRANSACTION_TYPE ( TR_TYPE, TR_DESCRIPTION ) VALUES ( ?, ? )` | INPUT-REC-NUMBER CHAR 2, INPUT-REC-DESC CHAR 50 |  |
+-| app-transaction-type-db2/cbl/COBTUPDT.cbl:171 | `UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?` | INPUT-REC-DESC CHAR 50, INPUT-REC-NUMBER CHAR 2 |  |
+-| app-transaction-type-db2/cbl/COBTUPDT.cbl:201 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | INPUT-REC-NUMBER CHAR 2 |  |
++| app-transaction-type-db2/cbl/COBTUPDT.cbl:150 | `INSERT INTO CARDDEMO.TRANSACTION_TYPE ( TR_TYPE, TR_DESCRIPTION ) VALUES ( ?, ? )` | INPUT-REC-NUMBER CHAR 2, INPUT-REC-DESC CHAR 50 |  |
++| app-transaction-type-db2/cbl/COBTUPDT.cbl:184 | `UPDATE CARDDEMO.TRANSACTION_TYPE SET TR_DESCRIPTION = ? WHERE TR_TYPE = ?` | INPUT-REC-DESC CHAR 50, INPUT-REC-NUMBER CHAR 2 |  |
++| app-transaction-type-db2/cbl/COBTUPDT.cbl:214 | `DELETE FROM CARDDEMO.TRANSACTION_TYPE WHERE TR_TYPE = ?` | INPUT-REC-NUMBER CHAR 2 |  |
+diff --git a/src/generated/images/flags.bin b/src/generated/images/flags.bin
+index 0519ecb..136d063 100644
+--- a/src/generated/images/flags.bin
++++ b/src/generated/images/flags.bin
+@@ -1 +1 @@
+- 
+\ No newline at end of file
++  
+\ No newline at end of file
+diff --git a/src/generated/records/flags.rs b/src/generated/records/flags.rs
+index af3f35c..97d6de3 100644
+--- a/src/generated/records/flags.rs
++++ b/src/generated/records/flags.rs
+@@ -7,11 +7,11 @@
+ use cobol_record::{Kind, Layout, RecordError, Spec};
+ 
+ /// Every item occurrence, in record order.
+-pub const SPECS: [Spec; 2] = [
++pub const SPECS: [Spec; 3] = [
+     Spec {
+         name: "FLAGS",
+         offset: 0,
+-        len: 1,
++        len: 2,
+         kind: Kind::Group,
+         views: &[],
+         line: 57,
+@@ -24,19 +24,27 @@ pub const SPECS: [Spec; 2] = [
+         views: &[],
+         line: 58,
+     },
++    Spec {
++        name: "WS-FAILED",
++        offset: 1,
++        len: 1,
++        kind: Kind::Alnum,
++        views: &[],
++        line: 60,
++    },
+ ];
+ 
+ pub static LAYOUT: Layout = Layout {
+     name: "FLAGS",
+-    len: 1,
++    len: 2,
+     specs: &SPECS,
+     selectors: &[],
+ };
+ 
+-/// `01 FLAGS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:57`), 1 bytes.
++/// `01 FLAGS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:57`), 2 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Flags {
+-    bytes: [u8; 1],
++    bytes: [u8; 2],
+ }
+ 
+ impl Default for Flags {
+@@ -46,11 +54,11 @@ impl Default for Flags {
+ }
+ 
+ impl Flags {
+-    pub const LEN: usize = 1;
++    pub const LEN: usize = 2;
+ 
+     /// A record of spaces.
+     pub fn spaces() -> Self {
+-        Self { bytes: [b' '; 1] }
++        Self { bytes: [b' '; 2] }
+     }
+ 
+     pub fn from_bytes(bytes: &[u8]) -> Result<Self, RecordError> {
+@@ -75,6 +83,7 @@ impl Flags {
+     /// views keep their bytes.
+     pub fn initialize(&mut self) {
+         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
++        cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+     }
+ 
+     /// `FLAGS` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:57`).
+@@ -96,4 +105,14 @@ impl Flags {
+     pub fn set_lastrec(&mut self, value: &[u8]) {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
++
++    /// `WS-FAILED` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:60`).
++    pub fn ws_failed(&self) -> &[u8] {
++        cobol_record::bytes(&self.bytes, &SPECS[2])
++    }
++
++    /// `MOVE value TO WS-FAILED`.
++    pub fn set_ws_failed(&mut self, value: &[u8]) {
++        cobol_record::set_bytes(&mut self.bytes, &SPECS[2], value)
++    }
+ }
+diff --git a/src/generated/records/working_variables.rs b/src/generated/records/working_variables.rs
+index 442b4c6..dacd6cc 100644
+--- a/src/generated/records/working_variables.rs
++++ b/src/generated/records/working_variables.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 2] = [
+         len: 80,
+         kind: Kind::Group,
+         views: &[],
+-        line: 60,
++        line: 62,
+     },
+     Spec {
+         name: "WS-RETURN-MSG",
+@@ -22,7 +22,7 @@ pub const SPECS: [Spec; 2] = [
+         len: 80,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 61,
++        line: 63,
+     },
+ ];
+ 
+@@ -33,7 +33,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WORKING-VARIABLES` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:60`), 80 bytes.
++/// `01 WORKING-VARIABLES` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:62`), 80 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WorkingVariables {
+     bytes: [u8; 80],
+@@ -77,7 +77,7 @@ impl WorkingVariables {
+         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+     }
+ 
+-    /// `WORKING-VARIABLES` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:60`).
++    /// `WORKING-VARIABLES` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:62`).
+     pub fn working_variables(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -87,7 +87,7 @@ impl WorkingVariables {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-RETURN-MSG` PIC X(80) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:61`).
++    /// `WS-RETURN-MSG` PIC X(80) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:63`).
+     pub fn ws_return_msg(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+diff --git a/src/generated/records/ws_inf_status.rs b/src/generated/records/ws_inf_status.rs
+index 40caf4a..ca34cc6 100644
+--- a/src/generated/records/ws_inf_status.rs
++++ b/src/generated/records/ws_inf_status.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 3] = [
+         len: 2,
+         kind: Kind::Group,
+         views: &[],
+-        line: 67,
++        line: 69,
+     },
+     Spec {
+         name: "WS-INF-STAT1",
+@@ -22,7 +22,7 @@ pub const SPECS: [Spec; 3] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 68,
++        line: 70,
+     },
+     Spec {
+         name: "WS-INF-STAT2",
+@@ -30,7 +30,7 @@ pub const SPECS: [Spec; 3] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 69,
++        line: 71,
+     },
+ ];
+ 
+@@ -41,7 +41,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-INF-STATUS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:67`), 2 bytes.
++/// `01 WS-INF-STATUS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:69`), 2 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsInfStatus {
+     bytes: [u8; 2],
+@@ -86,7 +86,7 @@ impl WsInfStatus {
+         cobol_record::initialize(&mut self.bytes, &SPECS[2]);
+     }
+ 
+-    /// `WS-INF-STATUS` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:67`).
++    /// `WS-INF-STATUS` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:69`).
+     pub fn ws_inf_status(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -96,7 +96,7 @@ impl WsInfStatus {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-INF-STAT1` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:68`).
++    /// `WS-INF-STAT1` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:70`).
+     pub fn ws_inf_stat1(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -106,7 +106,7 @@ impl WsInfStatus {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `WS-INF-STAT2` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:69`).
++    /// `WS-INF-STAT2` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:71`).
+     pub fn ws_inf_stat2(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[2])
+     }
+diff --git a/src/generated/records/ws_input_rec.rs b/src/generated/records/ws_input_rec.rs
+index 2c8d522..26b5c28 100644
+--- a/src/generated/records/ws_input_rec.rs
++++ b/src/generated/records/ws_input_rec.rs
+@@ -14,7 +14,7 @@ pub const SPECS: [Spec; 4] = [
+         len: 53,
+         kind: Kind::Group,
+         views: &[],
+-        line: 71,
++        line: 73,
+     },
+     Spec {
+         name: "INPUT-REC-TYPE",
+@@ -22,7 +22,7 @@ pub const SPECS: [Spec; 4] = [
+         len: 1,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 72,
++        line: 74,
+     },
+     Spec {
+         name: "INPUT-REC-NUMBER",
+@@ -30,7 +30,7 @@ pub const SPECS: [Spec; 4] = [
+         len: 2,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 74,
++        line: 76,
+     },
+     Spec {
+         name: "INPUT-REC-DESC",
+@@ -38,7 +38,7 @@ pub const SPECS: [Spec; 4] = [
+         len: 50,
+         kind: Kind::Alnum,
+         views: &[],
+-        line: 76,
++        line: 78,
+     },
+ ];
+ 
+@@ -49,7 +49,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-INPUT-REC` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:71`), 53 bytes.
++/// `01 WS-INPUT-REC` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:73`), 53 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsInputRec {
+     bytes: [u8; 53],
+@@ -95,7 +95,7 @@ impl WsInputRec {
+         cobol_record::initialize(&mut self.bytes, &SPECS[3]);
+     }
+ 
+-    /// `WS-INPUT-REC` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:71`).
++    /// `WS-INPUT-REC` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:73`).
+     pub fn ws_input_rec(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -105,7 +105,7 @@ impl WsInputRec {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `INPUT-REC-TYPE` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:72`).
++    /// `INPUT-REC-TYPE` PIC X(1) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:74`).
+     pub fn input_rec_type(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+@@ -115,7 +115,7 @@ impl WsInputRec {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[1], value)
+     }
+ 
+-    /// `INPUT-REC-NUMBER` PIC X(2) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:74`).
++    /// `INPUT-REC-NUMBER` PIC X(2) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:76`).
+     pub fn input_rec_number(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[2])
+     }
+@@ -125,7 +125,7 @@ impl WsInputRec {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[2], value)
+     }
+ 
+-    /// `INPUT-REC-DESC` PIC X(50) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:76`).
++    /// `INPUT-REC-DESC` PIC X(50) (`app-transaction-type-db2/cbl/COBTUPDT.cbl:78`).
+     pub fn input_rec_desc(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[3])
+     }
+diff --git a/src/generated/records/ws_misc_vars.rs b/src/generated/records/ws_misc_vars.rs
+index 2f6436d..8423778 100644
+--- a/src/generated/records/ws_misc_vars.rs
++++ b/src/generated/records/ws_misc_vars.rs
+@@ -15,7 +15,7 @@ pub const SPECS: [Spec; 2] = [
+         len: 5,
+         kind: Kind::Group,
+         views: &[],
+-        line: 64,
++        line: 66,
+     },
+     Spec {
+         name: "WS-VAR-SQLCODE",
+@@ -23,7 +23,7 @@ pub const SPECS: [Spec; 2] = [
+         len: 5,
+         kind: Kind::Edited("----9"),
+         views: &[],
+-        line: 65,
++        line: 67,
+     },
+ ];
+ 
+@@ -34,7 +34,7 @@ pub static LAYOUT: Layout = Layout {
+     selectors: &[],
+ };
+ 
+-/// `01 WS-MISC-VARS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:64`), 5 bytes.
++/// `01 WS-MISC-VARS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:66`), 5 bytes.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct WsMiscVars {
+     bytes: [u8; 5],
+@@ -78,7 +78,7 @@ impl WsMiscVars {
+         cobol_record::initialize(&mut self.bytes, &SPECS[1]);
+     }
+ 
+-    /// `WS-MISC-VARS` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:64`).
++    /// `WS-MISC-VARS` group (`app-transaction-type-db2/cbl/COBTUPDT.cbl:66`).
+     pub fn ws_misc_vars(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[0])
+     }
+@@ -88,7 +88,7 @@ impl WsMiscVars {
+         cobol_record::set_bytes(&mut self.bytes, &SPECS[0], value)
+     }
+ 
+-    /// `WS-VAR-SQLCODE` PIC ----9 (`app-transaction-type-db2/cbl/COBTUPDT.cbl:65`).
++    /// `WS-VAR-SQLCODE` PIC ----9 (`app-transaction-type-db2/cbl/COBTUPDT.cbl:67`).
+     pub fn ws_var_sqlcode(&self) -> &[u8] {
+         cobol_record::bytes(&self.bytes, &SPECS[1])
+     }
+diff --git a/src/generated/storage.rs b/src/generated/storage.rs
+index d97f054..2745894 100644
+--- a/src/generated/storage.rs
++++ b/src/generated/storage.rs
+@@ -14,15 +14,15 @@ pub struct Storage {
+     pub ws_input_vars: ws_input_vars::WsInputVars,
+     /// `01 DCLTRANSACTION-TYPE` (`app-transaction-type-db2/dcl/DCLTRTYP.dcl:35`, WORKING-STORAGE), 54 bytes.
+     pub dcltransaction_type: dcltransaction_type::DcltransactionType,
+-    /// `01 FLAGS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:57`, WORKING-STORAGE), 1 bytes.
++    /// `01 FLAGS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:57`, WORKING-STORAGE), 2 bytes.
+     pub flags: flags::Flags,
+-    /// `01 WORKING-VARIABLES` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:60`, WORKING-STORAGE), 80 bytes.
++    /// `01 WORKING-VARIABLES` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:62`, WORKING-STORAGE), 80 bytes.
+     pub working_variables: working_variables::WorkingVariables,
+-    /// `01 WS-MISC-VARS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:64`, WORKING-STORAGE), 5 bytes.
++    /// `01 WS-MISC-VARS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:66`, WORKING-STORAGE), 5 bytes.
+     pub ws_misc_vars: ws_misc_vars::WsMiscVars,
+-    /// `01 WS-INF-STATUS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:67`, WORKING-STORAGE), 2 bytes.
++    /// `01 WS-INF-STATUS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:69`, WORKING-STORAGE), 2 bytes.
+     pub ws_inf_status: ws_inf_status::WsInfStatus,
+-    /// `01 WS-INPUT-REC` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:71`, WORKING-STORAGE), 53 bytes.
++    /// `01 WS-INPUT-REC` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:73`, WORKING-STORAGE), 53 bytes.
+     pub ws_input_rec: ws_input_rec::WsInputRec,
+ }
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 3ece12b..5d01136 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -40,7 +40,9 @@ impl<W: Write> Program<W> {
+     /// The run, from the PROCEDURE DIVISION (`app-transaction-type-db2/cbl/COBTUPDT.cbl:80`)
+     /// to GOBACK or STOP RUN; return RETURN-CODE (`i32`) if it is set.
+     pub fn run(&mut self) -> Result<i32, Stop> {
+-        self.p0001_open_files()?;
++        if !self.p0001_open_files()? {
++            return Ok(self.return_code);
++        }
+         self.p1001_read_next_records()?;
+         Ok(self.return_code)
+     }
+@@ -81,16 +83,21 @@ impl<W: Write> Program<W> {
+     ///               DISPLAY 'OPEN FILE OK'
+     ///            ELSE
+     ///               DISPLAY 'OPEN FILE NOT OK'
++    ///               MOVE 4 TO RETURN-CODE
++    ///               STOP RUN
+     ///            END-IF
+     ///            EXIT.
+     /// ```
+-    fn p0001_open_files(&mut self) -> Result<(), Stop> {
++    fn p0001_open_files(&mut self) -> Result<bool, Stop> {
+         let status = self.tr_record.open(OpenMode::Input);
+         self.s.ws_inf_status.set_ws_inf_status(status.as_bytes());
+         if self.s.ws_inf_status.as_bytes() == b"00" {
+-            self.display(&[b"OPEN FILE OK"])
++            self.display(&[b"OPEN FILE OK"])?;
++            Ok(true)
+         } else {
+-            self.display(&[b"OPEN FILE NOT OK"])
++            self.display(&[b"OPEN FILE NOT OK"])?;
++            self.return_code = 4;
++            Ok(false)
+         }
+     }
+ 
+@@ -104,17 +111,24 @@ impl<W: Write> Program<W> {
+     ///                PERFORM 1002-READ-RECORDS
+     ///             END-PERFORM.
+     ///             PERFORM 2001-CLOSE-STOP
++    ///       *     EVERY EXEC SQL SETS RETURN-CODE BACK TO 0
++    ///             IF WS-FAILED = 'Y' THEN
++    ///                MOVE 4 TO RETURN-CODE
++    ///             END-IF
+     ///             EXIT.
+     ///             STOP RUN.
+     /// ```
+     fn p1001_read_next_records(&mut self) -> Result<(), Stop> {
+-        // A file that did not open has no end: the original never stops.
+         self.p1002_read_records()?;
+         while self.s.flags.lastrec() != b"Y" {
+             self.p1003_treat_record()?;
+             self.p1002_read_records()?;
+         }
+-        self.p2001_close_stop()
++        self.p2001_close_stop()?;
++        if self.s.flags.ws_failed() == b"Y" {
++            self.return_code = 4;
++        }
++        Ok(())
+     }
+ 
+     /// `1002-READ-RECORDS` (`app-transaction-type-db2/cbl/COBTUPDT.cbl:100-107`).
+@@ -124,6 +138,11 @@ impl<W: Write> Program<W> {
+     ///            READ TR-RECORD NEXT RECORD INTO WS-INPUT-REC
+     ///            AT END MOVE 'Y' TO LASTREC
+     ///            END-READ.
++    ///            IF WS-INF-STAT1 NOT = '0' AND LASTREC NOT = 'Y' THEN
++    ///               DISPLAY 'READ FILE NOT OK'
++    ///               MOVE 'Y' TO WS-FAILED
++    ///               MOVE 'Y' TO LASTREC
++    ///            END-IF.
+     ///            IF LASTREC NOT EQUAL TO 'Y' THEN
+     ///               DISPLAY 'PROCESSING   ' WS-INPUT-REC
+     ///            END-IF.
+@@ -140,7 +159,11 @@ impl<W: Write> Program<W> {
+                 self.s.ws_input_rec.set_ws_input_rec(read);
+             }
+             b'1' => self.s.flags.set_lastrec(b"Y"),
+-            _ => {}
++            _ => {
++                self.display(&[b"READ FILE NOT OK"])?;
++                self.s.flags.set_ws_failed(b"Y");
++                self.s.flags.set_lastrec(b"Y");
++            }
+         }
+         if self.s.flags.lastrec() != b"Y" {
+             let record = self.s.ws_input_rec.as_bytes().to_vec();
+@@ -191,8 +214,6 @@ impl<W: Write> Program<W> {
+             }
+             b"*" => self.display(&[b"IGNORING COMMENTED LINE"]),
+             _ => {
+-                // STRING leaves what was after it, the end of a message
+-                // before this one.
+                 let message = self.s.working_variables.as_bytes_mut();
+                 string_into(message, &[b"ERROR: TYPE NOT VALID"]);
+                 self.p9999_abend()
+@@ -354,12 +375,16 @@ impl<W: Write> Program<W> {
+     /// ```text
+     ///        9999-ABEND.
+     ///            DISPLAY WS-RETURN-MSG.
++    ///            MOVE SPACES TO WS-RETURN-MSG
++    ///            MOVE 'Y' TO WS-FAILED
+     ///            MOVE 4 TO RETURN-CODE
+     ///            EXIT.
+     /// ```
+     fn p9999_abend(&mut self) -> Result<(), Stop> {
+         let message = self.s.working_variables.ws_return_msg().to_vec();
+         self.display(&[&message])?;
++        self.s.working_variables.as_bytes_mut().fill(b' ');
++        self.s.flags.set_ws_failed(b"Y");
+         self.return_code = 4;
+         Ok(())
+     }

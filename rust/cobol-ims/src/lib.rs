@@ -16,6 +16,11 @@
 //! - each PCB has a position and a parentage of its own. A GN that reaches
 //!   the end is GB, and the next one starts over; a GNP needs the parentage a
 //!   GU or GN set (GP); a GNP that finds nothing stays on the parent (GE);
+//! - a GU command can ask for the first root whose key is greater than a value
+//!   (`WHERE(key > value)`), which is how a program goes on after a CHKP. That
+//!   needs roots in the order of their keys, as an index gives them (HIDAM);
+//! - ROLB backs out what a batch program changed since its last CHKP, and the
+//!   program goes on;
 //! - DLET and REPL take the segment the last call on that PCB retrieved, and
 //!   nothing else: any call between, one that finds nothing too, frees it
 //!   (DJ). IBM says so of the calls and of the commands. A changed key is DA;
@@ -112,6 +117,8 @@ pub struct Pcb {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Get {
     Unique,
+    /// A GU of the first root past a key.
+    Past,
     Next,
     NextInParent,
 }
@@ -306,7 +313,12 @@ impl Database {
             [above @ .., on] => {
                 let (segment, key) = (on.segment.as_str(), on.key.as_deref());
                 let parent = above.last().and_then(|s| s.key.as_deref());
+                assert!(
+                    !on.past || name == "GU",
+                    "{name} past a key: not in the model"
+                );
                 match name {
+                    "GU" if on.past => self.get(n, Get::Past, segment, key, area, true),
                     "GU" => self.get(n, Get::Unique, segment, key, area, true),
                     "GN" => self.get(n, Get::Next, segment, key, area, true),
                     "GNP" => self.get(n, Get::NextInParent, segment, key, area, true),
@@ -317,8 +329,11 @@ impl Database {
                 }
             }
             [] => {
-                assert!(name == "CHKP", "EXEC DLI {name} names no segment");
-                self.commit();
+                match name {
+                    "CHKP" => self.commit(),
+                    "ROLB" => self.back_out(),
+                    _ => panic!("EXEC DLI {name} names no segment"),
+                }
                 OK
             }
         };
@@ -384,6 +399,18 @@ impl Database {
                     return self.done(pcb, *b"GE", None);
                 };
                 into[..found.len()].copy_from_slice(found);
+                self.got(pcb, call, place, hold)
+            }
+            (Get::Past, true, Some(key)) => {
+                let after = (Bound::Excluded((key.to_vec(), None)), Bound::Unbounded);
+                let mut after = data.range(after);
+                let Some((place, found)) = after.find(|((_, child), _)| child.is_none()) else {
+                    let p = &mut self.pcbs[pcb];
+                    (p.at, p.parent) = (At::After((vec![0xFF; key.len()], None)), None);
+                    return self.done(pcb, *b"GE", None);
+                };
+                into[..found.len()].copy_from_slice(found);
+                let place = place.clone();
                 self.got(pcb, call, place, hold)
             }
             (Get::Next, true, None) => {

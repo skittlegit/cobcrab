@@ -1,0 +1,165 @@
+{
+ "program": "COPAUS0C",
+ "why": "PF7 goes back a page each time it is pressed; it went back one and stayed there. The commarea keeps the keys of the last 20 pages, where a 21st was written over what follows them. The list knows when it is at its end: it said that there is another page after a short last one, and PF8 then showed an empty page, and after that ended in an abend. An account with two cards is found, not a system error. An account without a card gets that message, and nothing is looked up for it. No call goes to the database when the PSB is not scheduled or the summary is gone, which abended the task. A message starts on a blank line.",
+ "edits": [
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 347,
+   "end": 350,
+   "before": "           MOVE 0        TO CDEMO-CPVS-PAGE-NUM\n\n           IF WS-ACCT-ID NOT = LOW-VALUES\n              PERFORM GATHER-ACCOUNT-DETAILS",
+   "after": "           MOVE 0        TO CDEMO-CPVS-PAGE-NUM\n           MOVE LOW-VALUES TO CDEMO-CPVS-PAUKEY-LAST\n           SET NEXT-PAGE-NO TO TRUE\n\n           IF WS-ACCT-ID NOT = LOW-VALUES\n              PERFORM GETCARDXREF-BYACCT\n              IF ACCT-FOUND-XREF\n                 PERFORM GATHER-ACCOUNT-DETAILS\n              END-IF"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 366,
+   "end": 366,
+   "before": "              COMPUTE CDEMO-CPVS-PAGE-NUM = CDEMO-CPVS-PAGE-NUM - 1",
+   "after": "              COMPUTE CDEMO-CPVS-PAGE-NUM = CDEMO-CPVS-PAGE-NUM - 1\n              IF CDEMO-CPVS-PAGE-NUM > 20\n                 MOVE 20                   TO CDEMO-CPVS-PAGE-NUM\n              END-IF"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 377,
+   "end": 381,
+   "before": "              PERFORM INITIALIZE-AUTH-DATA\n\n              PERFORM PROCESS-PAGE-FORWARD\n           ELSE\n              MOVE 'You are already at the top of the page...' TO",
+   "after": "              PERFORM INITIALIZE-AUTH-DATA\n\n              IF FOUND-PAUT-SMRY-SEG\n                 PERFORM PROCESS-PAGE-FORWARD\n              ELSE\n                 SET NEXT-PAGE-NO          TO TRUE\n              END-IF\n              IF ERR-FLG-ON\n                 ADD 1                     TO CDEMO-CPVS-PAGE-NUM\n              END-IF\n           ELSE\n              MOVE 'You are already at the top of the page...' TO"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 392,
+   "end": 392,
+   "before": "               MOVE LOW-VALUES             TO WS-AUTH-KEY-SAVE",
+   "after": "               MOVE LOW-VALUES             TO WS-AUTH-KEY-SAVE\n               SET NEXT-PAGE-NO            TO TRUE"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 397,
+   "end": 400,
+   "before": "               PERFORM REPOSITION-AUTHORIZATIONS\n           END-IF\n\n           MOVE -1                         TO ACCTIDL OF COPAU0AI",
+   "after": "               IF FOUND-PAUT-SMRY-SEG\n                   PERFORM REPOSITION-AUTHORIZATIONS\n               ELSE\n                   IF ERR-FLG-OFF\n                       SET NEXT-PAGE-NO    TO TRUE\n                   END-IF\n               END-IF\n           END-IF\n\n           MOVE -1                         TO ACCTIDL OF COPAU0AI"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 408,
+   "end": 411,
+   "before": "           ELSE\n               MOVE 'You are already at the bottom of the page...'\n                                           TO WS-MESSAGE\n           END-IF",
+   "after": "           ELSE\n               IF ERR-FLG-OFF\n                   MOVE 'You are already at the bottom of the page...'\n                                           TO WS-MESSAGE\n               END-IF\n           END-IF"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 425,
+   "end": 425,
+   "before": "                   IF EIBAID = DFHPF7 AND WS-IDX = 1",
+   "after": "                   IF EIBAID = DFHPF7 AND WS-IDX = 1 AND\n                      CDEMO-CPVS-PAGE-NUM > 0"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 436,
+   "end": 438,
+   "before": "                       IF WS-IDX = 2\n                          COMPUTE CDEMO-CPVS-PAGE-NUM =\n                                  CDEMO-CPVS-PAGE-NUM + 1",
+   "after": "                       IF WS-IDX = 2 AND\n                          (EIBAID NOT = DFHPF7 OR\n                           CDEMO-CPVS-PAGE-NUM = 0)\n      *                   The table has the last 20 pages.\n                          IF CDEMO-CPVS-PAGE-NUM < 20\n                             ADD 1 TO CDEMO-CPVS-PAGE-NUM\n                          ELSE\n                             PERFORM VARYING WS-PAGE-NUM FROM 2 BY 1\n                                     UNTIL WS-PAGE-NUM > 20\n                                MOVE CDEMO-CPVS-PAUKEY-PREV-PG\n                                                (WS-PAGE-NUM)\n                                  TO CDEMO-CPVS-PAUKEY-PREV-PG\n                                                (WS-PAGE-NUM - 1)\n                             END-PERFORM\n                             MOVE 20 TO CDEMO-CPVS-PAGE-NUM\n                          END-IF"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 450,
+   "end": 454,
+   "before": "                       SET NEXT-PAGE-NO TO TRUE\n                   END-IF\n               END-IF\n\n           END-IF.",
+   "after": "                       SET NEXT-PAGE-NO TO TRUE\n                   END-IF\n               ELSE\n                   IF AUTHS-EOF\n                       SET NEXT-PAGE-NO TO TRUE\n                   END-IF\n               END-IF\n           END-IF."
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 753,
+   "end": 754,
+   "before": "           PERFORM GETCARDXREF-BYACCT\n           PERFORM GETACCTDATA-BYACCT",
+   "after": "           PERFORM GETACCTDATA-BYACCT"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 829,
+   "end": 830,
+   "before": "               WHEN DFHRESP(NORMAL)\n                  MOVE XREF-CUST-ID               TO CDEMO-CUST-ID",
+   "after": "               WHEN DFHRESP(NORMAL)\n      *        An account may have another card.\n               WHEN DFHRESP(DUPKEY)\n                  SET ACCT-FOUND-XREF             TO TRUE\n                  MOVE XREF-CUST-ID               TO CDEMO-CUST-ID"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 832,
+   "end": 838,
+   "before": "               WHEN DFHRESP(NOTFND)\n                  MOVE WS-RESP-CD        TO WS-RESP-CD-DIS\n                  MOVE WS-REAS-CD        TO WS-REAS-CD-DIS\n\n                  STRING\n                  'Account:'\n                   WS-ACCT-ID",
+   "after": "               WHEN DFHRESP(NOTFND)\n                  SET ACCT-NFOUND-XREF   TO TRUE\n                  MOVE WS-RESP-CD        TO WS-RESP-CD-DIS\n                  MOVE WS-REAS-CD        TO WS-REAS-CD-DIS\n\n                  STRING\n                  'Account:'\n                   WS-ACCT-ID"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 847,
+   "end": 854,
+   "before": "                  MOVE 'Y'     TO WS-ERR-FLG\n                  MOVE WS-RESP-CD        TO WS-RESP-CD-DIS\n                  MOVE WS-REAS-CD        TO WS-REAS-CD-DIS\n\n                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' System error while reading XREF file. Resp:'",
+   "after": "                  SET ACCT-NFOUND-XREF   TO TRUE\n                  MOVE 'Y'     TO WS-ERR-FLG\n                  MOVE WS-RESP-CD        TO WS-RESP-CD-DIS\n                  MOVE WS-REAS-CD        TO WS-REAS-CD-DIS\n\n                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' System error while reading XREF file. Resp:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 886,
+   "end": 889,
+   "before": "                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' not found in ACCT file. Resp:' WS-RESP-CD-DIS",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' not found in ACCT file. Resp:' WS-RESP-CD-DIS"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 901,
+   "end": 904,
+   "before": "                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' System error while reading ACCT file. Resp:'",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  'Account:'\n                   WS-CARD-RID-ACCT-ID-X\n                  ' System error while reading ACCT file. Resp:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 937,
+   "end": 940,
+   "before": "                  STRING\n                  'Customer:'\n                   WS-CARD-RID-CUST-ID-X\n                  ' not found in CUST file. Resp:' WS-RESP-CD-DIS",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  'Customer:'\n                   WS-CARD-RID-CUST-ID-X\n                  ' not found in CUST file. Resp:' WS-RESP-CD-DIS"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 952,
+   "end": 955,
+   "before": "                  STRING\n                  'Customer:'\n                   WS-CARD-RID-CUST-ID-X\n                  ' System error while reading CUST file. Resp:'",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  'Customer:'\n                   WS-CARD-RID-CUST-ID-X\n                  ' System error while reading CUST file. Resp:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 476,
+   "end": 477,
+   "before": "                  STRING\n                  ' System error while reading AUTH Details: Code:'",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  ' System error while reading AUTH Details: Code:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 509,
+   "end": 510,
+   "before": "                  STRING\n                  ' System error while repos. AUTH Details: Code:'",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  ' System error while repos. AUTH Details: Code:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 988,
+   "end": 989,
+   "before": "                  STRING\n                  ' System error while reading AUTH Summary: Code:'",
+   "after": "                  MOVE SPACES TO WS-MESSAGE\n                  STRING\n                  ' System error while reading AUTH Summary: Code:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 1022,
+   "end": 1023,
+   "before": "              STRING\n                  ' System error while scheduling PSB: Code:'",
+   "after": "              MOVE SPACES TO WS-MESSAGE\n              STRING\n                  ' System error while scheduling PSB: Code:'"
+  },
+  {
+   "file": "COPAUS0C.cbl",
+   "line": 969,
+   "end": 971,
+   "before": "           PERFORM SCHEDULE-PSB\n\n           MOVE CDEMO-ACCT-ID                   TO PA-ACCT-ID",
+   "after": "           SET NFOUND-PAUT-SMRY-SEG TO TRUE\n           PERFORM SCHEDULE-PSB\n\n           IF IMS-PSB-SCHD\n              PERFORM READ-AUTH-SUMMARY\n           END-IF\n           .\n\n       READ-AUTH-SUMMARY.\n      *****************************************************************\n\n           MOVE CDEMO-ACCT-ID                   TO PA-ACCT-ID"
+  }
+ ],
+ "ends": "It does not get to the end of a list of more than 22 pages.",
+ "check": {
+  "file": "COPAUS0C.check.py",
+  "sha256": "a5671e5f60852eb750b6c177115eaf5994e4c0724ef6d930497628792182eb80"
+ }
+}

@@ -1,0 +1,492 @@
+diff --git a/BRIEF.md b/BRIEF.md
+index 16e823b..7803024 100644
+--- a/BRIEF.md
++++ b/BRIEF.md
+@@ -84,24 +84,25 @@ Run in an IMS region, USING : see DL/I.
+ | --- | --- | --- |
+ | MAIN-PARA | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:178-260 | `main_para` |
+ | PROCESS-ENTER-KEY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:261-341 | `process_enter_key` |
+-| GATHER-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:342-361 | `gather_details` |
+-| PROCESS-PF7-KEY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:362-387 | `process_pf7_key` |
+-| PROCESS-PF8-KEY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:388-414 | `process_pf8_key` |
+-| PROCESS-PAGE-FORWARD | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:415-457 | `process_page_forward` |
+-| GET-AUTHORIZATIONS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:458-487 | `get_authorizations` |
+-| REPOSITION-AUTHORIZATIONS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:488-521 | `reposition_authorizations` |
+-| POPULATE-AUTH-LIST | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:522-607 | `populate_auth_list` |
+-| INITIALIZE-AUTH-DATA | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:608-664 | `initialize_auth_data` |
+-| RETURN-TO-PREV-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:665-680 | `return_to_prev_screen` |
+-| SEND-PAULST-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:681-711 | `send_paulst_screen` |
+-| RECEIVE-PAULST-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:712-725 | `receive_paulst_screen` |
+-| POPULATE-HEADER-INFO | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:726-749 | `populate_header_info` |
+-| GATHER-ACCOUNT-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:750-811 | `gather_account_details` |
+-| GETCARDXREF-BYACCT | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:812-864 | `getcardxref_byacct` |
+-| GETACCTDATA-BYACCT | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:865-914 | `getacctdata_byacct` |
+-| GETCUSTDATA-BYCUST | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:915-965 | `getcustdata_bycust` |
+-| GET-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:966-1000 | `get_auth_summary` |
+-| SCHEDULE-PSB | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:1001-1031 | `schedule_psb` |
++| GATHER-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:342-366 | `gather_details` |
++| PROCESS-PF7-KEY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:367-402 | `process_pf7_key` |
++| PROCESS-PF8-KEY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:403-438 | `process_pf8_key` |
++| PROCESS-PAGE-FORWARD | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:439-498 | `process_page_forward` |
++| GET-AUTHORIZATIONS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:499-529 | `get_authorizations` |
++| REPOSITION-AUTHORIZATIONS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:530-564 | `reposition_authorizations` |
++| POPULATE-AUTH-LIST | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:565-650 | `populate_auth_list` |
++| INITIALIZE-AUTH-DATA | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:651-707 | `initialize_auth_data` |
++| RETURN-TO-PREV-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:708-723 | `return_to_prev_screen` |
++| SEND-PAULST-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:724-754 | `send_paulst_screen` |
++| RECEIVE-PAULST-SCREEN | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:755-768 | `receive_paulst_screen` |
++| POPULATE-HEADER-INFO | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:769-792 | `populate_header_info` |
++| GATHER-ACCOUNT-DETAILS | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:793-853 | `gather_account_details` |
++| GETCARDXREF-BYACCT | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:854-911 | `getcardxref_byacct` |
++| GETACCTDATA-BYACCT | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:912-963 | `getacctdata_byacct` |
++| GETCUSTDATA-BYCUST | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:964-1016 | `getcustdata_bycust` |
++| GET-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:1017-1026 | `get_auth_summary` |
++| READ-AUTH-SUMMARY | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:1028-1061 | `read_auth_summary` |
++| SCHEDULE-PSB | app-authorization-ims-db2-mq/cbl/COPAUS0C.cbl:1062-1093 | `schedule_psb` |
+ 
+ ## Commands
+ 
+diff --git a/src/lib.rs b/src/lib.rs
+index 77653f3..78db24d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -16,16 +16,13 @@
+ //!
+ //! Behaviour a reader would not guess from the COBOL alone:
+ //!
+-//! - an error does not stop it. After a message that a record is missing, or that
+-//!   the PSB cannot be scheduled, it goes on to the next read, and a DL/I
+-//!   call without a PSB ends the task: abend DHTH;
++//! - a record that is missing does not stop it, but for the card: after the
++//!   message it goes on to the next read, and an account or a customer that is
++//!   not found shows the record areas as they are, blanks and zeros;
+ //! - it sends the screen at each error and once more at the end, and a send
+ //!   commits, which frees the PSB: what comes after has no database;
+-//! - an account that is not found shows the name and the limits of the record
+-//!   areas as they are, blanks and zeros;
+-//! - the commarea has the first key of twenty pages. Page 21 puts its own over
+-//!   the key of the last line, page 22 over the page number itself. Past the
+-//!   commarea the original writes on whatever follows it; the port stops;
++//! - the commarea has the first key of the last twenty pages. PF7 goes back that
++//!   far; ENTER goes to the first page of all;
+ //! - PF7 and PF8 read the account in the commarea, not the one on the screen;
+ //! - the name and the address are put over what the screen had, not cleared first.
+ 
+@@ -48,6 +45,8 @@ const DFHBMUNP: &[u8] = b" ";
+ const DFHBMPRO: &[u8] = b"-";
+ /// Where CDEMO-CPVS-PAUKEY-PREV-PG starts in the commarea.
+ const PREV_PG: usize = 169;
++/// The pages it has room for.
++const PAGES: i64 = 20;
+ 
+ type Set = fn(&mut Copau0ai, &[u8]);
+ /// Each line of the list: an authorization's transaction, date, time, type,
+@@ -189,9 +188,9 @@ impl Program<'_> {
+         self.s.ws_variables.set_ws_message(text);
+     }
+ 
+-    /// `STRING ... INTO WS-MESSAGE`, which leaves what is past its end.
++    /// `MOVE SPACES TO WS-MESSAGE`, `STRING ... INTO WS-MESSAGE`.
+     fn message_over(&mut self, parts: &[&[u8]]) {
+-        let mut message = self.s.ws_variables.ws_message().to_vec();
++        let mut message = vec![b' '; self.s.ws_variables.ws_message().len()];
+         string_into(&mut message, parts);
+         self.s.ws_variables.set_ws_message(&message);
+     }
+@@ -219,6 +218,17 @@ impl Program<'_> {
+         c.set_cdemo_cpvs_page_num(&page);
+     }
+ 
++    /// `MOVE ... TO CDEMO-CPVS-PAGE-NUM`.
++    fn keep_page(&mut self, page: i64) {
++        let c = &mut self.s.carddemo_commarea;
++        c.set_cdemo_cpvs_page_num(&literal(page));
++    }
++
++    /// ERR-FLG-ON.
++    fn failed(&self) -> bool {
++        self.s.ws_switches.ws_err_flg() == b"Y"
++    }
++
+     /// DIBSTAT into IMS-RETURN-CODE.
+     fn returned(&mut self, status: Status) -> Status {
+         self.s.ws_ims_variables.set_ims_return_code(&status);
+@@ -573,9 +583,14 @@ impl Program<'_> {
+     ///            MOVE -1       TO ACCTIDL OF COPAU0AI
+     ///
+     ///            MOVE 0        TO CDEMO-CPVS-PAGE-NUM
++    ///            MOVE LOW-VALUES TO CDEMO-CPVS-PAUKEY-LAST
++    ///            SET NEXT-PAGE-NO TO TRUE
+     ///
+     ///            IF WS-ACCT-ID NOT = LOW-VALUES
+-    ///               PERFORM GATHER-ACCOUNT-DETAILS
++    ///               PERFORM GETCARDXREF-BYACCT
++    ///               IF ACCT-FOUND-XREF
++    ///                  PERFORM GATHER-ACCOUNT-DETAILS
++    ///               END-IF
+     ///
+     ///               PERFORM INITIALIZE-AUTH-DATA
+     ///
+@@ -593,8 +608,14 @@ impl Program<'_> {
+         self.s
+             .carddemo_commarea
+             .set_cdemo_cpvs_page_num(&literal(0));
++        let c = &mut self.s.carddemo_commarea;
++        c.set_cdemo_cpvs_paukey_last(&[0; 8]);
++        c.set_cdemo_cpvs_next_page_flg(b"N");
+         if self.s.ws_variables.ws_acct_id().iter().any(|&b| b != 0) {
+-            self.gather_account_details()?;
++            self.getcardxref_byacct()?;
++            if self.s.ws_switches.ws_xref_read_flg() == b"Y" {
++                self.gather_account_details()?;
++            }
+             self.initialize_auth_data()?;
+             if self.s.ws_switches.ws_paut_smry_seg_flg() == b"Y" {
+                 self.process_page_forward()?;
+@@ -611,6 +632,9 @@ impl Program<'_> {
+     ///
+     ///            IF CDEMO-CPVS-PAGE-NUM > 1
+     ///               COMPUTE CDEMO-CPVS-PAGE-NUM = CDEMO-CPVS-PAGE-NUM - 1
++    ///               IF CDEMO-CPVS-PAGE-NUM > 20
++    ///                  MOVE 20                   TO CDEMO-CPVS-PAGE-NUM
++    ///               END-IF
+     ///
+     ///               MOVE CDEMO-CPVS-PAUKEY-PREV-PG(CDEMO-CPVS-PAGE-NUM)
+     ///                                            TO WS-AUTH-KEY-SAVE
+@@ -623,7 +647,14 @@ impl Program<'_> {
+     ///
+     ///               PERFORM INITIALIZE-AUTH-DATA
+     ///
+-    ///               PERFORM PROCESS-PAGE-FORWARD
++    ///               IF FOUND-PAUT-SMRY-SEG
++    ///                  PERFORM PROCESS-PAGE-FORWARD
++    ///               ELSE
++    ///                  SET NEXT-PAGE-NO          TO TRUE
++    ///               END-IF
++    ///               IF ERR-FLG-ON
++    ///                  ADD 1                     TO CDEMO-CPVS-PAGE-NUM
++    ///               END-IF
+     ///            ELSE
+     ///               MOVE 'You are already at the top of the page...' TO
+     ///                                WS-MESSAGE
+@@ -636,6 +667,9 @@ impl Program<'_> {
+     fn process_pf7_key(&mut self) -> Result<(), Leave> {
+         if self.page_num() > 1 {
+             self.turn_page(-1);
++            if self.page_num() > PAGES {
++                self.keep_page(PAGES);
++            }
+             let key = &self.s.carddemo_commarea.as_bytes()[prev_pg(self.page_num())];
+             self.s.ws_variables.set_ws_auth_key_save(key);
+             self.get_auth_summary()?;
+@@ -643,7 +677,14 @@ impl Program<'_> {
+             self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(b"Y");
+             self.at_account();
+             self.initialize_auth_data()?;
+-            self.process_page_forward()?;
++            if self.s.ws_switches.ws_paut_smry_seg_flg() == b"Y" {
++                self.process_page_forward()?;
++            } else {
++                self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(b"N");
++            }
++            if self.failed() {
++                self.turn_page(1);
++            }
+         } else {
+             self.message(b"You are already at the top of the page...");
+             self.s.ws_switches.set_ws_send_erase_flg(b"N");
+@@ -659,11 +700,18 @@ impl Program<'_> {
+     ///
+     ///            IF CDEMO-CPVS-PAUKEY-LAST = SPACES OR LOW-VALUES
+     ///                MOVE LOW-VALUES             TO WS-AUTH-KEY-SAVE
++    ///                SET NEXT-PAGE-NO            TO TRUE
+     ///            ELSE
+     ///                MOVE CDEMO-CPVS-PAUKEY-LAST TO WS-AUTH-KEY-SAVE
+     ///
+     ///                PERFORM GET-AUTH-SUMMARY
+-    ///                PERFORM REPOSITION-AUTHORIZATIONS
++    ///                IF FOUND-PAUT-SMRY-SEG
++    ///                    PERFORM REPOSITION-AUTHORIZATIONS
++    ///                ELSE
++    ///                    IF ERR-FLG-OFF
++    ///                        SET NEXT-PAGE-NO    TO TRUE
++    ///                    END-IF
++    ///                END-IF
+     ///            END-IF
+     ///
+     ///            MOVE -1                         TO ACCTIDL OF COPAU0AI
+@@ -675,8 +723,10 @@ impl Program<'_> {
+     ///
+     ///                PERFORM PROCESS-PAGE-FORWARD
+     ///            ELSE
+-    ///                MOVE 'You are already at the bottom of the page...'
++    ///                IF ERR-FLG-OFF
++    ///                    MOVE 'You are already at the bottom of the page...'
+     ///                                            TO WS-MESSAGE
++    ///                END-IF
+     ///            END-IF
+     ///            .
+     ///
+@@ -686,17 +736,22 @@ impl Program<'_> {
+         let last = self.s.carddemo_commarea.cdemo_cpvs_paukey_last().to_vec();
+         if blank(&last) {
+             self.s.ws_variables.set_ws_auth_key_save(&[0; 8]);
++            self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(b"N");
+         } else {
+             self.s.ws_variables.set_ws_auth_key_save(&last);
+             self.get_auth_summary()?;
+-            self.reposition_authorizations()?;
++            if self.s.ws_switches.ws_paut_smry_seg_flg() == b"Y" {
++                self.reposition_authorizations()?;
++            } else if !self.failed() {
++                self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(b"N");
++            }
+         }
+         self.at_account();
+         self.s.ws_switches.set_ws_send_erase_flg(b"N");
+         if self.s.carddemo_commarea.cdemo_cpvs_next_page_flg() == b"Y" {
+             self.initialize_auth_data()?;
+             self.process_page_forward()?;
+-        } else {
++        } else if !self.failed() {
+             self.message(b"You are already at the bottom of the page...");
+         }
+         Ok(())
+@@ -715,7 +770,8 @@ impl Program<'_> {
+     ///                MOVE LOW-VALUES    TO CDEMO-CPVS-PAUKEY-LAST
+     ///
+     ///                PERFORM UNTIL WS-IDX > 5 OR AUTHS-EOF OR ERR-FLG-ON
+-    ///                    IF EIBAID = DFHPF7 AND WS-IDX = 1
++    ///                    IF EIBAID = DFHPF7 AND WS-IDX = 1 AND
++    ///                       CDEMO-CPVS-PAGE-NUM > 0
+     ///                       PERFORM REPOSITION-AUTHORIZATIONS
+     ///                    ELSE
+     ///                       PERFORM GET-AUTHORIZATIONS
+@@ -726,9 +782,22 @@ impl Program<'_> {
+     ///
+     ///                        MOVE PA-AUTHORIZATION-KEY TO
+     ///                                              CDEMO-CPVS-PAUKEY-LAST
+-    ///                        IF WS-IDX = 2
+-    ///                           COMPUTE CDEMO-CPVS-PAGE-NUM =
+-    ///                                   CDEMO-CPVS-PAGE-NUM + 1
++    ///                        IF WS-IDX = 2 AND
++    ///                           (EIBAID NOT = DFHPF7 OR
++    ///                            CDEMO-CPVS-PAGE-NUM = 0)
++    ///       *                   The table has the last 20 pages.
++    ///                           IF CDEMO-CPVS-PAGE-NUM < 20
++    ///                              ADD 1 TO CDEMO-CPVS-PAGE-NUM
++    ///                           ELSE
++    ///                              PERFORM VARYING WS-PAGE-NUM FROM 2 BY 1
++    ///                                      UNTIL WS-PAGE-NUM > 20
++    ///                                 MOVE CDEMO-CPVS-PAUKEY-PREV-PG
++    ///                                                 (WS-PAGE-NUM)
++    ///                                   TO CDEMO-CPVS-PAUKEY-PREV-PG
++    ///                                                 (WS-PAGE-NUM - 1)
++    ///                              END-PERFORM
++    ///                              MOVE 20 TO CDEMO-CPVS-PAGE-NUM
++    ///                           END-IF
+     ///                           MOVE PA-AUTHORIZATION-KEY TO
+     ///                           CDEMO-CPVS-PAUKEY-PREV-PG(CDEMO-CPVS-PAGE-NUM)
+     ///                        END-IF
+@@ -742,8 +811,11 @@ impl Program<'_> {
+     ///                    ELSE
+     ///                        SET NEXT-PAGE-NO TO TRUE
+     ///                    END-IF
++    ///                ELSE
++    ///                    IF AUTHS-EOF
++    ///                        SET NEXT-PAGE-NO TO TRUE
++    ///                    END-IF
+     ///                END-IF
+-    ///
+     ///            END-IF.
+     ///
+     ///
+@@ -756,8 +828,10 @@ impl Program<'_> {
+         let c = &mut self.s.carddemo_commarea;
+         c.set_cdemo_cpvs_paukey_last(&[0; 8]);
+         let mut line = 0; // WS-IDX, from 0
++                          // PF7 goes to a page the list has, and does not count it again.
++        let back = self.cics.eib.key() == "PF7" && self.page_num() > 0;
+         while line < 5 && self.reading() {
+-            if self.cics.eib.key() == "PF7" && line == 0 {
++            if back && line == 0 {
+                 self.reposition_authorizations()?;
+             } else {
+                 self.get_authorizations()?;
+@@ -767,8 +841,16 @@ impl Program<'_> {
+                 line += 1;
+                 let key = self.s.pending_auth_details.pa_authorization_key().to_vec();
+                 self.s.carddemo_commarea.set_cdemo_cpvs_paukey_last(&key);
+-                if line == 1 {
+-                    self.turn_page(1);
++                if line == 1 && !back {
++                    if self.page_num() < PAGES {
++                        self.turn_page(1);
++                    } else {
++                        // The table has the last 20 pages.
++                        let table = prev_pg(1).start..prev_pg(PAGES).end;
++                        let c = self.s.carddemo_commarea.as_bytes_mut();
++                        c.copy_within(table.start + 8..table.end, table.start);
++                        self.keep_page(PAGES);
++                    }
+                     let at = prev_pg(self.page_num());
+                     let c = &mut self.s.carddemo_commarea;
+                     c.as_bytes_mut()[at].copy_from_slice(&key);
+@@ -779,6 +861,8 @@ impl Program<'_> {
+             self.get_authorizations()?;
+             let more = if self.reading() { b"Y" } else { b"N" };
+             self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(more);
++        } else if self.s.ws_switches.ws_auths_eof() == b"Y" {
++            self.s.carddemo_commarea.set_cdemo_cpvs_next_page_flg(b"N");
+         }
+         Ok(())
+     }
+@@ -804,6 +888,7 @@ impl Program<'_> {
+     ///                WHEN OTHER
+     ///                   MOVE 'Y'     TO WS-ERR-FLG
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   ' System error while reading AUTH Details: Code:'
+     ///                   IMS-RETURN-CODE
+@@ -846,6 +931,7 @@ impl Program<'_> {
+     ///                WHEN OTHER
+     ///                   MOVE 'Y'     TO WS-ERR-FLG
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   ' System error while repos. AUTH Details: Code:'
+     ///                   IMS-RETURN-CODE
+@@ -1236,7 +1322,6 @@ impl Program<'_> {
+     ///        GATHER-ACCOUNT-DETAILS.
+     ///       *****************************************************************
+     ///
+-    ///            PERFORM GETCARDXREF-BYACCT
+     ///            PERFORM GETACCTDATA-BYACCT
+     ///            PERFORM GETCUSTDATA-BYCUST
+     ///
+@@ -1297,7 +1382,6 @@ impl Program<'_> {
+     ///       *****************************************************************
+     /// ```
+     fn gather_account_details(&mut self) -> Result<(), Leave> {
+-        self.getcardxref_byacct()?;
+         self.getacctdata_byacct()?;
+         self.getcustdata_bycust()?;
+         let mut view = self.s.copau0ao();
+@@ -1392,9 +1476,13 @@ impl Program<'_> {
+     ///
+     ///            EVALUATE WS-RESP-CD
+     ///                WHEN DFHRESP(NORMAL)
++    ///       *        An account may have another card.
++    ///                WHEN DFHRESP(DUPKEY)
++    ///                   SET ACCT-FOUND-XREF             TO TRUE
+     ///                   MOVE XREF-CUST-ID               TO CDEMO-CUST-ID
+     ///                   MOVE XREF-CARD-NUM              TO CDEMO-CARD-NUM
+     ///                WHEN DFHRESP(NOTFND)
++    ///                   SET ACCT-NFOUND-XREF   TO TRUE
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+     ///
+@@ -1409,6 +1497,7 @@ impl Program<'_> {
+     ///                   MOVE -1       TO ACCTIDL OF COPAU0AI
+     ///                   PERFORM SEND-PAULST-SCREEN
+     ///                WHEN OTHER
++    ///                   SET ACCT-NFOUND-XREF   TO TRUE
+     ///                   MOVE 'Y'     TO WS-ERR-FLG
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+@@ -1435,11 +1524,15 @@ impl Program<'_> {
+         let x = &mut self.s.card_xref_record;
+         let path = v.ws_cardxrefname_acct_path();
+         let resp = self.cics.read(path, &account, x.as_bytes_mut(), false);
+-        if resp == resp::NORMAL {
++        // DUPKEY: the account has another card.
++        if resp == resp::NORMAL || resp == resp::DUPKEY {
++            self.s.ws_switches.set_ws_xref_read_flg(b"Y");
+             let c = &mut self.s.carddemo_commarea;
+             c.move_cdemo_cust_id(&mut x.xref_cust_id_stored());
+             c.set_cdemo_card_num(&digits(x.xref_card_num(), 16));
++            return Ok(());
+         }
++        self.s.ws_switches.set_ws_xref_read_flg(b"N");
+         self.read(resp, b"Account:", &account, b"XREF")
+     }
+ 
+@@ -1467,6 +1560,7 @@ impl Program<'_> {
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   'Account:'
+     ///                    WS-CARD-RID-ACCT-ID-X
+@@ -1482,6 +1576,7 @@ impl Program<'_> {
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   'Account:'
+     ///                    WS-CARD-RID-ACCT-ID-X
+@@ -1531,6 +1626,7 @@ impl Program<'_> {
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   'Customer:'
+     ///                    WS-CARD-RID-CUST-ID-X
+@@ -1546,6 +1642,7 @@ impl Program<'_> {
+     ///                   MOVE WS-RESP-CD        TO WS-RESP-CD-DIS
+     ///                   MOVE WS-REAS-CD        TO WS-REAS-CD-DIS
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   'Customer:'
+     ///                    WS-CARD-RID-CUST-ID-X
+@@ -1576,8 +1673,17 @@ impl Program<'_> {
+     ///        GET-AUTH-SUMMARY.
+     ///       *****************************************************************
+     ///
++    ///            SET NFOUND-PAUT-SMRY-SEG TO TRUE
+     ///            PERFORM SCHEDULE-PSB
+     ///
++    ///            IF IMS-PSB-SCHD
++    ///               PERFORM READ-AUTH-SUMMARY
++    ///            END-IF
++    ///            .
++    ///
++    ///        READ-AUTH-SUMMARY.
++    ///       *****************************************************************
++    ///
+     ///            MOVE CDEMO-ACCT-ID                   TO PA-ACCT-ID
+     ///       *    MOVE XREF-ACCT-ID                    TO PA-ACCT-ID
+     ///            EXEC DLI GU USING PCB(PAUT-PCB-NUM)
+@@ -1595,6 +1701,7 @@ impl Program<'_> {
+     ///                WHEN OTHER
+     ///                   MOVE 'Y'     TO WS-ERR-FLG
+     ///
++    ///                   MOVE SPACES TO WS-MESSAGE
+     ///                   STRING
+     ///                   ' System error while reading AUTH Summary: Code:'
+     ///                   IMS-RETURN-CODE
+@@ -1610,7 +1717,11 @@ impl Program<'_> {
+     ///       *****************************************************************
+     /// ```
+     fn get_auth_summary(&mut self) -> Result<(), Leave> {
++        self.s.ws_switches.set_ws_paut_smry_seg_flg(b"N");
+         self.schedule_psb()?;
++        if self.s.ws_ims_variables.ws_ims_psb_schd_flg() != b"Y" {
++            return Ok(());
++        }
+         let account = self.s.carddemo_commarea.cdemo_acct_id_stored().packed(6);
+         let p = &mut self.s.pending_auth_summary;
+         p.as_bytes_mut()[..6].copy_from_slice(&account); // PA-ACCT-ID
+@@ -1648,6 +1759,7 @@ impl Program<'_> {
+     ///            ELSE
+     ///               MOVE 'Y'     TO WS-ERR-FLG
+     ///
++    ///               MOVE SPACES TO WS-MESSAGE
+     ///               STRING
+     ///                   ' System error while scheduling PSB: Code:'
+     ///               IMS-RETURN-CODE
