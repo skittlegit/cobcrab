@@ -29,7 +29,7 @@ was checked on it, what a person decided, and what nobody checked.
 | CRDTAGY4 | ready | yes, on 97 runs | none |  |  |
 | CRDTAGY5 | ready | yes, on 107 runs | none |  |  |
 | CREACC | ready | yes, on 315 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
-| CRECUST | ready | yes, on 346 runs | none |  | a fix for a defect is recorded and nobody has approved it |
+| CRECUST | ready | yes, on 346 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-28 |
 | DBCRFUN | ready | yes, on 184 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
 | DELACC | ready | yes, on 152 runs | none |  |  |
 | DELCUS | ready | yes, on 268 runs | none |  | fix, approved by Deepak Aeleni, 2026-12-27 |
@@ -72,7 +72,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 91 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 2/2 paragraphs, 10/11 statements |
-| budget | yes | CPU 0.012 s against cobc's 0.035 s (0.35x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 17 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.013 s against cobc's 0.031 s (0.43x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 17 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BANKDATA
 
@@ -84,7 +84,7 @@ checked against the COBOL with the same fix.
 | shadow | yes | equal on the estate's data (CONTROL 0 records, ACCOUNT 0 records, PARM '1,10000,1,1000000000000000') |
 | rule inputs | n/a | not checked: rules are bound to CardDemo's programs only |
 | coverage | yes | 16/16 paragraphs, 412/457 statements |
-| budget | yes | CPU 0.535 s against cobc's 0.731 s (0.73x, budget 1.5x); peak 27.6 MiB against 55.1 (budget 64); 33 runs, GnuCOBOL 3.2 on x86 |
+| budget | yes | CPU 0.587 s against cobc's 0.716 s (0.82x, budget 1.5x); peak 27.4 MiB against 55.3 (budget 64); 33 runs, GnuCOBOL 3.2 on x86 |
 
 ## BNK1CAC
 
@@ -96,7 +96,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 134 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/17 paragraphs, 303/388 statements |
-| budget | yes | CPU 0.481 s against cobc's 0.820 s (0.59x, budget 1.5x); peak 4.2 MiB against 8.3 (budget 64); 211 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.565 s against cobc's 0.935 s (0.60x, budget 1.5x); peak 4.2 MiB against 8.3 (budget 64); 211 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCA
 
@@ -108,7 +108,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 115 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 16/17 paragraphs, 207/233 statements |
-| budget | yes | CPU 0.251 s against cobc's 0.465 s (0.54x, budget 1.5x); peak 4.1 MiB against 7.7 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.329 s against cobc's 0.544 s (0.60x, budget 1.5x); peak 4.2 MiB against 7.7 (budget 64); 143 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCS
 
@@ -120,7 +120,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 131 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 21/22 paragraphs, 527/571 statements |
-| budget | yes | CPU 0.550 s against cobc's 1.020 s (0.54x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 286 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.546 s against cobc's 1.100 s (0.50x, budget 1.5x); peak 3.8 MiB against 7.7 (budget 64); 286 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CCS, with the approved fix
 
@@ -135,7 +135,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 32 sessions of 32, over 476 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 21/22 paragraphs, 528/571 statements |
-| budget | yes | CPU 0.675 s against cobc's 1.338 s (0.50x, budget 1.5x); peak 3.8 MiB against 7.6 (budget 64); 345 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.607 s against cobc's 1.209 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 345 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CRA
 
@@ -147,7 +147,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 107 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 274/316 statements |
-| budget | yes | CPU 0.220 s against cobc's 0.412 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 114 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.205 s against cobc's 0.373 s (0.55x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 114 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1CRA, with the approved fix
 
@@ -162,7 +162,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 8, over 226 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 274/316 statements |
-| budget | yes | CPU 0.209 s against cobc's 0.395 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 119 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.185 s against cobc's 0.343 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.5 (budget 64); 119 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1DAC
 
@@ -174,7 +174,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 295/344 statements |
-| budget | yes | CPU 0.182 s against cobc's 0.369 s (0.49x, budget 1.5x); peak 3.7 MiB against 7.3 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.158 s against cobc's 0.342 s (0.46x, budget 1.5x); peak 3.7 MiB against 7.4 (budget 64); 108 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1DCS
 
@@ -186,7 +186,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 144 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 33/34 paragraphs, 597/646 statements |
-| budget | yes | CPU 0.564 s against cobc's 0.970 s (0.58x, budget 1.5x); peak 4.0 MiB against 8.1 (budget 64); 250 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.530 s against cobc's 0.925 s (0.57x, budget 1.5x); peak 4.2 MiB against 7.8 (budget 64); 250 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1TFN
 
@@ -198,7 +198,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 121 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 279/348 statements |
-| budget | yes | CPU 0.144 s against cobc's 0.272 s (0.53x, budget 1.5x); peak 3.7 MiB against 7.8 (budget 64); 116 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.179 s against cobc's 0.349 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.8 (budget 64); 116 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1TFN, with the approved fix
 
@@ -213,7 +213,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 8 sessions of 8, over 288 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 18/19 paragraphs, 296/348 statements |
-| budget | yes | CPU 0.171 s against cobc's 0.341 s (0.50x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 167 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.188 s against cobc's 0.359 s (0.52x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 167 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1UAC
 
@@ -225,7 +225,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 100 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 396/440 statements |
-| budget | yes | CPU 0.181 s against cobc's 0.323 s (0.56x, budget 1.5x); peak 3.7 MiB against 7.8 (budget 64); 144 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.153 s against cobc's 0.285 s (0.54x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 144 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNK1UAC, with the approved fix
 
@@ -240,7 +240,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 5 sessions of 5, over 254 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 20/21 paragraphs, 398/440 statements |
-| budget | yes | CPU 0.200 s against cobc's 0.377 s (0.53x, budget 1.5x); peak 3.7 MiB against 7.8 (budget 64); 154 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.164 s against cobc's 0.320 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.7 (budget 64); 154 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## BNKMENU
 
@@ -252,7 +252,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 91 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/17 paragraphs, 340/365 statements |
-| budget | yes | CPU 0.097 s against cobc's 0.211 s (0.46x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.155 s against cobc's 0.353 s (0.44x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 86 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY1
 
@@ -264,7 +264,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 102 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.012 s against cobc's 0.027 s (0.44x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.020 s against cobc's 0.034 s (0.59x, budget 1.5x); peak 3.2 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY2
 
@@ -276,7 +276,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 109 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.020 s against cobc's 0.045 s (0.45x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.019 s against cobc's 0.043 s (0.43x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY3
 
@@ -288,7 +288,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 113 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.016 s against cobc's 0.028 s (0.56x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.017 s against cobc's 0.030 s (0.56x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY4
 
@@ -300,7 +300,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 85 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.013 s against cobc's 0.024 s (0.52x, budget 1.5x); peak 3.3 MiB against 6.9 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.017 s against cobc's 0.032 s (0.54x, budget 1.5x); peak 3.2 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRDTAGY5
 
@@ -312,7 +312,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 95 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 42/42 statements |
-| budget | yes | CPU 0.010 s against cobc's 0.024 s (0.43x, budget 1.5x); peak 3.3 MiB against 7.1 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.011 s against cobc's 0.019 s (0.58x, budget 1.5x); peak 3.3 MiB against 7.0 (budget 64); 12 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CREACC
 
@@ -324,7 +324,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 99 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 22/22 paragraphs, 290/290 statements |
-| budget | yes | CPU 0.379 s against cobc's 0.565 s (0.67x, budget 1.5x); peak 4.8 MiB against 8.8 (budget 64); 216 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.450 s against cobc's 0.616 s (0.73x, budget 1.5x); peak 5.0 MiB against 8.9 (budget 64); 216 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CREACC, with the approved fix
 
@@ -339,7 +339,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 21 sessions of 21, over 321 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 22/22 paragraphs, 291/291 statements |
-| budget | yes | CPU 0.487 s against cobc's 0.712 s (0.68x, budget 1.5x); peak 4.9 MiB against 9.0 (budget 64); 222 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.439 s against cobc's 0.611 s (0.72x, budget 1.5x); peak 4.9 MiB against 8.9 (budget 64); 222 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## CRECUST
 
@@ -351,7 +351,22 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 111 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 24/24 paragraphs, 292/339 statements |
-| budget | yes | CPU 0.253 s against cobc's 0.516 s (0.49x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.318 s against cobc's 0.621 s (0.51x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+
+## CRECUST, with the approved fix
+
+| Check | Passed | Detail |
+| --- | --- | --- |
+| approved | yes | Deepak Aeleni, 2026-12-28: When the record that counts customers cannot be read or saved after a retry, a new customer still gets a number: 1, or one the next customer gets again. And when CICS gives an answer it does not expect about the credit checks, the program asks again at once, without a limit, and can hang. The patch refuses the new customer, as the program does for every other error there. |
+| builds | yes | build, fmt and clippy clean |
+| goldens | yes | cargo test passes |
+| held out | yes | equal on 235 new sessions |
+| second reader | yes | equal on 111 sessions written from the COBOL |
+| fixed | yes | the original has the defect in 42 of 346 sessions, the patched COBOL in none |
+| nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 42 sessions of 42, over 346 sessions |
+| shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
+| coverage | yes | 24/24 paragraphs, 300/339 statements |
+| budget | yes | CPU 0.305 s against cobc's 0.672 s (0.45x, budget 1.5x); peak 3.7 MiB against 7.5 (budget 64); 235 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DBCRFUN
 
@@ -363,7 +378,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 108 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 13/14 paragraphs, 142/146 statements |
-| budget | yes | CPU 0.080 s against cobc's 0.143 s (0.56x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 76 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.083 s against cobc's 0.155 s (0.54x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 76 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DBCRFUN, with the approved fix
 
@@ -378,7 +393,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 34 sessions of 34, over 186 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 13/14 paragraphs, 142/146 statements |
-| budget | yes | CPU 0.085 s against cobc's 0.155 s (0.55x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 78 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.094 s against cobc's 0.188 s (0.50x, budget 1.5x); peak 3.5 MiB against 7.1 (budget 64); 78 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELACC
 
@@ -390,7 +405,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 110 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 12/12 paragraphs, 132/132 statements |
-| budget | yes | CPU 0.044 s against cobc's 0.093 s (0.47x, budget 1.5x); peak 3.4 MiB against 7.1 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.039 s against cobc's 0.078 s (0.50x, budget 1.5x); peak 3.5 MiB against 7.0 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELCUS
 
@@ -402,7 +417,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 14/14 paragraphs, 138/138 statements |
-| budget | yes | CPU 0.277 s against cobc's 0.394 s (0.70x, budget 1.5x); peak 4.3 MiB against 8.5 (budget 64); 146 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.262 s against cobc's 0.376 s (0.70x, budget 1.5x); peak 4.4 MiB against 8.4 (budget 64); 146 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## DELCUS, with the approved fix
 
@@ -417,7 +432,7 @@ checked against the COBOL with the same fix.
 | nothing else | yes | the patched COBOL differs from the original in nothing before the defect shows, in 87 sessions of 87, over 304 sessions |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 14/14 paragraphs, 148/149 statements |
-| budget | yes | CPU 0.340 s against cobc's 0.485 s (0.70x, budget 1.5x); peak 4.4 MiB against 8.4 (budget 64); 182 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.289 s against cobc's 0.427 s (0.68x, budget 1.5x); peak 4.3 MiB against 8.3 (budget 64); 182 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## GETCOMPY
 
@@ -429,7 +444,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 78 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 1/1 paragraphs, 2/3 statements |
-| budget | yes | CPU 0.004 s against cobc's 0.011 s (0.40x, budget 1.5x); peak 2.4 MiB against 6.7 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.010 s against cobc's 0.027 s (0.36x, budget 1.5x); peak 2.5 MiB against 6.6 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## GETSCODE
 
@@ -441,7 +456,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 83 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 1/1 paragraphs, 2/3 statements |
-| budget | yes | CPU 0.005 s against cobc's 0.011 s (0.46x, budget 1.5x); peak 2.5 MiB against 6.6 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.006 s against cobc's 0.012 s (0.45x, budget 1.5x); peak 2.5 MiB against 6.7 (budget 64); 8 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQACC
 
@@ -453,7 +468,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 123 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/16 paragraphs, 221/225 statements |
-| budget | yes | CPU 0.072 s against cobc's 0.137 s (0.53x, budget 1.5x); peak 3.6 MiB against 7.1 (budget 64); 80 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.076 s against cobc's 0.160 s (0.47x, budget 1.5x); peak 3.6 MiB against 7.1 (budget 64); 80 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQACCCU
 
@@ -465,7 +480,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 114 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 13/14 paragraphs, 180/184 statements |
-| budget | yes | CPU 0.098 s against cobc's 0.182 s (0.54x, budget 1.5x); peak 3.7 MiB against 7.3 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.092 s against cobc's 0.159 s (0.58x, budget 1.5x); peak 3.8 MiB against 7.2 (budget 64); 97 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## INQCUST
 
@@ -477,7 +492,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 122 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 15/16 paragraphs, 159/160 statements |
-| budget | yes | CPU 0.145 s against cobc's 0.211 s (0.68x, budget 1.5x); peak 3.9 MiB against 8.0 (budget 64); 98 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.155 s against cobc's 0.235 s (0.66x, budget 1.5x); peak 3.9 MiB against 8.0 (budget 64); 98 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## UPDACC
 
@@ -489,7 +504,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 108 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 53/53 statements |
-| budget | yes | CPU 0.037 s against cobc's 0.077 s (0.48x, budget 1.5x); peak 3.4 MiB against 6.9 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.038 s against cobc's 0.077 s (0.49x, budget 1.5x); peak 3.4 MiB against 7.0 (budget 64); 42 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## UPDCUST
 
@@ -501,7 +516,7 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 93 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 4/4 paragraphs, 59/59 statements |
-| budget | yes | CPU 0.039 s against cobc's 0.085 s (0.45x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.042 s against cobc's 0.092 s (0.46x, budget 1.5x); peak 3.3 MiB against 6.8 (budget 64); 59 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
 
 ## XFRFUN
 
@@ -513,4 +528,4 @@ checked against the COBOL with the same fix.
 | second reader | yes | equal on 135 sessions written from the COBOL |
 | shadow | n/a | an online program's workload is its terminal sessions, which the estate does not record |
 | coverage | yes | 17/18 paragraphs, 380/424 statements |
-| budget | yes | CPU 0.127 s against cobc's 0.240 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.3 (budget 64); 155 sessions, GnuCOBOL 3.2 on x86 with the CICS model |
+| budget | yes | CPU 0.131 s against cobc's 0.247 s (0.53x, budget 1.5x); peak 3.5 MiB against 7.2 (budget 64); 155 sessions, GnuCOBOL 3.2 on x86 with the CICS model |

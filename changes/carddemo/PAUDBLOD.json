@@ -5,5 +5,9 @@
   "why": "The load of the authorizations drops each one whose account it cannot find, or whose account number is not a number, without a message and with return code 0. The patch loads the second kind, and stops at the first of the first kind and says so.",
   "patch": "PAUDBLOD.patch.json",
   "patch_sha256": "5e4a18b420bcec632f6f8ddf7ea237ba5b3251f004d6b7c5876feb8169866ffe",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "5e4a18b420bcec632f6f8ddf7ea237ba5b3251f004d6b7c5876feb8169866ffe"
+  }
 }

@@ -5,5 +5,9 @@
   "why": "The account service goes on closing its queues for ever when one fails to close, and holds its CICS task. The reply says that it is a request, and MQ refuses it when the request named no queue to reply to; the caller then gets nothing. The patch closes each queue once and ends, and sends a reply as a reply. And a request too short to have an account number is answered for whatever number the message before it left in the buffer: the patch clears it.",
   "patch": "COACCT01.patch.json",
   "patch_sha256": "1c67df238b1a2e56ba2cc629a3031323c467fe2969125313cacce9e1389f6919",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "1c67df238b1a2e56ba2cc629a3031323c467fe2969125313cacce9e1389f6919"
+  }
 }

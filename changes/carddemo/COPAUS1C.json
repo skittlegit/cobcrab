@@ -5,5 +5,9 @@
   "why": "The screen of one authorization trusts what it did not read or save. PF5 can report a fraud on an authorization that is no longer there, and shows a mark as made when it was not. An authorization that is gone is shown as a blank one, declined, without a message. The patch checks each step, and says what went wrong.",
   "patch": "COPAUS1C.patch.json",
   "patch_sha256": "e224523e383fefecf177c8163777e3f45e2e95e58958e6967e07718d9318c57d",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "e224523e383fefecf177c8163777e3f45e2e95e58958e6967e07718d9318c57d"
+  }
 }

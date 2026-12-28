@@ -5,5 +5,9 @@
   "why": "The purge of expired authorizations crashes at the first account with nothing approved left, never ends once it takes a checkpoint before the last account, and never saves the totals it lowers, so an account keeps counting authorizations that are gone. It also takes the last days of a year for more than 600 days old in January. The patch deletes the empty accounts, saves the totals of the others, and goes through the database once.",
   "patch": "CBPAUP0C.patch.json",
   "patch_sha256": "c850013e60208c4458fb7ce1177b646f6d4c6ab89cfaebb2722ab764370702dc",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "c850013e60208c4458fb7ce1177b646f6d4c6ab89cfaebb2722ab764370702dc"
+  }
 }

@@ -5,5 +5,9 @@
   "why": "The batch load of transaction types reads on for ever when its input file is missing. It ends with return code 0 when a record failed and a later one did not, so the job looks fine. And an error message can end with the end of the one before it. The patch stops without the file, and ends with return code 4 if any record failed.",
   "patch": "COBTUPDT.patch.json",
   "patch_sha256": "e8e407db3d7c47f5bd0972a0c8bf1eef0f621bff8747a559afc39528f02c73a5",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "e8e407db3d7c47f5bd0972a0c8bf1eef0f621bff8747a559afc39528f02c73a5"
+  }
 }

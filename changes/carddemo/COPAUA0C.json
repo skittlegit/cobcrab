@@ -5,5 +5,9 @@
   "why": "The program that authorizes card payments keeps what it held for one request while it answers the next. It can approve a card that is not known, on another customer's account; it sends a merchant the replies of the ones before it; it adds the amount of the payment before to the total declined; and it stores fields of another payment. The patch starts each request afresh.",
   "patch": "COPAUA0C.patch.json",
   "patch_sha256": "02fc521abe23453bd784752f4a7f3ea9a412fecbf314f0979b84d37ee1e42e33",
-  "approved": null
+  "approved": {
+    "by": "Deepak Aeleni",
+    "on": "2026-12-28",
+    "patch_sha256": "02fc521abe23453bd784752f4a7f3ea9a412fecbf314f0979b84d37ee1e42e33"
+  }
 }
